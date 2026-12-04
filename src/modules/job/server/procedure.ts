@@ -9,18 +9,15 @@ import {
   user_availability,
 } from "@/db/schema";
 import { v4 as uuidv4 } from "uuid";
-import { jobSchema } from "../config/job.config";
+import { jobInputSchema } from "../config/job.config";
 import { time } from "drizzle-orm/pg-core";
-import { and, eq, count, gt, desc, lt } from "drizzle-orm";
+import { and, eq, count, gt, desc, lt, inArray } from "drizzle-orm";
 import { redirect } from "next/navigation";
+import { TRPCError } from "@trpc/server";
 
 export const jobRouter = createTRPCRouter({
   createJob: protectedProcedure
-    .input(
-      jobSchema.extend({
-        image: z.string().optional(),
-      })
-    )
+    .input(jobInputSchema)
     .mutation(async ({ input, ctx }) => {
       const {
         title,
@@ -572,12 +569,29 @@ export const jobRouter = createTRPCRouter({
       }
       const { applicationId, newStatus } = input;
 
-      // Update the application status in the database
-      await db
+      // Only applications on jobs posted by the current user may be changed
+      const ownJobIds = db
+        .select({ id: job.id })
+        .from(job)
+        .where(eq(job.userId, ctx.userId));
+
+      const updated = await db
         .update(job_application)
         .set({ status: newStatus, accepted_at: new Date() })
-        .where(eq(job_application.id, applicationId))
-        .execute();
+        .where(
+          and(
+            eq(job_application.id, applicationId),
+            inArray(job_application.jobId, ownJobIds)
+          )
+        )
+        .returning({ id: job_application.id });
+
+      if (updated.length === 0) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Application not found.",
+        });
+      }
 
       return { message: "Application status updated successfully" };
     }),

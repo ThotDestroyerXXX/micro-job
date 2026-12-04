@@ -9,63 +9,75 @@ import {
 } from "@/db/schema";
 import { z } from "zod";
 
-export const jobSchema = z
-  .object({
-    title: z.string().min(1, "Job title is required"),
-    category: z.enum(jobCategories.enumValues, "Job category is required"),
-    job_type: z.enum(jobType.enumValues, "Job type is required"),
-    short_description: z
-      .string()
-      .min(10, "Short description must be at least 10 characters"),
-    description: z
-      .string()
-      .min(20, "Job description must be at least 20 characters"),
-    location_type: z.enum(locationType.enumValues, "Location type is required"),
-    address: z.string().optional(),
-    latitude: z.number().optional(),
-    longitude: z.number().optional(),
-    start_date: z.date().nonoptional("Start date is required"),
-    end_date: z.date().nonoptional("End date is required"),
-    schedule: z
-      .array(
-        z
-          .object({
-            day: z.enum(dayEnum.enumValues, "Day is required"),
-            start_time: z.iso.time("Start time is required"),
-            end_time: z.iso.time("End time is required"),
-          })
-          .refine((entry) => entry.start_time < entry.end_time, {
-            message: "Start time must be before end time",
-            path: ["end_time"],
-          })
-      )
-      .nonempty("At least one schedule entry is required"),
-    required_skills: z.array(z.string().min(1, "Skill is required")),
-    experience_level: z.enum(
-      experienceLevel.enumValues,
-      "Experience level is required"
-    ),
-    requirements: z.string().optional(),
-    pay_amount: z.number().min(0, "Pay amount must be a positive number"),
-    pay_type: z.enum(paymentType.enumValues, "Pay type is required"),
-    preferred_payment_method: z.enum(
-      preferredPaymentMethod.enumValues,
-      "Preferred payment method is required"
-    ),
-    workers_needed: z.number().min(1, "At least one worker is required"),
-    is_visible: z.boolean().default(true).nonoptional(),
-    expires_at: z.date().nonoptional("Expiration date is required"),
-    is_active: z.boolean().default(true).nonoptional(),
-    image: z.file().optional(),
-  })
-  .refine((data) => data.start_date <= data.end_date, {
-    message: "Start date must be before or the same as end date",
-    path: ["end_date"],
-  })
-  .refine((data) => data.expires_at > new Date(), {
-    message: "Expiration date must be in the future",
-    path: ["expires_at"],
-  });
+const jobFields = z.object({
+  title: z.string().min(1, "Job title is required"),
+  category: z.enum(jobCategories.enumValues, "Job category is required"),
+  job_type: z.enum(jobType.enumValues, "Job type is required"),
+  short_description: z
+    .string()
+    .min(10, "Short description must be at least 10 characters"),
+  description: z
+    .string()
+    .min(20, "Job description must be at least 20 characters"),
+  location_type: z.enum(locationType.enumValues, "Location type is required"),
+  address: z.string().optional(),
+  latitude: z.number().optional(),
+  longitude: z.number().optional(),
+  start_date: z.date().nonoptional("Start date is required"),
+  end_date: z.date().nonoptional("End date is required"),
+  schedule: z
+    .array(
+      z
+        .object({
+          day: z.enum(dayEnum.enumValues, "Day is required"),
+          start_time: z.iso.time("Start time is required"),
+          end_time: z.iso.time("End time is required"),
+        })
+        .refine((entry) => entry.start_time < entry.end_time, {
+          message: "Start time must be before end time",
+          path: ["end_time"],
+        })
+    )
+    .nonempty("At least one schedule entry is required"),
+  required_skills: z.array(z.string().min(1, "Skill is required")),
+  experience_level: z.enum(
+    experienceLevel.enumValues,
+    "Experience level is required"
+  ),
+  requirements: z.string().optional(),
+  pay_amount: z.number().min(0, "Pay amount must be a positive number"),
+  pay_type: z.enum(paymentType.enumValues, "Pay type is required"),
+  preferred_payment_method: z.enum(
+    preferredPaymentMethod.enumValues,
+    "Preferred payment method is required"
+  ),
+  workers_needed: z.number().min(1, "At least one worker is required"),
+  is_visible: z.boolean().default(true).nonoptional(),
+  expires_at: z.date().nonoptional("Expiration date is required"),
+  is_active: z.boolean().default(true).nonoptional(),
+  image: z.file().optional(),
+});
+
+function withDateRules<
+  T extends z.ZodType<{ start_date: Date; end_date: Date; expires_at: Date }>,
+>(schema: T) {
+  return schema
+    .refine((data) => data.start_date <= data.end_date, {
+      message: "Start date must be before or the same as end date",
+      path: ["end_date"],
+    })
+    .refine((data) => data.expires_at > new Date(), {
+      message: "Expiration date must be in the future",
+      path: ["expires_at"],
+    });
+}
+
+export const jobSchema = withDateRules(jobFields);
+
+// API input: the client sends the image file name instead of the file itself
+export const jobInputSchema = withDateRules(
+  jobFields.extend({ image: z.string().optional() })
+);
 
 export type JobFormData = z.infer<typeof jobSchema>;
 

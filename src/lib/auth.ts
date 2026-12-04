@@ -24,6 +24,8 @@ export const auth = betterAuth({
         type: "number",
         required: false,
         default: 0,
+        // Never accept a rating from sign-up or update-user requests
+        input: false,
       },
       location: {
         type: "string",
@@ -49,7 +51,6 @@ export const auth = betterAuth({
     },
   },
   plugins: [
-    nextCookies(),
     username(),
     phoneNumber({
       sendOTP: async ({ phoneNumber, code }) => {},
@@ -74,6 +75,8 @@ export const auth = betterAuth({
       },
       defaultRole: "user",
     }),
+    // Must stay last so cookies set by the plugins above are forwarded
+    nextCookies(),
   ],
 });
 
