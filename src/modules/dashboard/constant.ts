@@ -1,4 +1,4 @@
-import { Calendar, DollarSign, Eye, Plus, Search, User } from "lucide-react";
+import { Calendar, Heart, Plus, Search, User } from "lucide-react";
 
 export const QUICK_ACTION_CONSTANTS = [
   {
@@ -30,17 +30,10 @@ export const QUICK_ACTION_CONSTANTS = [
     link: "/job/manage-applications",
   },
   {
-    icon: Eye,
-    title: "View Applications",
-    description: "Check application status",
+    icon: Heart,
+    title: "Saved Jobs",
+    description: "Jobs you marked with a heart",
     color: "from-teal-500 to-teal-600",
-    link: "/applications",
-  },
-  {
-    icon: DollarSign,
-    title: "Earnings Report",
-    description: "Track your income",
-    color: "from-pink-500 to-pink-600",
-    link: "/earnings",
+    link: "/saved",
   },
 ];

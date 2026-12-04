@@ -1,6 +1,7 @@
 import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
 import db from "@/db";
 import { job, job_application, user } from "@/db/schema";
+import { publicJobColumns } from "@/db/selects";
 import { hasOpenPosition, isListed } from "@/modules/job/server/access";
 import { and, asc, desc, eq, inArray, ne, sql } from "drizzle-orm";
 
@@ -30,7 +31,7 @@ async function getRecommendedJobs(userId: string) {
 
   const rows = await db
     .select({
-      job: job,
+      job: publicJobColumns,
       employer: user.name,
       match_score: matchScore.mapWith(Number).as("match_score"),
     })
@@ -53,7 +54,7 @@ async function getRecommendedJobs(userId: string) {
 
 const applicationColumns = {
   job_application: job_application,
-  job: job,
+  job: publicJobColumns,
   employer: user.name,
 };
 

@@ -56,6 +56,18 @@ export function addressDisplay(location_type: string, address: string): string {
   return address;
 }
 
+/** The location text anyone may see: never the street address. */
+export function areaLabel(job: {
+  location_type: string | null;
+  area: string | null;
+}): string {
+  if (job.location_type === "remote") return "Remote";
+  if (job.location_type === "hybrid") {
+    return job.area ? `Hybrid · ${job.area}` : "Hybrid";
+  }
+  return job.area || "On-site";
+}
+
 export function getRelativeTime(
   createdAt: string | Date,
   endDate?: string | Date

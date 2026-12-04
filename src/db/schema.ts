@@ -13,6 +13,7 @@ import {
   index,
   bigint,
 } from "drizzle-orm/pg-core";
+import { sql, type SQLWrapper } from "drizzle-orm";
 import {
   APPLICATION_STATUSES,
   DAYS,
@@ -134,6 +135,13 @@ export const verification = pgTable(
   (table) => [index("verification_identifier_idx").on(table.identifier)]
 );
 
+/** Counters for our own limits on outside services. */
+export const apiUsage = pgTable("api_usage", {
+  key: text("key").primaryKey(),
+  count: integer("count").notNull(),
+  windowStart: bigint("window_start", { mode: "number" }).notNull(),
+});
+
 // Used by Better Auth to count requests; the export name must stay `rateLimit`
 export const rateLimit = pgTable("rate_limit", {
   id: text("id").primaryKey(),
@@ -161,6 +169,20 @@ export const user_availability = pgTable(
   (table) => [unique().on(table.userId, table.day_of_week)]
 );
 
+/**
+ * Everything the keyword search reads. The index below and the search query
+ * must use exactly this expression.
+ */
+export function jobSearchDocument(columns: {
+  title: SQLWrapper;
+  short_description: SQLWrapper;
+  description: SQLWrapper;
+  required_skills: SQLWrapper;
+  area: SQLWrapper;
+}) {
+  return sql`(coalesce(${columns.title}, '') || ' ' || coalesce(${columns.short_description}, '') || ' ' || coalesce(${columns.description}, '') || ' ' || coalesce(${columns.required_skills}::text, '') || ' ' || coalesce(${columns.area}, ''))`;
+}
+
 export const job = pgTable(
   "job",
   {
@@ -175,6 +197,8 @@ export const job = pgTable(
     description: text("description"),
     location_type: locationType("location_type"),
     address: text("address"),
+    /** Neighbourhood and city: the only location text the public sees */
+    area: text("area"),
     latitude: decimal("latitude", { precision: 10, scale: 6 }),
     longitude: decimal("longitude", { precision: 10, scale: 6 }),
     start_date: date("start_date"),
@@ -212,6 +236,10 @@ export const job = pgTable(
     index("job_expires_at_idx").on(table.expires_at),
     index("job_created_at_idx").on(table.createdAt),
     index("job_category_idx").on(table.category),
+    index("job_search_idx").using(
+      "gin",
+      sql`${jobSearchDocument(table)} gin_trgm_ops`
+    ),
   ]
 );
 

@@ -37,8 +37,10 @@ const formJob = {
   expires_at: inDays(0),
 };
 
-const messages = (schema: typeof jobInputSchema | typeof jobSchema, input: unknown) =>
-  schema.safeParse(input).error?.issues.map((issue) => issue.message) ?? [];
+const messages = (
+  schema: typeof jobInputSchema | typeof jobSchema,
+  input: unknown
+) => schema.safeParse(input).error?.issues.map((issue) => issue.message) ?? [];
 
 describe("job API schema", () => {
   const check = (changes: object) =>
@@ -61,18 +63,35 @@ describe("job API schema", () => {
     );
   });
 
-  it("requires an address for on-site jobs only", () => {
-    expect(check({ location_type: "on-site", address: "  " })).toContain(
-      "Address is required for on-site jobs"
-    );
-    expect(check({ location_type: "on-site", address: "1 Main St" })).toEqual([]);
+  it("requires an address and a picked place unless remote", () => {
+    for (const location_type of ["on-site", "hybrid"]) {
+      expect(check({ location_type, address: "  " })).toEqual([
+        "Address is required unless remote",
+        "Pick a location from the suggestions",
+      ]);
+      // Typed text alone has no position on the map
+      expect(check({ location_type, address: "1 Main St" })).toEqual([
+        "Pick a location from the suggestions",
+      ]);
+      expect(
+        check({
+          location_type,
+          address: "1 Main St",
+          area: "Centre, Springfield",
+          latitude: 0,
+          longitude: 12.5,
+        })
+      ).toEqual([]);
+    }
   });
 
   it("requires a schedule with a valid time range", () => {
     expect(check({ schedule: [] })).toContain(
       "At least one schedule entry is required"
     );
-    const reversed = [{ day: "Monday", start_time: "17:00", end_time: "09:00" }];
+    const reversed = [
+      { day: "Monday", start_time: "17:00", end_time: "09:00" },
+    ];
     expect(check({ schedule: reversed })).toContain(
       "Start time must be before end time"
     );
@@ -85,8 +104,8 @@ describe("job form schema", () => {
   });
 
   it("rejects yesterday as a deadline", () => {
-    expect(messages(jobSchema, { ...formJob, expires_at: inDays(-1) })).toContain(
-      "Deadline cannot be in the past"
-    );
+    expect(
+      messages(jobSchema, { ...formJob, expires_at: inDays(-1) })
+    ).toContain("Deadline cannot be in the past");
   });
 });

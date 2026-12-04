@@ -20,7 +20,7 @@ export default function SafetyTips() {
           </li>
           <li className='flex items-start gap-2'>
             <CheckCircle className='h-4 w-4 text-blue-600 mt-0.5 flex-shrink-0' />
-            Use platform messaging for communication
+            Agree on the pay and payment method before you start
           </li>
         </ul>
       </CardContent>

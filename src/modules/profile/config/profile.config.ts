@@ -3,6 +3,9 @@ import { usernameSchema as username } from "@/modules/auth/config/auth-form.conf
 
 const bio = z.string().max(1000, "Bio is too long").optional();
 const location = z.string().max(200, "Location is too long").optional();
+// Set together with the location when a suggestion is picked
+const latitude = z.number().min(-90).max(90).nullable().optional();
+const longitude = z.number().min(-180).max(180).nullable().optional();
 
 export const basicInformationSchema = z.object({
   firstName: z.string().min(1, "First name is required").max(50),
@@ -10,6 +13,8 @@ export const basicInformationSchema = z.object({
   username,
   bio,
   location,
+  latitude,
+  longitude,
 });
 
 /** API input: first and last name arrive joined. */
@@ -18,6 +23,8 @@ export const profileInputSchema = z.object({
   username,
   bio,
   location,
+  latitude,
+  longitude,
 });
 export type BasicInformationFormData = z.infer<typeof basicInformationSchema>;
 export const BASIC_INFORMATION_FORM_FIELDS = [
@@ -44,12 +51,6 @@ export const BASIC_INFORMATION_FORM_FIELDS = [
     label: "Bio",
     placeholder: "Tell us about yourself...",
     type: "textarea",
-  },
-  {
-    name: "location" as const,
-    label: "Location",
-    placeholder: "City, Country",
-    type: "text",
   },
 ] as const;
 

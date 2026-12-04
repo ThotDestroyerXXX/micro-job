@@ -1,13 +1,24 @@
 import { Separator } from "@/components/ui/separator";
 import { TabsContent } from "@/components/ui/tabs";
-import type { job } from "@/db/schema";
-import { formatDateShort } from "@/lib/utils";
-import type { InferSelectModel } from "drizzle-orm";
-import { Home, MapPin, Calendar, Clock } from "lucide-react";
+import type { PublicJob } from "@/db/selects";
+import { areaLabel, formatDateShort } from "@/lib/utils";
+import LocationMap from "@/modules/location/ui/location-map";
+import { Home, MapPin, Calendar, Clock, Lock } from "lucide-react";
+
+interface ExactLocation {
+  address: string | null;
+  latitude: number | null;
+  longitude: number | null;
+}
 
 export default function LocationDetail({
   jobs,
-}: Readonly<{ jobs: InferSelectModel<typeof job> }>) {
+  exactLocation,
+}: Readonly<{ jobs: PublicJob; exactLocation: ExactLocation | null }>) {
+  const isRemote = jobs.location_type === "remote";
+  const latitude = exactLocation?.latitude ?? jobs.approxLatitude;
+  const longitude = exactLocation?.longitude ?? jobs.approxLongitude;
+
   return (
     <TabsContent value='location-time' className='space-y-6'>
       {/* Location Details */}
@@ -24,13 +35,26 @@ export default function LocationDetail({
                 <div className='text-blue-700'>{jobs.location_type}</div>
               </div>
             </div>
-            {jobs.location_type === "on-site" && (
-              <div className='text-sm text-blue-600 mt-2 break-all flex flex-row gap-2'>
+            {!isRemote && (
+              <div className='text-sm text-blue-600 mt-2 break-words flex flex-row gap-2'>
                 <MapPin className='h-6 w-6 inline shrink-0' />
-                <p>{jobs.address}</p>
+                <p>{exactLocation?.address ?? areaLabel(jobs)}</p>
               </div>
             )}
+            {!isRemote && !exactLocation && (
+              <p className='flex items-center gap-2 text-xs text-gray-500'>
+                <Lock className='h-3 w-3 shrink-0' />
+                The exact address is shared once you are accepted.
+              </p>
+            )}
           </div>
+          {!isRemote && latitude !== null && longitude !== null && (
+            <LocationMap
+              latitude={latitude}
+              longitude={longitude}
+              exact={exactLocation?.latitude != null}
+            />
+          )}
         </div>
       </div>
 

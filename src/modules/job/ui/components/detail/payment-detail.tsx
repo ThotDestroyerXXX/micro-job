@@ -1,11 +1,8 @@
 import { TabsContent } from "@/components/ui/tabs";
-import type { job } from "@/db/schema";
-import type { InferSelectModel } from "drizzle-orm";
+import type { PublicJob } from "@/db/selects";
 import { DollarSign, Briefcase, CheckCircle } from "lucide-react";
 
-export default function PaymentDetail({
-  jobs,
-}: Readonly<{ jobs: InferSelectModel<typeof job> }>) {
+export default function PaymentDetail({ jobs }: Readonly<{ jobs: PublicJob }>) {
   return (
     <TabsContent value='payment' className='space-y-6'>
       {/* Payment Details */}

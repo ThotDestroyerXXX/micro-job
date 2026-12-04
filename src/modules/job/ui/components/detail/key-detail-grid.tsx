@@ -1,11 +1,10 @@
-import type { job } from "@/db/schema";
-import type { InferSelectModel } from "drizzle-orm";
+import type { PublicJob } from "@/db/selects";
 import { DollarSign, MapPin, Clock, Users } from "lucide-react";
 
 export default function KeyDetailGrid({
   jobs,
   applicationCount,
-}: Readonly<{ jobs: InferSelectModel<typeof job>; applicationCount: number }>) {
+}: Readonly<{ jobs: PublicJob; applicationCount: number }>) {
   return (
     <div className='grid grid-cols-2 md:grid-cols-4 gap-6 mb-6'>
       <div className='text-center p-4 bg-green-50 rounded-lg'>

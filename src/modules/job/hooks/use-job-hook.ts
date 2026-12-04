@@ -60,11 +60,11 @@ export function useJobForm() {
 
   const { mutateAsync } = useMutation(
     trpc.job.createJob.mutationOptions({
-      onSuccess: async () => {
+      onSuccess: async ({ jobId }) => {
         form.reset();
         await queryClient.invalidateQueries();
         toast.success("Job created successfully");
-        router.push("/");
+        router.push(`/job/${jobId}`);
       },
       onError: (error) => {
         console.error("Failed to create job:", error);
@@ -128,6 +128,11 @@ export function useToggleSaveJob() {
       trpc.job.getOne.queryKey({ jobId }),
       (old) => old && { ...old, isSaved: next(old.isSaved) }
     );
+    queryClient.setQueryData(trpc.job.getSaved.queryKey(), (old) =>
+      old?.map((item) =>
+        item.job.id === jobId ? { ...item, isSaved: next(item.isSaved) } : item
+      )
+    );
   };
 
   const { mutate, isPending } = useMutation(
@@ -140,9 +145,11 @@ export function useToggleSaveJob() {
         ]);
         setSaved(jobId, (current) => !current);
       },
-      onSuccess: ({ jobId, saved, message }) => {
+      onSuccess: async ({ jobId, saved, message }) => {
         setSaved(jobId, () => saved);
         toast.success(message);
+        // Unsaved jobs leave the saved list
+        await queryClient.invalidateQueries(trpc.job.getSaved.queryFilter());
       },
       onError: async (error, { jobId }) => {
         console.error("Failed to save job:", error);
@@ -150,6 +157,7 @@ export function useToggleSaveJob() {
         await Promise.all([
           queryClient.invalidateQueries(trpc.job.getAll.pathFilter()),
           queryClient.invalidateQueries(trpc.job.getOne.queryFilter({ jobId })),
+          queryClient.invalidateQueries(trpc.job.getSaved.queryFilter()),
         ]);
       },
     })

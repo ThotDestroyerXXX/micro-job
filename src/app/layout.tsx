@@ -42,7 +42,13 @@ export default function RootLayout({
       <body className='font-sans antialiased bg-gray-50'>
         <TRPCProvider>
           <div className='w-full max-w-7xl mx-auto'>{children}</div>
-          <Toaster richColors expand={true} visibleToasts={6} />
+          <Toaster
+            richColors
+            expand={true}
+            visibleToasts={6}
+            // Clear of the phone's bottom navigation
+            mobileOffset={{ bottom: 80 }}
+          />
         </TRPCProvider>
       </body>
     </html>

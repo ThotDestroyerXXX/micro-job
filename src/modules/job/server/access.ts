@@ -43,6 +43,36 @@ export async function countFilledPositions(
 }
 
 /**
+ * The exact address is for the person who posted the job and for workers who
+ * were accepted. Everyone else sees the area only.
+ */
+export async function findExactLocation(
+  found: typeof job.$inferSelect,
+  viewerId: string | null
+) {
+  if (!viewerId) return null;
+  if (found.userId !== viewerId) {
+    const [accepted] = await db
+      .select({ id: job_application.id })
+      .from(job_application)
+      .where(
+        and(
+          eq(job_application.jobId, found.id),
+          eq(job_application.userId, viewerId),
+          inArray(job_application.status, [...FILLED_STATUSES])
+        )
+      )
+      .limit(1);
+    if (!accepted) return null;
+  }
+  return {
+    address: found.address,
+    latitude: found.latitude === null ? null : Number(found.latitude),
+    longitude: found.longitude === null ? null : Number(found.longitude),
+  };
+}
+
+/**
  * Returns the job if the viewer may open it. A job that is not publicly visible
  * is only available to its owner and to people who already applied.
  */

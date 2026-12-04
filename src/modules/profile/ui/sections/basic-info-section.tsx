@@ -3,7 +3,15 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Form } from "@/components/ui/form";
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+} from "@/components/ui/form";
+import PlaceSearch from "@/modules/location/ui/place-search";
 import { Session } from "@/lib/auth";
 import { Calendar, CheckCircle, Edit, MapPin } from "lucide-react";
 import { useState } from "react";
@@ -81,6 +89,35 @@ export default function BasicInfoSection({
                           type={field.type}
                         />
                       ))}
+                      <FormField
+                        control={form.control}
+                        name='location'
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Location</FormLabel>
+                            <FormControl>
+                              <PlaceSearch
+                                value={field.value ?? ""}
+                                placeholder='City or neighbourhood'
+                                onSelect={(place) => {
+                                  field.onChange(place?.area ?? "");
+                                  form.setValue(
+                                    "latitude",
+                                    place?.latitude ?? null
+                                  );
+                                  form.setValue(
+                                    "longitude",
+                                    place?.longitude ?? null
+                                  );
+                                }}
+                              />
+                            </FormControl>
+                            <FormDescription>
+                              Used to show you jobs nearby
+                            </FormDescription>
+                          </FormItem>
+                        )}
+                      />
                     </>
                   ) : (
                     <>

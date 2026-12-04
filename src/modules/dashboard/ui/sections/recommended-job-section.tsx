@@ -10,7 +10,8 @@ import { Suspense } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 import { useTRPC } from "@/trpc/client";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { addressDisplay, formatDateShort } from "@/lib/utils";
+import { areaLabel, formatDateShort } from "@/lib/utils";
+import Link from "next/link";
 
 function RecommendedJobSkeleton() {
   return (
@@ -33,11 +34,12 @@ export default function RecommendedJob() {
           Recommended for You
         </h2>
         <Button
+          asChild
           variant='ghost'
           size='sm'
           className='text-blue-600 hover:text-blue-700'
         >
-          View All
+          <Link href='/job'>View All</Link>
         </Button>
       </div>
       <Suspense fallback={<RecommendedJobSkeleton />}>
@@ -83,12 +85,7 @@ function RecommendedJobSuspense() {
                 </span>
                 <span className='flex items-center gap-1 text-gray-500 min-w-0'>
                   <MapPin className='h-4 w-4 shrink-0' />
-                  <span className='truncate'>
-                    {addressDisplay(
-                      job.job.location_type ?? "",
-                      job.job.address ?? "N/A"
-                    )}
-                  </span>
+                  <span className='truncate'>{areaLabel(job.job)}</span>
                 </span>
                 <span className='flex items-center gap-1 text-gray-500 shrink-0'>
                   <Clock className='h-4 w-4' />
@@ -103,8 +100,8 @@ function RecommendedJobSuspense() {
                     </Badge>
                   ))}
                 </div>
-                <Button size='default' className='ml-4'>
-                  Apply
+                <Button asChild size='default' className='ml-4'>
+                  <Link href={`/job/${job.job.id}`}>Apply</Link>
                 </Button>
               </div>
             </CardContent>

@@ -1,27 +1,17 @@
 "use client";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 import { Filter } from "lucide-react";
-import FilterContent from "./filter-content";
+import FilterContent, { FilterProps } from "./filter-content";
 
-export default function JobFilter({
-  selectedCategory,
-  setSelectedCategory,
-  selectedJobType,
-  setSelectedJobType,
-  selectedLocation,
-  setSelectedLocation,
-  payRange,
-  setPayRange,
-}: Readonly<{
-  selectedCategory: string;
-  setSelectedCategory: (value: string) => void;
-  selectedJobType: string;
-  setSelectedJobType: (value: string) => void;
-  selectedLocation: string;
-  setSelectedLocation: (value: string) => void;
-  payRange: [number, number];
-  setPayRange: (value: [number, number]) => void;
-}>) {
+/** The filter column on wide screens. */
+export default function JobFilter(props: Readonly<FilterProps>) {
   return (
     <div className='hidden lg:block w-80 shrink-0'>
       <Card className='sticky top-24 shadow-lg border-0 bg-white/90 backdrop-blur-sm'>
@@ -32,18 +22,27 @@ export default function JobFilter({
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <FilterContent
-            selectedCategory={selectedCategory}
-            setSelectedCategory={setSelectedCategory}
-            selectedJobType={selectedJobType}
-            setSelectedJobType={setSelectedJobType}
-            selectedLocation={selectedLocation}
-            setSelectedLocation={setSelectedLocation}
-            payRange={payRange}
-            setPayRange={setPayRange}
-          />
+          <FilterContent {...props} />
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+/** The same filters in a slide-up panel on phones and tablets. */
+export function JobFilterSheet(props: Readonly<FilterProps>) {
+  return (
+    <Sheet>
+      <SheetTrigger asChild>
+        <Button variant='outline' className='bg-white shadow-sm lg:hidden'>
+          <Filter className='h-4 w-4 mr-2' />
+          Filters
+        </Button>
+      </SheetTrigger>
+      <SheetContent aria-describedby={undefined}>
+        <SheetTitle>Refine your search</SheetTitle>
+        <FilterContent {...props} />
+      </SheetContent>
+    </Sheet>
   );
 }

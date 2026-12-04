@@ -87,6 +87,8 @@ function toFormValues(user: Session["user"]): BasicInformationFormData {
     username: user.displayUsername ?? user.username ?? "",
     bio: user.bio ?? "",
     location: user.location ?? "",
+    latitude: user.latitude == null ? null : Number(user.latitude),
+    longitude: user.longitude == null ? null : Number(user.longitude),
   };
 }
 
@@ -124,13 +126,23 @@ export function useUpdateUserProfile({
   };
 
   const onSubmit = async (values: BasicInformationFormData) => {
-    const { firstName, lastName, username, bio, location } = values;
+    const {
+      firstName,
+      lastName,
+      username,
+      bio,
+      location,
+      latitude,
+      longitude,
+    } = values;
     try {
       await mutateAsync({
         name: [firstName, lastName].filter(Boolean).join(" "),
         username,
         bio,
         location,
+        latitude,
+        longitude,
       });
       setIsEditingProfile(false);
     } catch (error) {

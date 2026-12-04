@@ -1,6 +1,5 @@
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Shield, Star } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import UserAvatar from "@/components/user-avatar";
 import type { PublicUser } from "@/db/selects";
 import { formatDateShort } from "@/lib/utils";
@@ -27,9 +26,7 @@ export default function EmployerCard({
               <h3 className='font-semibold text-gray-900 break-all'>
                 {users.name}
               </h3>
-              {users.isVerified && (
-                <Shield className='h-4 w-4 text-blue-500' />
-              )}
+              {users.isVerified && <Shield className='h-4 w-4 text-blue-500' />}
             </div>
             <div className='flex items-center gap-1 mt-1'>
               <Star className='h-4 w-4 fill-yellow-400 text-yellow-400' />
@@ -61,10 +58,6 @@ export default function EmployerCard({
             <div className='font-medium'>{jobsCompleted}</div>
           </div>
         </div>
-
-        <Button variant='outline' size={"lg"} className='w-full bg-transparent'>
-          View Profile
-        </Button>
       </CardContent>
     </Card>
   );

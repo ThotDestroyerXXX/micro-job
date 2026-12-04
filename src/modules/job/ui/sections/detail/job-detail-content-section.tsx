@@ -57,7 +57,7 @@ export default function JobDetailContent({
             expirationDate={data.job.expires_at}
           />
 
-          <LocationDetail jobs={data.job} />
+          <LocationDetail jobs={data.job} exactLocation={data.exactLocation} />
 
           <Requirements
             required_skills={data.job.required_skills}

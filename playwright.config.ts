@@ -29,6 +29,10 @@ export default defineConfig({
     url: `${baseURL}/login`,
     reuseExistingServer: false,
     timeout: 600_000,
-    env: { EMAIL_TRANSPORT: "json", BETTER_AUTH_URL: baseURL },
+    env: {
+      EMAIL_TRANSPORT: "json",
+      GEOCODER: "fake",
+      BETTER_AUTH_URL: baseURL,
+    },
   },
 });

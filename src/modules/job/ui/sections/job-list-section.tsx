@@ -1,6 +1,5 @@
 "use client";
 import { useDeferredValue, useMemo, useState } from "react";
-import { useDebounce } from "use-debounce";
 import JobSort from "../components/job-sort";
 import ViewModeToggle from "../components/view-mode-toogle";
 import { useTRPC } from "@/trpc/client";
@@ -9,29 +8,30 @@ import { Card } from "@/components/ui/card";
 import { Search, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import JobCard from "../components/job-card";
-import JobFilter from "../components/job-filter";
+import JobFilter, { JobFilterSheet } from "../components/job-filter";
+import SearchBar from "../components/search-bar";
 import Link from "next/link";
+import type { DistanceUnit } from "@/lib/geo";
+import { useDistanceUnit } from "@/modules/location/hooks/use-distance-unit";
 import {
-  DEFAULT_JOB_FILTERS,
-  JobListFilters,
-  JobSort as SortOption,
+  hasPlace,
   jobListPaging,
   toJobListInput,
 } from "../../config/job-list.config";
+import { useJobFilters } from "../../hooks/use-job-filters";
 
-export default function JobList() {
+export default function JobList({
+  initialUnit,
+}: Readonly<{ initialUnit: DistanceUnit }>) {
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
-  const [filters, setFilters] = useState(DEFAULT_JOB_FILTERS);
-  const change =
-    <K extends keyof JobListFilters>(key: K) =>
-    (value: JobListFilters[K]) =>
-      setFilters((current) => ({ ...current, [key]: value }));
+  const [unit, setUnit] = useDistanceUnit(initialUnit);
+  const [filters, change] = useJobFilters();
 
-  // Wait for the slider to settle before asking the server
-  const [payRange] = useDebounce(filters.payRange, 300);
+  // Compared by content, so that equal filters never look like a new search
+  const key = JSON.stringify(toJobListInput(filters, unit));
   const input = useMemo(
-    () => toJobListInput({ ...filters, payRange }),
-    [filters, payRange]
+    () => JSON.parse(key) as ReturnType<typeof toJobListInput>,
+    [key]
   );
   // The previous results stay on screen while new ones load
   const shownInput = useDeferredValue(input);
@@ -53,37 +53,39 @@ export default function JobList() {
 
   return (
     <>
-      <div className='flex items-center justify-between gap-4 mb-8'>
-        <JobSort
-          setSortBy={(value) => change("sort")(value as SortOption)}
-          sortBy={filters.sort}
+      <div className='mb-8'>
+        <SearchBar
+          // Starts again when the search is changed from elsewhere
+          key={`${filters.q}|${filters.latitude}|${filters.longitude}`}
+          filters={filters}
+          unit={unit}
+          onUnitChange={setUnit}
+          onSearch={change}
         />
+      </div>
+      <div className='flex items-center justify-between gap-4 mb-8'>
+        <div className='flex gap-2'>
+          <JobSort filters={filters} onSort={(sort) => change({ sort })} />
+          <JobFilterSheet filters={filters} onChange={change} />
+        </div>
         <ViewModeToggle viewMode={viewMode} setViewMode={setViewMode} />
       </div>
       <div className='flex gap-8'>
-        <JobFilter
-          selectedCategory={filters.category}
-          setSelectedCategory={change("category")}
-          selectedJobType={filters.jobType}
-          setSelectedJobType={change("jobType")}
-          selectedLocation={filters.locationType}
-          setSelectedLocation={change("locationType")}
-          payRange={filters.payRange}
-          setPayRange={change("payRange")}
-        />
+        <JobFilter filters={filters} onChange={change} />
         <div
-          className={`flex-1 transition-opacity ${input === shownInput ? "" : "opacity-60"}`}
+          className={`flex-1 min-w-0 transition-opacity ${input === shownInput ? "" : "opacity-60"}`}
         >
           {jobs.length === 0 ? (
             <Card className='p-16 text-center shadow-lg border-0 bg-white'>
               <div className='text-gray-400'>
                 <Search className='h-16 w-16 mx-auto mb-6 opacity-50' />
                 <h3 className='text-2xl font-bold text-gray-600 mb-4'>
-                  No Perfect Matches Yet
+                  No Matching Jobs
                 </h3>
                 <p className='text-lg mb-6'>
-                  Try adjusting your filters or search terms to discover more
-                  opportunities
+                  {hasPlace(filters)
+                    ? "Try a wider radius, other words or fewer filters"
+                    : "Try other words or fewer filters"}
                 </p>
               </div>
             </Card>
@@ -98,6 +100,8 @@ export default function JobList() {
                     userJob={job.user}
                     viewMode={viewMode}
                     isSaved={job.isSaved}
+                    distanceKm={job.distanceKm}
+                    unit={unit}
                   />
                 </Link>
               ))}

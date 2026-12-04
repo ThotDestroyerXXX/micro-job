@@ -25,6 +25,7 @@ export async function removeTestData(pool: Pool, prefix: "e2e" | "itest") {
 export async function resetRateLimits(pool: Pool) {
   assertSafeDatabase();
   await pool.query("delete from rate_limit");
+  await pool.query("delete from api_usage");
 }
 
 export async function latestEmailOtp(

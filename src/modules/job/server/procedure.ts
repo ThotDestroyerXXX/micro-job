@@ -12,21 +12,35 @@ import {
   user,
   user_availability,
 } from "@/db/schema";
-import { applicantColumns, publicUserColumns } from "@/db/selects";
+import {
+  applicantColumns,
+  publicJobColumns,
+  publicUserColumns,
+} from "@/db/selects";
 import { randomUUID } from "node:crypto";
 import { jobApplicationSchema, jobInputSchema } from "../config/job.config";
 import {
   countFilledPositions,
+  findExactLocation,
   findViewableJob,
-  hasOpenPosition,
-  isListed,
 } from "./access";
+import { searchJobs } from "./search";
 import { decideApplication, submitApplication } from "./applications";
 import { FILLED_STATUSES, getClosedReason } from "../utils/application-rules";
 import { jobListSchema } from "../config/job-list.config";
 import { currentDay } from "@/lib/dates";
 import { time } from "drizzle-orm/pg-core";
-import { and, asc, count, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
+import {
+  and,
+  count,
+  desc,
+  eq,
+  exists,
+  inArray,
+  ne,
+  or,
+  sql,
+} from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 
 const idSchema = z.string().min(1).max(100);
@@ -45,9 +59,6 @@ export const jobRouter = createTRPCRouter({
         short_description,
         description,
         location_type,
-        address,
-        latitude,
-        longitude,
         start_date,
         end_date,
         schedule,
@@ -64,6 +75,8 @@ export const jobRouter = createTRPCRouter({
         image,
       } = input;
       const jobId = randomUUID();
+      // Remote work happens nowhere in particular
+      const place = location_type === "remote" ? null : input;
       await db
         .insert(job)
         .values({
@@ -75,9 +88,10 @@ export const jobRouter = createTRPCRouter({
           short_description,
           description,
           location_type,
-          address,
-          latitude: latitude?.toString(),
-          longitude: longitude?.toString(),
+          address: place?.address ?? null,
+          area: place?.area ?? null,
+          latitude: place?.latitude?.toString() ?? null,
+          longitude: place?.longitude?.toString() ?? null,
           start_date,
           end_date,
           schedule: schedule.map((s) => ({
@@ -103,59 +117,57 @@ export const jobRouter = createTRPCRouter({
       return { jobId };
     }),
 
-  getAll: baseProcedure.input(jobListSchema).query(async ({ input, ctx }) => {
-    const { category, jobType, locationType, minPay, maxPay, sort, limit } =
-      input;
-    const offset = input.cursor ?? 0;
-    const viewerId = ctx.userId;
+  getAll: baseProcedure
+    .input(jobListSchema)
+    .query(({ input, ctx }) => searchJobs(input, ctx.userId)),
 
-    const matches = and(
-      isListed(),
-      hasOpenPosition,
-      category && eq(job.category, category),
-      jobType && eq(job.job_type, jobType),
-      locationType && eq(job.location_type, locationType),
-      minPay !== undefined ? gte(job.pay_amount, String(minPay)) : undefined,
-      maxPay !== undefined ? lte(job.pay_amount, String(maxPay)) : undefined
-    );
+  /** Jobs the user marked with a heart, including ones that have closed. */
+  getSaved: protectedProcedure.query(async ({ ctx }) => {
+    const appliedByViewer = db
+      .select({ one: sql`1` })
+      .from(job_application)
+      .where(
+        and(
+          eq(job_application.jobId, job.id),
+          eq(job_application.userId, ctx.userId)
+        )
+      );
 
-    // "nearest" needs a location for the visitor, so it lists newest first
-    const order = {
-      newest: desc(job.createdAt),
-      nearest: desc(job.createdAt),
-      "highest-pay": sql`${job.pay_amount} desc nulls last`,
-      deadline: asc(job.expires_at),
-    }[sort];
-
-    const [rows, [{ total }]] = await Promise.all([
-      db
-        .select({ job: job, user: publicUserColumns, savedId: job_favorite.id })
-        .from(job)
-        .innerJoin(user, eq(job.userId, user.id))
-        .leftJoin(
-          job_favorite,
-          and(
-            eq(job_favorite.jobId, job.id),
-            viewerId ? eq(job_favorite.userId, viewerId) : sql`false`
+    const rows = await db
+      .select({
+        job: publicJobColumns,
+        user: publicUserColumns,
+        filled: sql<number>`(
+          select count(*) from ${job_application}
+           where ${job_application.jobId} = ${job.id}
+             and ${job_application.status} in (${sql.join(
+               FILLED_STATUSES.map((status) => sql`${status}`),
+               sql`, `
+             )})
+        )`.mapWith(Number),
+      })
+      .from(job_favorite)
+      .innerJoin(job, eq(job.id, job_favorite.jobId))
+      .innerJoin(user, eq(user.id, job.userId))
+      .where(
+        and(
+          eq(job_favorite.userId, ctx.userId),
+          // The same rule as opening a job: hidden ones stay private
+          or(
+            ne(job.is_visible, false),
+            eq(job.userId, ctx.userId),
+            exists(appliedByViewer)
           )
         )
-        .where(matches)
-        // The id keeps the order stable from one page to the next
-        .orderBy(order, asc(job.id))
-        .limit(limit)
-        .offset(offset),
-      db.select({ total: count() }).from(job).where(matches),
-    ]);
+      )
+      .orderBy(desc(job_favorite.createdAt))
+      .limit(100);
 
-    const nextOffset = offset + rows.length;
-    return {
-      items: rows.map(({ savedId, ...item }) => ({
-        ...item,
-        isSaved: !!savedId,
-      })),
-      total,
-      nextCursor: rows.length > 0 && nextOffset < total ? nextOffset : null,
-    };
+    return rows.map(({ filled, ...item }) => ({
+      ...item,
+      isSaved: true,
+      closedReason: getClosedReason(item.job, filled),
+    }));
   }),
 
   toogleSaveJob: protectedProcedure
@@ -205,9 +217,10 @@ export const jobRouter = createTRPCRouter({
             )
           : sql<number>`0`;
 
-      const [[details], filledPositions] = await Promise.all([
+      const [[details], filledPositions, exactLocation] = await Promise.all([
         db
           .select({
+            job: publicJobColumns,
             owner: publicUserColumns,
             applicationCount: db.$count(
               job_application,
@@ -224,13 +237,16 @@ export const jobRouter = createTRPCRouter({
             applied: viewerHas(job_application),
             saved: viewerHas(job_favorite),
           })
-          .from(user)
-          .where(eq(user.id, found.userId)),
+          .from(job)
+          .innerJoin(user, eq(user.id, job.userId))
+          .where(eq(job.id, jobId)),
         countFilledPositions(jobId),
+        findExactLocation(found, viewerId),
       ]);
 
       return {
-        job: found,
+        job: details.job,
+        exactLocation,
         user: {
           ...details.owner,
           totalPostedJobs: details.totalPostedJobs,

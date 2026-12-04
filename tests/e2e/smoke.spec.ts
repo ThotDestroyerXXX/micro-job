@@ -6,7 +6,14 @@ import {
   removeTestData,
   resetRateLimits,
 } from "../support/db";
-import { login, makeUser, newPage, pickNextMonth15, register } from "./helpers";
+import {
+  login,
+  makeUser,
+  newPage,
+  pickNextMonth15,
+  pickPlace,
+  register,
+} from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
@@ -14,12 +21,15 @@ const stamp = Date.now().toString(36);
 const employer = makeUser("emp", stamp);
 const worker = makeUser("wrk", stamp);
 const jobTitle = `E2E job ${stamp}`;
+const localTitle = `E2E onsite ${stamp}`;
+const STREET = "12 Quietbrook Lane";
 const pageErrors: string[] = [];
 
 let pool: Pool;
 let employerPage: Page;
 let workerPage: Page;
 let jobId: string;
+let localJobId: string;
 let applicationId: string;
 
 async function applicationStatus() {
@@ -96,6 +106,8 @@ test("posts a job", async () => {
 
   await page.getByRole("button", { name: "Post Job" }).click();
   await expect(page.getByText("Job created successfully")).toBeVisible();
+  // Straight to the new job
+  await page.waitForURL(/\/job\/(?!create)[\w-]+$/);
 
   const result = await pool.query(
     "select id, start_date::text, expires_at::text from job where title = $1",
@@ -106,6 +118,138 @@ test("posts a job", async () => {
     expires_at: expected.deadline,
   });
   jobId = result.rows[0].id;
+});
+
+test("posts an on-site job at a picked place", async () => {
+  const page = employerPage;
+  await page.goto("/job/create");
+  await page.getByLabel("Job Title *").fill(localTitle);
+  await page.getByLabel("Short Description *").fill("A short test description");
+  await page
+    .getByLabel("Detailed Description *")
+    .fill("A longer test description of the work to be done.");
+  await page.getByLabel("Location Type *").click();
+  await page.getByRole("option", { name: "on-site" }).click();
+  await page.getByRole("button", { name: "Add Time Slot" }).click();
+  await page.getByPlaceholder("0.00").fill("30");
+
+  // Typed text alone is not enough
+  await page.getByLabel("Exact Address *").fill(STREET);
+  await page.getByRole("button", { name: "Post Job" }).click();
+  await expect(
+    page.getByText("Pick a location from the suggestions")
+  ).toBeVisible();
+
+  const find = page.getByLabel("Find the Location *");
+  await pickPlace(page, find, "Kebon", /Kebon Jeruk/);
+  await expect(find).toHaveValue("Kebon Jeruk, Jakarta");
+  await page.getByLabel("Exact Address *").fill(STREET);
+  await page.getByRole("button", { name: "Post Job" }).click();
+  await page.waitForURL(/\/job\/(?!create)[\w-]+$/);
+  localJobId = new URL(page.url()).pathname.split("/").pop()!;
+
+  const result = await pool.query(
+    "select address, area, latitude::float8, longitude::float8 from job where id = $1",
+    [localJobId]
+  );
+  expect(result.rows[0]).toEqual({
+    address: STREET,
+    area: "Kebon Jeruk, Jakarta",
+    latitude: -6.1925,
+    longitude: 106.7691,
+  });
+  // The owner sees the exact address and its pin
+  await page.getByRole("tab", { name: "Location & Time" }).click();
+  await expect(page.getByText(STREET)).toBeVisible();
+  await expect(
+    page.getByRole("img", { name: "Map of the job address" })
+  ).toBeVisible();
+});
+
+test("shows the public only the area of a job", async ({ browser }) => {
+  const page = await newPage(browser, pageErrors);
+  await page.goto(`/job/${localJobId}`);
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("tab", { name: "Location & Time" }).click();
+  await expect(
+    page.getByRole("img", { name: "Map of the job area" })
+  ).toBeVisible();
+  await expect(
+    page.getByText("The exact address is shared once you are accepted.")
+  ).toBeVisible();
+  await expect(page.getByText("Kebon Jeruk, Jakarta").first()).toBeVisible();
+  const html = await page.content();
+  expect(html).not.toContain("Quietbrook");
+  expect(html).not.toContain("106.7691");
+  await page.context().close();
+});
+
+test("searches by keyword and place from the home page", async ({
+  browser,
+}) => {
+  const page = await newPage(browser, pageErrors);
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: "Find small jobs near you" })
+  ).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await page.getByLabel("What job are you looking for?").fill(stamp);
+  const where = page.getByLabel("Where?");
+  await pickPlace(page, where, "Kebon", /Kebon Jeruk/);
+  await page
+    .getByRole("search")
+    .getByRole("button", { name: "Search" })
+    .click();
+
+  await page.waitForURL("**/job?**");
+  const params = new URL(page.url()).searchParams;
+  expect(params.get("q")).toBe(stamp);
+  expect([params.get("lat"), params.get("lon")]).toEqual(["-6.19", "106.77"]);
+
+  const local = page.getByRole("heading", { name: localTitle });
+  const remote = page.getByRole("heading", { name: jobTitle });
+  await expect(local).toBeVisible();
+  await expect(remote).toBeHidden();
+  // An American browser starts with miles; the choice can be changed
+  await expect(page.getByText("· < 1 mi")).toBeVisible();
+  await page.getByRole("button", { name: "km", exact: true }).click();
+  await expect(page.getByText("· < 1 km")).toBeVisible();
+
+  await page.getByLabel("Include remote jobs").check();
+  await expect(remote).toBeVisible();
+
+  // The search and the unit survive a reload
+  await page.reload();
+  await expect(page.getByText("· < 1 km")).toBeVisible();
+  await expect(remote).toBeVisible();
+  await expect(page.getByLabel("Where?")).toHaveValue("Kebon Jeruk, Jakarta");
+  await page.context().close();
+});
+
+test("searches from the navbar", async () => {
+  const page = workerPage;
+  await page.goto("/dashboard");
+  await page.waitForLoadState("networkidle");
+  await page.getByLabel("Search jobs").fill(localTitle);
+  await page.getByLabel("Search jobs").press("Enter");
+  await page.waitForURL("**/job?q=**");
+  await expect(page.getByRole("heading", { name: localTitle })).toBeVisible();
+});
+
+test("lists saved jobs on their own page", async () => {
+  const page = workerPage;
+  await page.goto(`/job/${localJobId}`);
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Save job" }).click();
+  await expect(page.getByText("Job saved successfully")).toBeVisible();
+
+  await page.goto("/saved");
+  await expect(page.getByRole("heading", { name: localTitle })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Remove from saved jobs" }).click();
+  await expect(
+    page.getByText("You have not saved any jobs yet.")
+  ).toBeVisible();
 });
 
 test("explains what is missing from an incomplete job", async () => {
@@ -154,12 +298,16 @@ test("remembers a saved job", async () => {
 
   // Both the list and the detail page show it after a reload
   await page.goto("/job");
-  await expect(saved).toBeVisible();
+  const card = page.locator(`a[href="/job/${jobId}"]`);
+  const savedCard = card.getByRole("button", {
+    name: "Remove from saved jobs",
+  });
+  await expect(savedCard).toBeVisible();
   await page.waitForLoadState("networkidle");
-  await saved.click();
+  await savedCard.click();
   await expect(page.getByText("Job unsaved successfully")).toBeVisible();
   await page.reload();
-  await expect(save).toBeVisible();
+  await expect(card.getByRole("button", { name: "Save job" })).toBeVisible();
 });
 
 test("shows a not-found page for jobs that do not exist", async () => {
@@ -179,7 +327,7 @@ test("filters the job list by location", async () => {
   const page = workerPage;
   await page.goto("/job");
   await expect(page.getByText(jobTitle)).toBeVisible();
-  const location = page.getByRole("combobox").nth(2);
+  const location = page.getByRole("combobox", { name: "Workplace" });
 
   await location.click();
   await page.getByRole("option", { name: "on-site" }).click();
@@ -280,6 +428,7 @@ test("sends guests from private pages to the login page", async ({
     "/profile",
     "/job/create",
     "/job/manage-applications",
+    "/saved",
     "/otp-verification",
   ]) {
     await page.goto(url);
@@ -326,7 +475,7 @@ test("closes the job once its position is filled", async ({ browser }) => {
     page.getByRole("button", { name: "Position Filled" })
   ).toBeDisabled();
   await page.goto("/job");
-  await page.getByText("Find Your Perfect").waitFor();
+  await page.getByText("Find Your Next Side Job").waitFor();
   await expect(page.getByText(jobTitle)).toBeHidden();
   await page.context().close();
 });
@@ -349,18 +498,32 @@ test("edits the profile without breaking sign-in", async ({ browser }) => {
   await page.getByLabel("Username").fill(renamed);
   await page.getByLabel("Last Name").fill("");
   await page.getByLabel("Bio").fill("Updated by a test");
+  await pickPlace(
+    page,
+    page.getByPlaceholder("City or neighbourhood"),
+    "Dago",
+    /Dago/
+  );
   await page.getByRole("button", { name: "Save Changes" }).click();
   await expect(page.getByText("Profile updated successfully")).toBeVisible();
 
   const result = await pool.query(
-    'select username, name, bio from "user" where email = $1',
+    'select username, name, bio, location, latitude::float8, longitude::float8 from "user" where email = $1',
     [employer.email]
   );
   expect(result.rows[0]).toEqual({
     username: renamed.toLowerCase(),
     name: "End",
     bio: "Updated by a test",
+    location: "Dago, Bandung",
+    latitude: -6.885,
+    longitude: 107.6137,
   });
+  // The home page now starts from there
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: "Jobs near Dago, Bandung" })
+  ).toBeVisible();
 
   await resetRateLimits(pool);
   const other = await newPage(browser, pageErrors);
@@ -409,6 +572,7 @@ test("renders the signed-in pages", async () => {
     ["/profile", "Contact Information"],
     ["/dashboard", "Upcoming Jobs"],
     ["/job/manage-applications", "My Jobs"],
+    ["/saved", "Saved Jobs"],
   ]) {
     await employerPage.goto(url);
     await expect(employerPage.getByText(text).first()).toBeVisible();

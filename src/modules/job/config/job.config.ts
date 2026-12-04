@@ -27,6 +27,7 @@ const jobFields = z.object({
     .max(5000, "Job description must be at most 5000 characters"),
   location_type: z.enum(LOCATION_TYPES, "Location type is required"),
   address: z.string().max(300, "Address is too long").optional(),
+  area: z.string().max(200).optional(),
   latitude: z.number().min(-90).max(90).optional(),
   longitude: z.number().min(-180).max(180).optional(),
   schedule: z
@@ -73,6 +74,9 @@ interface JobRuleFields {
   expires_at: unknown;
   location_type: string;
   address?: string;
+  area?: string;
+  latitude?: number;
+  longitude?: number;
 }
 
 /** Rules spanning several fields, shared by the form and the API. */
@@ -91,8 +95,16 @@ function withJobRules<T extends z.ZodType<JobRuleFields>>(
       path: ["expires_at"],
     })
     .refine(
-      (data) => data.location_type !== "on-site" || !!data.address?.trim(),
-      { message: "Address is required for on-site jobs", path: ["address"] }
+      (data) => data.location_type === "remote" || !!data.address?.trim(),
+      { message: "Address is required unless remote", path: ["address"] }
+    )
+    .refine(
+      (data) =>
+        data.location_type === "remote" ||
+        (!!data.area &&
+          data.latitude !== undefined &&
+          data.longitude !== undefined),
+      { message: "Pick a location from the suggestions", path: ["area"] }
     );
 }
 

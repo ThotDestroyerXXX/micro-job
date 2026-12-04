@@ -2,12 +2,11 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { DollarSign, Clock, MapPin, Shield, Star } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import type { InferSelectModel } from "drizzle-orm";
-import type { job as jobTable } from "@/db/schema";
-import type { PublicUser } from "@/db/selects";
+import type { PublicJob, PublicUser } from "@/db/selects";
+import { DistanceUnit, formatDistance } from "@/lib/geo";
 
 import { getCategoryGradient } from "@/lib/job-category-gradients";
-import { addressDisplay, getRelativeTime, getTimeAgo } from "@/lib/utils";
+import { areaLabel, getRelativeTime, getTimeAgo } from "@/lib/utils";
 import UserAvatar from "@/components/user-avatar";
 import HeartSave from "@/components/heart-save";
 
@@ -16,11 +15,15 @@ const JobCard = ({
   userJob,
   viewMode,
   isSaved,
+  distanceKm,
+  unit = "km",
 }: {
-  job: InferSelectModel<typeof jobTable>;
+  job: PublicJob;
   userJob: PublicUser;
   viewMode: "list" | "grid";
   isSaved: boolean;
+  distanceKm?: number | null;
+  unit?: DistanceUnit;
 }) => {
   return (
     <Card
@@ -90,9 +93,12 @@ const JobCard = ({
             <div className='flex items-center gap-4 mb-4 text-sm'>
               <div className='flex items-center gap-1 text-gray-600 flex-1 min-w-0'>
                 <MapPin className='h-4 w-4 shrink-0' />
-                <span className='truncate'>
-                  {addressDisplay(job.location_type ?? "", job.address ?? "")}
-                </span>
+                <span className='truncate'>{areaLabel(job)}</span>
+                {typeof distanceKm === "number" && (
+                  <span className='shrink-0 font-medium text-blue-600'>
+                    · {formatDistance(distanceKm, unit)}
+                  </span>
+                )}
               </div>
               <div className='flex items-center gap-1 text-gray-500 shrink-0'>
                 <Clock className='h-4 w-4 shrink-0' />

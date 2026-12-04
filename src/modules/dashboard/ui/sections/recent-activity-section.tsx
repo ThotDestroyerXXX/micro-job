@@ -1,7 +1,6 @@
 "use client";
 import { Card, CardContent } from "@/components/ui/card";
 import { DollarSign, MapPin } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useTRPC } from "@/trpc/client";
 import { useSuspenseQuery } from "@tanstack/react-query";
@@ -10,7 +9,7 @@ import { ErrorBoundary } from "react-error-boundary";
 import NotFound from "@/components/not-found";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getCategoryGradient } from "@/lib/job-category-gradients";
-import { getTimeAgo } from "@/lib/utils";
+import { areaLabel, getTimeAgo } from "@/lib/utils";
 import { getApplicationStatusColor } from "@/modules/job/utils/job-status";
 
 const recentActivityBadgeVariant = (status: string) => {
@@ -37,16 +36,9 @@ function RecentActivitySkeleton() {
 export default function RecentActivity() {
   return (
     <div>
-      <div className='flex items-center justify-between mb-4'>
-        <h2 className='text-xl font-semibold text-gray-900'>Recent Activity</h2>
-        <Button
-          variant='link'
-          size='sm'
-          className='text-blue-600 hover:text-blue-700'
-        >
-          View All
-        </Button>
-      </div>
+      <h2 className='text-xl font-semibold text-gray-900 mb-4'>
+        Recent Activity
+      </h2>
       <Suspense fallback={<RecentActivitySkeleton />}>
         <ErrorBoundary fallback={<NotFound message='Internal Server Error' />}>
           <RecentActivitySuspense />
@@ -89,7 +81,7 @@ function RecentActivitySuspense() {
                     </span>
                     <span className='flex items-center gap-1'>
                       <MapPin className='h-3 w-3' />
-                      {jobApplication.job.address}
+                      {areaLabel(jobApplication.job)}
                     </span>
                   </div>
                 </div>

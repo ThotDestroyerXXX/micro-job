@@ -1,11 +1,21 @@
 import { getSession } from "@/lib/session";
+import { headers } from "next/headers";
 import { initTRPC, TRPCError } from "@trpc/server";
 import { cache } from "react";
 import superjson from "superjson";
 
-function isBanned(user?: { banned?: boolean | null; banExpires?: Date | null }) {
+function isBanned(user?: {
+  banned?: boolean | null;
+  banExpires?: Date | null;
+}) {
   if (!user?.banned) return false;
   return !user.banExpires || new Date(user.banExpires) > new Date();
+}
+
+/** Set by Vercel; used only to rate limit anonymous visitors. */
+async function clientAddress() {
+  const forwarded = (await headers()).get("x-forwarded-for");
+  return forwarded?.split(",")[0].trim() ?? null;
 }
 
 export const createTRPCContext = cache(async () => {
@@ -15,10 +25,12 @@ export const createTRPCContext = cache(async () => {
     userId: session?.user.id ?? null,
     userRole: session?.user.role ?? null,
     isBanned: isBanned(session?.user),
+    ip: await clientAddress(),
   };
 });
 
-export type Context = Awaited<ReturnType<typeof createTRPCContext>>;
+type RequestContext = Awaited<ReturnType<typeof createTRPCContext>>;
+export type Context = Omit<RequestContext, "ip"> & { ip?: string | null };
 
 // Avoid exporting the entire t-object
 // since it's not very descriptive.
@@ -34,22 +46,22 @@ const t = initTRPC.context<Context>().create({
 export const createTRPCRouter = t.router;
 export const createCallerFactory = t.createCallerFactory;
 export const baseProcedure = t.procedure;
-export const protectedProcedure = t.procedure.use(async function isAuthed(
-  opts
-) {
-  const { ctx } = opts;
-  if (!ctx.userId) {
-    throw new TRPCError({
-      code: "UNAUTHORIZED",
-      message: "You must be logged in to access this resource.",
-    });
-  }
-  if (ctx.isBanned) {
-    throw new TRPCError({
-      code: "FORBIDDEN",
-      message: "This account has been suspended.",
-    });
-  }
+export const protectedProcedure = t.procedure.use(
+  async function isAuthed(opts) {
+    const { ctx } = opts;
+    if (!ctx.userId) {
+      throw new TRPCError({
+        code: "UNAUTHORIZED",
+        message: "You must be logged in to access this resource.",
+      });
+    }
+    if (ctx.isBanned) {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: "This account has been suspended.",
+      });
+    }
 
-  return opts.next({ ctx: { ...ctx, userId: ctx.userId } });
-});
+    return opts.next({ ctx: { ...ctx, userId: ctx.userId } });
+  }
+);

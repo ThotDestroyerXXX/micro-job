@@ -1,6 +1,7 @@
 import { Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Session } from "@/lib/auth";
+import Link from "next/link";
 
 export default function DashboardHeader({
   name,
@@ -16,8 +17,15 @@ export default function DashboardHeader({
         </p>
       </div>
       <div className='flex items-center gap-3'>
-        <Button variant='outline' size='sm' className='gap-2 bg-transparent'>
-          <Settings className='h-4 w-4' />
+        <Button
+          asChild
+          variant='outline'
+          size='sm'
+          className='gap-2 bg-transparent'
+        >
+          <Link href='/profile' aria-label='Profile settings'>
+            <Settings className='h-4 w-4' />
+          </Link>
         </Button>
       </div>
     </header>

@@ -1,7 +1,6 @@
 "use client";
 import { Card, CardContent } from "@/components/ui/card";
-import { Users, Flag } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useTRPC } from "@/trpc/client";
 import { useSuspenseQuery } from "@tanstack/react-query";
@@ -36,16 +35,7 @@ export default function JobDetailBasicInformationCard({
                   {data.job.category}
                 </Badge>
               </div>
-              <div className='flex items-center gap-2'>
-                <HeartSave jobId={data.job.id} isSaved={data.isSaved} />
-                <Button
-                  variant='outline'
-                  size='sm'
-                  className='p-3 hover:bg-gray-50 bg-transparent'
-                >
-                  <Flag className='h-4 w-4 text-gray-500' />
-                </Button>
-              </div>
+              <HeartSave jobId={data.job.id} isSaved={data.isSaved} />
             </div>
             <h1 className='text-3xl font-bold text-gray-900 mb-3 leading-tight break-all'>
               {data.job.title}

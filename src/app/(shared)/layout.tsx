@@ -8,7 +8,7 @@ export default function SharedLayout({
   return (
     <>
       <Navbar />
-      <div className='pt-20'>{children}</div>
+      <div className='pt-20 max-sm:pb-20'>{children}</div>
     </>
   );
 }

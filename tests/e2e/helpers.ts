@@ -1,4 +1,10 @@
-import { expect, type Browser, type Page } from "@playwright/test";
+import {
+  expect,
+  type Browser,
+  type BrowserContext,
+  type Locator,
+  type Page,
+} from "@playwright/test";
 import type { Pool } from "pg";
 import { latestEmailOtp, testEmail } from "../support/db";
 
@@ -16,6 +22,28 @@ export function makeUser(role: string, stamp: string): TestUser {
   };
 }
 
+const BLANK_TILE = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+  "base64"
+);
+
+/** Map tiles are never downloaded by tests. */
+export const stubMapTiles = (context: BrowserContext) =>
+  context.route(/tile\.openstreetmap\.org/, (route) =>
+    route.fulfill({ contentType: "image/png", body: BLANK_TILE })
+  );
+
+/** Types into an address box and chooses the suggestion. */
+export async function pickPlace(
+  page: Page,
+  box: Locator,
+  typed: string,
+  suggestion: string | RegExp
+) {
+  await box.fill(typed);
+  await page.getByRole("option", { name: suggestion }).click();
+}
+
 /** A page in its own browser context that records uncaught page errors. */
 export async function newPage(
   browser: Browser,
@@ -23,6 +51,7 @@ export async function newPage(
 ): Promise<Page> {
   // Far ahead of UTC, where picked dates used to be saved a day early
   const context = await browser.newContext({ timezoneId: "Pacific/Auckland" });
+  await stubMapTiles(context);
   const page = await context.newPage();
   page.on("pageerror", (error) =>
     errors.push(`${page.url()}: ${error.message}`)

@@ -18,9 +18,8 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { useState } from "react";
-import type { InferSelectModel } from "drizzle-orm";
-import type { job } from "@/db/schema";
-import { addressDisplay } from "@/lib/utils";
+import type { PublicJob } from "@/db/selects";
+import { areaLabel } from "@/lib/utils";
 import {
   Form,
   FormControl,
@@ -35,7 +34,7 @@ import { Textarea } from "@/components/ui/textarea";
 export default function ReasonModal({
   jobs,
 }: Readonly<{
-  jobs: InferSelectModel<typeof job>;
+  jobs: PublicJob;
 }>) {
   const [showApplicationModal, setShowApplicationModal] = useState(false);
   const { form, onSubmit, isLoading } = useSubmitApplicationForm();
@@ -76,12 +75,7 @@ export default function ReasonModal({
                   </span>
                   <div className='flex items-center gap-1'>
                     <MapPin className='h-4 w-4 shrink-0 text-gray-500' />
-                    <span className='line-clamp-1'>
-                      {addressDisplay(
-                        jobs.location_type ?? "",
-                        jobs.address ?? ""
-                      )}
-                    </span>
+                    <span className='line-clamp-1'>{areaLabel(jobs)}</span>
                   </div>
                   <span className='flex items-center gap-1'>
                     <Clock className='h-4 w-4 shrink-0' />

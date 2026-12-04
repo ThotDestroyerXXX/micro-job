@@ -1,0 +1,131 @@
+import { devices, expect, test, type Page } from "@playwright/test";
+import type { Pool } from "pg";
+import { createTestPool, removeTestData, resetRateLimits } from "../support/db";
+import { makeUser, newPage, register } from "./helpers";
+
+test.use({ ...devices["Pixel 7"] });
+test.describe.configure({ mode: "serial" });
+
+const stamp = Date.now().toString(36);
+const person = makeUser("phn", stamp);
+const title = `E2E phone ${stamp}`;
+const pageErrors: string[] = [];
+
+let pool: Pool;
+let page: Page;
+
+test.beforeAll(async ({ browser }) => {
+  pool = createTestPool();
+  await removeTestData(pool, "e2e");
+  await resetRateLimits(pool);
+  page = await newPage(browser, pageErrors);
+});
+
+test.afterAll(async () => {
+  await page?.context().close();
+  await resetRateLimits(pool);
+  await pool.end();
+});
+
+test.afterEach(() => {
+  expect(pageErrors, "uncaught errors in the browser").toEqual([]);
+});
+
+const tabs = () => page.getByRole("navigation", { name: "Main" });
+
+async function expectNoSidewaysScroll() {
+  const overflow = await page.evaluate(
+    () =>
+      document.documentElement.scrollWidth -
+      document.documentElement.clientWidth
+  );
+  expect(overflow, `${page.url()} scrolls sideways`).toBeLessThanOrEqual(0);
+}
+
+test("gives guests a home page and bottom navigation", async () => {
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: "Find small jobs near you" })
+  ).toBeVisible();
+  await expect(tabs().getByRole("link", { name: "Log in" })).toBeVisible();
+  await expectNoSidewaysScroll();
+
+  await tabs().getByRole("link", { name: "Saved" }).click();
+  await page.waitForURL("**/login");
+});
+
+test("registers on a phone", async () => {
+  await register(page, pool, person);
+  await pool.query(
+    `insert into job (id, user_id, title, category, job_type, location_type, area, address, latitude, longitude, pay_amount, pay_type, schedule, start_date, end_date, workers_needed, is_visible, is_active, expires_at, created_at)
+     select 'e2e-phone-' || $2::text, id, $3, 'Pet Care', 'One-time', 'on-site', 'Kebon Jeruk, Jakarta', '1 Hidden Street', -6.1925, 106.7691, 15, 'Hourly',
+            '[{"day":"Monday","startTime":"09:00","endTime":"10:00"}]', current_date + 3, current_date + 3, 1, true, true, current_date + 30, now()
+       from "user" where email = $1`,
+    [person.email, stamp, title]
+  );
+});
+
+test("finds jobs near the phone's position", async ({ baseURL }) => {
+  await page.context().grantPermissions(["geolocation"], { origin: baseURL });
+  await page
+    .context()
+    .setGeolocation({ latitude: -6.192987, longitude: 106.769512 });
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Use my location" }).click();
+  await expect(page.getByLabel("Where?")).toHaveValue("Kebon Jeruk, Jakarta");
+  await page
+    .getByRole("search")
+    .getByRole("button", { name: "Search" })
+    .click();
+
+  await page.waitForURL("**/job?**");
+  // Only a rounded position is ever put in the address bar
+  expect(new URL(page.url()).searchParams.get("lat")).toBe("-6.19");
+  await expect(page.getByRole("heading", { name: title })).toBeVisible();
+  await expectNoSidewaysScroll();
+});
+
+test("filters in a slide-up panel", async () => {
+  await page.goto("/job");
+  await expect(page.getByRole("heading", { name: title })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Filters" }).click();
+  const panel = page.getByRole("dialog");
+  await panel.getByRole("combobox", { name: "Workplace" }).click();
+  await page.getByRole("option", { name: "remote" }).click();
+  await panel.getByRole("button", { name: "Close" }).click();
+  await expect(panel).toBeHidden();
+  await page.waitForURL("**work=remote**");
+  await expect(page.getByRole("heading", { name: title })).toBeHidden();
+});
+
+test("keeps wide content inside the screen", async () => {
+  for (const url of [
+    `/job/e2e-phone-${stamp}`,
+    "/job/create",
+    "/saved",
+    "/profile",
+    "/dashboard",
+    "/job/manage-applications",
+  ]) {
+    await page.goto(url);
+    await page.waitForLoadState("networkidle").catch(() => {});
+    await expectNoSidewaysScroll();
+    await expect(tabs()).toBeVisible();
+  }
+});
+
+test("reaches the account pages and signs out", async () => {
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  await tabs().getByRole("button", { name: "Account" }).click();
+  const panel = page.getByRole("dialog");
+  await panel.getByRole("link", { name: "Saved jobs" }).click();
+  await page.waitForURL("**/saved");
+  await expect(panel).toBeHidden();
+
+  await tabs().getByRole("button", { name: "Account" }).click();
+  await panel.getByRole("button", { name: "Sign Out" }).click();
+  await page.waitForURL("**/login");
+});
