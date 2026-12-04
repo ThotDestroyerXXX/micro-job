@@ -33,14 +33,14 @@ people will find incomplete. Low = polish.
 | 13 | Admin tools beyond reports | Hide and restore on the job page; searchable lists of members and jobs. |
 | 14 | Reporting a review | A flag on each readable review, except to its author. |
 
-### Account
+### Account (fixed)
 
-| # | Missing | Priority |
+| # | Was missing | What was done |
 |---|---|---|
-| 15 | **Delete account** | High |
-| 16 | **Change email address** | Medium |
-| 17 | **Download my data** | Low |
-| 18 | The email verification page has **no way back, skip or sign out**, and its 30 second resend notice does not count down. | Low |
+| 15 | Delete account | On the profile, after the password. Refused while accepted work is unfinished. Personal data and sign-in are removed; shared work, pay, reviews and messages stay under "Deleted member". |
+| 16 | Change email address | Password, then a code sent to the new address. The old address gets a notice. |
+| 17 | Download my data | One JSON file from the profile, up to 5 times a day. |
+| 18 | Ways out of the verification page | "Do this later", "Sign Out", a link to change the address, and a countdown. |
 
 ### Messages and notifications
 
@@ -86,6 +86,7 @@ people will find incomplete. Low = polish.
 | 36 | `src/modules/job/hooks/use-job-hook.ts` writes the cover letter to the browser console after applying. |
 | 37 | The job permissions in `src/lib/permission.ts` are never checked; access is enforced in the server procedures instead. |
 | 38 | "Read more..." on a job shows even for short descriptions, and there is no way to collapse it again. |
+| 39 | After an account is deleted, notifications other people already received, and the moderation log, can still contain the old name. |
 
 ## 5. Left out on purpose
 
@@ -111,5 +112,5 @@ Not unfinished work. Listed so they are not mistaken for it.
 ## Suggested order
 
 1. **A quick privacy fix:** 36.
-2. **Make it safe to open to the public:** 30, 15.
+2. **Make it safe to open to the public:** 30.
 3. **The rest**, as users ask for it.

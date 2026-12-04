@@ -31,7 +31,8 @@ export default function OTPSection() {
             <FormItem>
               <FormControl>
                 <InputOTP maxLength={6} {...field} pattern={REGEXP_ONLY_DIGITS}>
-                  <InputOTPGroup>
+                  {/* Smaller on a phone, where six wide boxes do not fit */}
+                  <InputOTPGroup className='max-sm:[&>div]:size-12'>
                     <InputOTPSlot index={0} />
                     <InputOTPSlot index={1} />
                     <InputOTPSlot index={2} />

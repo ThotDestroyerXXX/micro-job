@@ -12,6 +12,12 @@ import { ac, admin as administrator, user } from "@/lib/permission";
 // These are only changed by the server (through tRPC, or not at all).
 const readOnly = { required: false, input: false } as const;
 
+const CODE_SUBJECTS = {
+  verify: "Verify your email address",
+  reset: "Reset your password",
+  change: "Confirm your new email address",
+};
+
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
     provider: "pg", // or "mysql", "sqlite"
@@ -39,6 +45,9 @@ export const auth = betterAuth({
     "/admin/stop-impersonating",
     "/admin/unban-user",
     "/admin/update-user",
+    // Changing the address needs the password, which only our procedures ask
+    "/email-otp/request-email-change",
+    "/email-otp/change-email",
   ],
   emailVerification: {
     // Sends the code once, when the account is created
@@ -98,17 +107,18 @@ export const auth = betterAuth({
       overrideDefaultEmailVerification: true,
       // Accounts are only created through the registration form
       disableSignUp: true,
+      changeEmail: { enabled: true },
       async sendVerificationOTP({ otp, email, type }) {
-        const isReset = type === "forget-password";
+        const purpose =
+          type === "forget-password"
+            ? "reset"
+            : type === "change-email"
+              ? "change"
+              : "verify";
         await sendEmail({
           to: email,
-          subject: isReset
-            ? "Reset your password"
-            : "Verify your email address",
-          text: EmailTemplate({
-            otpCode: otp,
-            purpose: isReset ? "reset" : "verify",
-          }),
+          subject: CODE_SUBJECTS[purpose],
+          text: EmailTemplate({ otpCode: otp, purpose }),
         });
       },
     }),

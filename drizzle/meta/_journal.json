@@ -71,6 +71,13 @@
       "when": 1796393037517,
       "tag": "0009_appeals",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796395032221,
+      "tag": "0010_account_deletion",
+      "breakpoints": true
     }
   ]
 }

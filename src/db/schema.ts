@@ -85,6 +85,11 @@ export const user = pgTable("user", {
   longitude: decimal("longitude", { precision: 10, scale: 6 }),
   isAcceptingJobs: boolean("is_accepting_jobs").$defaultFn(() => true),
   skills: jsonb("skills").$type<{ name: string; years: number }[]>(),
+  /**
+   * The account was closed by its owner. The row stays, without anything
+   * personal, so that other people keep their shared history.
+   */
+  deletedAt: timestamp("deleted_at"),
 });
 
 export const session = pgTable(

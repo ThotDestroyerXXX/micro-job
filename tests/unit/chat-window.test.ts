@@ -26,6 +26,13 @@ const writable = (changes: Partial<ChatRecord>, day: number) =>
   chatState({ ...record, ...changes }, { now: at(day) }).canWrite;
 
 describe("when a chat can be written in", () => {
+  it("is closed once the other account is deleted", () => {
+    expect(chatState(record, { deleted: true, now: at(2) })).toMatchObject({
+      canWrite: false,
+      deleted: true,
+    });
+  });
+
   it("is open while the application is undecided or accepted", () => {
     expect(writable({}, 300)).toBe(true);
     expect(writable({ status: "accepted", accepted_at: at(1) }, 300)).toBe(

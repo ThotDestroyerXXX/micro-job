@@ -139,6 +139,7 @@ export async function listReports(status: ReportStatus) {
       reportedName: reported.name,
       reportedBanned: reported.banned,
       reportedRole: reported.role,
+      reportedDeletedAt: reported.deletedAt,
     })
     .from(report)
     .innerJoin(reporter, eq(reporter.id, report.reporterId))
@@ -187,6 +188,7 @@ export async function listReports(status: ReportStatus) {
         name: row.reportedName,
         banned: !!row.reportedBanned,
         isAdmin: row.reportedRole === "admin",
+        deleted: !!row.reportedDeletedAt,
       },
       job: item.targetType === "job" ? (jobs.get(item.targetId) ?? null) : null,
       review:
@@ -272,6 +274,7 @@ export async function listMembers({ q, filter, cursor }: ListInput) {
     .from(user)
     .where(
       and(
+        isNull(user.deletedAt),
         filter === "flagged" ? eq(user.banned, true) : undefined,
         q
           ? or(

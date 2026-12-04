@@ -46,6 +46,7 @@ async function findThread(applicationId: string, userId: string) {
       name: user.name,
       image: user.image,
       banned: user.banned,
+      deletedAt: user.deletedAt,
     })
     .from(user)
     .where(eq(user.id, otherId));
@@ -54,7 +55,10 @@ async function findThread(applicationId: string, userId: string) {
     ...found,
     role: isWorker ? ("worker" as const) : ("employer" as const),
     other: { id: other.id, name: other.name, image: other.image },
-    state: chatState(found.record, { suspended: !!other.banned }),
+    state: chatState(found.record, {
+      suspended: !!other.banned,
+      deleted: !!other.deletedAt,
+    }),
   };
 }
 

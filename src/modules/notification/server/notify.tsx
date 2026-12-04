@@ -78,36 +78,51 @@ async function sendEmails(events: NotificationEvent[]) {
   }
 }
 
+interface AccountMessage {
+  subject: string;
+  body: string;
+  link?: string;
+  action?: string;
+}
+
+const accountEmail = (to: string, message: AccountMessage) =>
+  sendEmail({
+    to,
+    subject: message.subject,
+    text: (
+      <NotificationEmail
+        title={message.subject}
+        body={message.body}
+        url={message.link ? siteUrl(message.link) : undefined}
+        action={message.action}
+      />
+    ),
+  });
+
+/** Sent after the response. A failure is logged, never thrown. */
+const later = (send: () => Promise<unknown>) =>
+  waitUntil(
+    send().catch((error) => console.error("Account email failed:", error))
+  );
+
+/** Writes to an address that is no longer, or not yet, on an account. */
+export function notifyAddress(address: string, message: AccountMessage) {
+  later(async () => accountEmail(address, message));
+}
+
 /**
  * Writes about someone's account itself. It reaches suspended people, who see no
- * bell, but still only a proven address. A failure is logged, never thrown.
+ * bell, but still only a proven address.
  */
-export function emailAccount(
-  userId: string,
-  message: { subject: string; body: string; link?: string; action?: string }
-) {
+export function emailAccount(userId: string, message: AccountMessage) {
   const send = async () => {
     const [person] = await db
       .select({ email: user.email, verified: user.emailVerified })
       .from(user)
       .where(eq(user.id, userId));
-    if (!person?.verified) return;
-    await sendEmail({
-      to: person.email,
-      subject: message.subject,
-      text: (
-        <NotificationEmail
-          title={message.subject}
-          body={message.body}
-          url={message.link ? siteUrl(message.link) : undefined}
-          action={message.action}
-        />
-      ),
-    });
+    if (person?.verified) await accountEmail(person.email, message);
   };
-  waitUntil(
-    send().catch((error) => console.error("Account email failed:", error))
-  );
+  later(send);
 }
 
 /**

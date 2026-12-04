@@ -11,6 +11,10 @@ const WORDING = {
     title: "Reset Your Password",
     intro: "Enter this code to choose a new password:",
   },
+  change: {
+    title: "Confirm Your New Email Address",
+    intro: "Enter this code to move your MicroJob account to this address:",
+  },
 };
 
 export const EmailTemplate = ({

@@ -7,7 +7,7 @@ const Page = async () => {
   const session = await requireSession();
   if (session.user.emailVerified) redirect("/");
 
-  return <OTPVerificationView />;
+  return <OTPVerificationView email={session.user.email} />;
 };
 
 export default Page;

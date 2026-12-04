@@ -222,11 +222,16 @@ export async function banUser(adminId: string, userId: string, reason: string) {
 
   const { events, token } = await db.transaction(async (tx) => {
     const [target] = await tx
-      .select({ name: user.name, role: user.role, banned: user.banned })
+      .select({
+        name: user.name,
+        role: user.role,
+        banned: user.banned,
+        deletedAt: user.deletedAt,
+      })
       .from(user)
       .where(eq(user.id, userId))
       .for("update");
-    if (!target) throw notFound("User");
+    if (!target || target.deletedAt) throw notFound("User");
     if (target.role === "admin") {
       throw conflict("Administrators cannot be suspended.");
     }

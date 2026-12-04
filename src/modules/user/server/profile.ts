@@ -6,6 +6,15 @@ import { publicJobColumns, publicUserColumns } from "@/db/selects";
 import { getReputation } from "@/modules/application/server/queries";
 import { hasOpenPosition, isListed } from "@/modules/job/server/access";
 
+/** So that a page can say the account is gone, not merely "not found". */
+export async function isDeletedAccount(userId: string) {
+  const [found] = await db
+    .select({ deletedAt: user.deletedAt })
+    .from(user)
+    .where(eq(user.id, userId));
+  return !!found?.deletedAt;
+}
+
 /**
  * What signed-in members may see about each other. Email, phone number and
  * position are never part of it.
@@ -23,12 +32,13 @@ export async function getPublicProfile(
         isAcceptingJobs: user.isAcceptingJobs,
       },
       banned: user.banned,
+      deletedAt: user.deletedAt,
       role: user.role,
     })
     .from(user)
     .where(eq(user.id, profileId));
-  // Suspended accounts are only visible to moderators
-  if (!found || (found.banned && !isAdmin)) {
+  // Suspended accounts are only visible to moderators, deleted ones to nobody
+  if (!found || found.deletedAt || (found.banned && !isAdmin)) {
     throw new TRPCError({ code: "NOT_FOUND", message: "Member not found." });
   }
 

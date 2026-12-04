@@ -158,9 +158,11 @@ export default function ThreadView({
           role='note'
           className='rounded-xl bg-gray-100 p-4 text-center text-sm text-gray-600'
         >
-          {state.suspended
-            ? "The other account has been suspended, so this chat is read-only."
-            : "This chat is closed and can only be read."}
+          {state.deleted
+            ? "The other account was deleted, so this chat is read-only."
+            : state.suspended
+              ? "The other account has been suspended, so this chat is read-only."
+              : "This chat is closed and can only be read."}
         </p>
       ) : !isVerified ? (
         <VerifyEmailButton

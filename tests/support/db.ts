@@ -13,13 +13,27 @@ export function testEmail(prefix: "e2e" | "itest", name: string): string {
 
 /** Jobs, applications, sessions and accounts are removed by cascade. */
 export async function removeTestData(pool: Pool, prefix: "e2e" | "itest") {
+  // The log outlives its moderator, so a test moderator's entries go first
+  await pool.query(
+    'delete from admin_action where admin_id in (select id from "user" where email like $1)',
+    [`${prefix}-%@example.com`]
+  );
   await pool.query('delete from "user" where email like $1', [
     `${prefix}-%@example.com`,
   ]);
-  await pool.query("delete from verification where identifier like $1", [
-    `email-verification-otp-${prefix}-%`,
-  ]);
+  await pool.query(
+    "delete from verification where identifier like $1 or identifier like $2",
+    [`email-verification-otp-${prefix}-%`, `change-email-otp-%:${prefix}-%`]
+  );
   await removeStaleModeratorNotes(pool);
+}
+
+/**
+ * A deleted account no longer has a test address, so a test that deletes one
+ * remembers its id.
+ */
+export async function removeUsers(pool: Pool, ids: string[]) {
+  await pool.query('delete from "user" where id = any($1)', [ids]);
 }
 
 /**

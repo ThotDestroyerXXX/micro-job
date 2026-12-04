@@ -69,6 +69,7 @@ export default function ReportsTab({
                   {item.reported.name}
                 </Link>
                 {item.reported.banned && " (suspended)"}
+                {item.reported.deleted && " (account deleted)"}
               </p>
               {item.job && (
                 <div className='rounded-lg bg-gray-50 p-3'>
@@ -140,7 +141,7 @@ export default function ReportsTab({
                     }
                   />
                 )}
-                {!item.reported.isAdmin && (
+                {!item.reported.isAdmin && !item.reported.deleted && (
                   <AccountActions
                     actions={actions}
                     userId={item.reported.id}

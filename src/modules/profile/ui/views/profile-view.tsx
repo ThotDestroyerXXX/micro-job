@@ -1,4 +1,6 @@
 import { Session } from "@/lib/auth";
+import DataSection from "@/modules/account/ui/data-section";
+import DeleteAccountSection from "@/modules/account/ui/delete-account-section";
 import type { Reputation } from "@/modules/application/server/queries";
 import BasicInfoSection from "../sections/basic-info-section";
 import RatingReviewsSection from "../sections/rating-reviews-section";
@@ -28,6 +30,8 @@ export default function ProfileView({
           emailVerified={user.emailVerified ?? false}
         />
         <PasswordSection />
+        <DataSection />
+        <DeleteAccountSection isAdmin={user.role === "admin"} />
       </div>
     </div>
   );

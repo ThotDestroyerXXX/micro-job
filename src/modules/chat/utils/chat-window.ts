@@ -44,15 +44,18 @@ export function chatState(
   record: ChatRecord,
   {
     suspended = false,
+    deleted = false,
     now = new Date(),
-  }: { suspended?: boolean; now?: Date } = {}
+  }: { suspended?: boolean; deleted?: boolean; now?: Date } = {}
 ) {
   const closesAt = chatClosesAt(record);
   return {
-    canWrite: !suspended && (!closesAt || now < closesAt),
+    canWrite: !suspended && !deleted && (!closesAt || now < closesAt),
     closesAt,
     /** The other account has been suspended */
     suspended,
+    /** The other account no longer exists */
+    deleted,
   };
 }
 

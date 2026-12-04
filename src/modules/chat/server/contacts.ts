@@ -23,7 +23,8 @@ export async function contactsFor(
           user.id,
           shared.map((entry) => entry.otherId)
         ),
-        // Nothing is shared about a suspended account
+        // Nothing is shared about a suspended or deleted account
+        isNull(user.deletedAt),
         or(isNull(user.banned), ne(user.banned, true))
       )
     );

@@ -1,5 +1,7 @@
 import { requireSession } from "@/lib/session";
+import DeletedAccount from "@/modules/user/ui/deleted-account";
 import MemberProfileView from "@/modules/user/ui/profile-view";
+import { isDeletedAccount } from "@/modules/user/server/profile";
 import { getQueryClient, HydrateClient, trpc } from "@/trpc/server";
 import { TRPCError } from "@trpc/server";
 import { notFound } from "next/navigation";
@@ -9,6 +11,7 @@ export default async function Page({
 }: Readonly<{ params: Promise<{ id: string }> }>) {
   const { id } = await params;
   await requireSession();
+  if (await isDeletedAccount(id)) return <DeletedAccount />;
 
   try {
     await getQueryClient().fetchQuery(

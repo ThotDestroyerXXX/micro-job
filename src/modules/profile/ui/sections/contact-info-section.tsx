@@ -6,6 +6,7 @@ import {
   CardContent,
 } from "@/components/ui/card";
 import { Mail, CheckCircle, Phone } from "lucide-react";
+import ChangeEmail from "@/modules/account/ui/change-email";
 import VerifyEmailButton from "../components/verify-email-button";
 
 export default function ContactInfoSection({
@@ -31,19 +32,23 @@ export default function ContactInfoSection({
       </CardHeader>
       <CardContent className='space-y-3'>
         <div className='flex flex-wrap items-center gap-3'>
-          <Mail className='h-4 w-4 text-muted-foreground shrink-0' />
-          <span className='break-all'>{email}</span>
-          {emailVerified ? (
-            <CheckCircle
-              aria-label='Verified'
-              className='h-4 w-4 text-green-500 shrink-0'
-            />
-          ) : (
+          <div className='flex min-w-0 items-center gap-3'>
+            <Mail className='h-4 w-4 text-muted-foreground shrink-0' />
+            <span className='break-all'>{email}</span>
+            {emailVerified && (
+              <CheckCircle
+                aria-label='Verified'
+                className='h-4 w-4 text-green-500 shrink-0'
+              />
+            )}
+          </div>
+          {!emailVerified && (
             <>
               <span className='text-xs text-orange-600'>Unverified</span>
               <VerifyEmailButton />
             </>
           )}
+          <ChangeEmail />
         </div>
         <div className='flex items-center gap-3'>
           <Phone className='h-4 w-4 text-muted-foreground shrink-0' />

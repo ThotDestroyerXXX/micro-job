@@ -7,6 +7,7 @@ import { reviewsAreReadable } from "@/db/selects";
 import { withinLimit } from "@/db/usage-limit";
 import { activeAdminIds } from "@/modules/admin/server/admins";
 import { notify } from "@/modules/notification/server/notify";
+import { isDeletedAccount } from "@/modules/user/server/profile";
 import { findViewableJob } from "@/modules/job/server/access";
 import { parseReviewId, ReportInput } from "../config/report.config";
 import { reportFiled } from "./events";
@@ -84,7 +85,7 @@ export async function fileReport(
   role?: string | null
 ) {
   const responsible = await responsibleFor(input, reporterId, role);
-  if (!responsible) throw notFound();
+  if (!responsible || (await isDeletedAccount(responsible))) throw notFound();
   if (responsible === reporterId) {
     throw new TRPCError({
       code: "BAD_REQUEST",
