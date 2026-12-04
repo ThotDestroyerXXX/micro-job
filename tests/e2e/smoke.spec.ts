@@ -79,13 +79,58 @@ test("posts a job", async () => {
   await page.getByRole("button", { name: "Add Time Slot" }).click();
   await page.getByPlaceholder("0.00").fill("25");
   await pickNextMonth15(page, "Apply Deadline Date");
+  await expect(page.getByLabel("Apply Deadline Date")).toContainText(" 15, ");
+
+  // The browser's own calendar: today, and the 15th of next month
+  const expected = await page.evaluate(() => {
+    const text = (d: Date) =>
+      [d.getFullYear(), d.getMonth() + 1, d.getDate()]
+        .map((part) => String(part).padStart(2, "0"))
+        .join("-");
+    const now = new Date();
+    return {
+      today: text(now),
+      deadline: text(new Date(now.getFullYear(), now.getMonth() + 1, 15)),
+    };
+  });
+
   await page.getByRole("button", { name: "Post Job" }).click();
   await expect(page.getByText("Job created successfully")).toBeVisible();
 
-  const result = await pool.query("select id from job where title = $1", [
-    jobTitle,
-  ]);
+  const result = await pool.query(
+    "select id, start_date::text, expires_at::text from job where title = $1",
+    [jobTitle]
+  );
+  expect(result.rows[0]).toMatchObject({
+    start_date: expected.today,
+    expires_at: expected.deadline,
+  });
   jobId = result.rows[0].id;
+});
+
+test("explains what is missing from an incomplete job", async () => {
+  const page = employerPage;
+  await page.goto("/job/create");
+  await page.getByRole("button", { name: "Post Job" }).click();
+  await expect(page.getByText("Job title is required")).toBeVisible();
+  await expect(
+    page.getByText("At least one schedule entry is required")
+  ).toBeVisible();
+});
+
+test("filters the job list by location", async () => {
+  const page = workerPage;
+  await page.goto("/job");
+  await expect(page.getByText(jobTitle)).toBeVisible();
+  const location = page.getByRole("combobox").nth(2);
+
+  await location.click();
+  await page.getByRole("option", { name: "on-site" }).click();
+  await expect(page.getByText(jobTitle)).toBeHidden();
+
+  await location.click();
+  await page.getByRole("option", { name: "remote" }).click();
+  await expect(page.getByText(jobTitle)).toBeVisible();
 });
 
 test("shows the job in the list and on its detail page", async () => {
@@ -99,7 +144,13 @@ test("shows the job in the list and on its detail page", async () => {
 
 test("lets a worker apply", async () => {
   const page = workerPage;
+  await page.goto(`/job/${jobId}`);
   await page.getByRole("button", { name: "Apply Now" }).click();
+  await page.getByPlaceholder(/Tell the employer why/).fill("too short");
+  await page.getByRole("button", { name: "Submit Application" }).click();
+  await expect(
+    page.getByText("Cover letter must be at least 20 characters")
+  ).toBeVisible();
   await page
     .getByPlaceholder(/Tell the employer why/)
     .fill("I have done this kind of work many times before.");
@@ -203,6 +254,58 @@ test("lets the owner accept the application", async () => {
     employerPage.getByText("Application status updated successfully")
   ).toBeVisible();
   expect(await applicationStatus()).toBe("accepted");
+  await expect(
+    employerPage.getByRole("button", { name: "Accept", exact: true })
+  ).toBeHidden();
+});
+
+test("closes the job once its position is filled", async ({ browser }) => {
+  const page = await newPage(browser, pageErrors);
+  await page.goto(`/job/${jobId}`);
+  await expect(
+    page.getByRole("button", { name: "Position Filled" })
+  ).toBeDisabled();
+  await page.goto("/job");
+  await page.getByText("Find Your Perfect").waitFor();
+  await expect(page.getByText(jobTitle)).toBeHidden();
+  await page.context().close();
+});
+
+test("edits the profile without breaking sign-in", async ({ browser }) => {
+  const page = employerPage;
+  const renamed = `E2ERenamed${stamp}`;
+  await page.goto("/profile");
+  await page.getByRole("button", { name: "Edit Profile" }).click();
+
+  // The form starts with what is already saved
+  await expect(page.getByLabel("First Name")).toHaveValue("End");
+  await expect(page.getByLabel("Last Name")).toHaveValue("Tester");
+  await expect(page.getByLabel("Username")).toHaveValue(employer.username);
+
+  await page.getByLabel("Username").fill(worker.username);
+  await page.getByRole("button", { name: "Save Changes" }).click();
+  await expect(page.getByText(/already taken/i)).toBeVisible();
+
+  await page.getByLabel("Username").fill(renamed);
+  await page.getByLabel("Last Name").fill("");
+  await page.getByLabel("Bio").fill("Updated by a test");
+  await page.getByRole("button", { name: "Save Changes" }).click();
+  await expect(page.getByText("Profile updated successfully")).toBeVisible();
+
+  const result = await pool.query(
+    'select username, name, bio from "user" where email = $1',
+    [employer.email]
+  );
+  expect(result.rows[0]).toEqual({
+    username: renamed.toLowerCase(),
+    name: "End",
+    bio: "Updated by a test",
+  });
+
+  await resetRateLimits(pool);
+  const other = await newPage(browser, pageErrors);
+  await login(other, { ...employer, username: renamed });
+  await other.context().close();
 });
 
 test("renders the signed-in pages", async () => {
@@ -219,12 +322,8 @@ test("renders the signed-in pages", async () => {
 test("signs out through the navbar menu", async () => {
   const page = employerPage;
   await page.goto("/dashboard");
-  await page.locator("nav li span").first().click();
-  await page
-    .getByRole("menuitem", { name: /sign out/i })
-    .or(page.getByRole("button", { name: /sign out/i }))
-    .first()
-    .click();
+  await page.getByRole("button", { name: "Account menu" }).click();
+  await page.getByRole("menuitem", { name: /sign out/i }).click();
   await page.waitForURL("**/login");
 });
 

@@ -5,6 +5,10 @@
  *                              was originally created with `drizzle-kit push`
  *   pnpm db:migrate  [--prod]  apply pending migrations
  *
+ *   pnpm db:check    [--prod]  list rows that would block the unique keys
+ *   pnpm db:usernames [--prod] [--apply]
+ *                              lowercase old usernames (dry run without --apply)
+ *
  * `--prod` reads DATABASE_URL from `.env.prod` instead of `.env`.
  */
 import { readFileSync } from "node:fs";
@@ -145,10 +149,77 @@ async function baseline(pool: Pool) {
   console.log("Schema matches. Baseline marked as applied.");
 }
 
+/** Rows that must be merged before the unique keys can be created. */
+async function findDuplicates(pool: Pool): Promise<string[]> {
+  if (!(await hasTables(pool))) return [];
+  const applications = await pool.query(
+    `select job_id, user_id, count(*) from job_application
+      group by job_id, user_id having count(*) > 1`
+  );
+  const availability = await pool.query(
+    `select user_id, day_of_week, count(*) from user_availability
+      group by user_id, day_of_week having count(*) > 1`
+  );
+  return [
+    ...applications.rows.map(
+      (r) => `job_application: job ${r.job_id}, user ${r.user_id} (${r.count} rows)`
+    ),
+    ...availability.rows.map(
+      (r) => `user_availability: user ${r.user_id}, ${r.day_of_week} (${r.count} rows)`
+    ),
+  ];
+}
+
+async function check(pool: Pool) {
+  const duplicates = await findDuplicates(pool);
+  if (duplicates.length === 0) {
+    console.log("No duplicate rows.");
+    return;
+  }
+  throw new Error(`Duplicate rows found:\n- ${duplicates.join("\n- ")}`);
+}
+
+/**
+ * Usernames are looked up in lowercase when signing in. Older profile edits
+ * could save capital letters, which locked those users out.
+ */
+async function lowercaseUsernames(pool: Pool, apply: boolean) {
+  const { rows } = await pool.query<{ id: string; username: string }>(
+    'select id, username from "user" where username is not null'
+  );
+  const groups = new Map<string, typeof rows>();
+  for (const row of rows) {
+    const key = row.username.toLowerCase();
+    groups.set(key, [...(groups.get(key) ?? []), row]);
+  }
+
+  let changes = 0;
+  for (const [lower, group] of groups) {
+    if (group.every((row) => row.username === lower)) continue;
+    if (group.length > 1) {
+      const owners = group.map((row) => `${row.username} (${row.id})`);
+      console.log(`Collision, resolve by hand: ${owners.join(", ")}`);
+      continue;
+    }
+    const [row] = group;
+    console.log(`${apply ? "Renaming" : "Would rename"} ${row.username} -> ${lower}`);
+    if (apply) {
+      await pool.query(
+        'update "user" set username = $1, display_username = coalesce(display_username, $2) where id = $3',
+        [lower, row.username, row.id]
+      );
+    }
+    changes += 1;
+  }
+  if (changes === 0) console.log("No usernames need changing.");
+  else if (!apply) console.log("Dry run. Add --apply to make these changes.");
+}
+
 async function applyMigrations(pool: Pool) {
   if ((await hasTables(pool)) && !(await isBaselineApplied(pool))) {
     throw new Error("This database has no history. Run `pnpm db:baseline` first.");
   }
+  await check(pool);
   await migrate(drizzle(pool), { migrationsFolder: MIGRATIONS });
   console.log("Migrations are up to date.");
 }
@@ -168,7 +239,12 @@ async function main() {
   try {
     if (command === "baseline") await baseline(pool);
     else if (command === "migrate") await applyMigrations(pool);
-    else throw new Error("Usage: db.ts <baseline|migrate> [--prod]");
+    else if (command === "check") await check(pool);
+    else if (command === "usernames") {
+      await lowercaseUsernames(pool, flags.includes("--apply"));
+    } else {
+      throw new Error("Usage: db.ts <baseline|migrate|check|usernames> [--prod]");
+    }
   } finally {
     await pool.end();
   }

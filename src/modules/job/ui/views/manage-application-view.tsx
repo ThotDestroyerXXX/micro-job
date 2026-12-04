@@ -61,8 +61,8 @@ export default function ManageApplicationView() {
       return true;
     })
     .sort((a, b) => {
-      const payA = Number.parseInt((a.pay_amount ?? "0").replace(/[^\d]/g, ""));
-      const payB = Number.parseInt((b.pay_amount ?? "0").replace(/[^\d]/g, ""));
+      const payA = Number(a.pay_amount ?? 0);
+      const payB = Number(b.pay_amount ?? 0);
       switch (sortBy) {
         case "newest":
           return (

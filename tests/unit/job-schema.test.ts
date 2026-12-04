@@ -1,17 +1,18 @@
+import { addDays, startOfToday } from "date-fns";
 import { describe, expect, it } from "vitest";
-import { jobInputSchema } from "@/modules/job/config/job.config";
+import { currentDay, toDateString } from "@/lib/dates";
+import { jobInputSchema, jobSchema } from "@/modules/job/config/job.config";
 
-const inDays = (days: number) => new Date(Date.now() + days * 86_400_000);
+const inDays = (days: number) => addDays(startOfToday(), days);
+const day = (days: number) => toDateString(inDays(days));
 
-const validJob = {
+const common = {
   title: "Walk a dog",
   category: "Pet Care",
   job_type: "One-time",
   short_description: "Walk a friendly dog",
   description: "Walk a friendly dog around the park for an hour.",
   location_type: "remote",
-  start_date: inDays(2),
-  end_date: inDays(3),
   schedule: [{ day: "Monday", start_time: "09:00", end_time: "17:00" }],
   required_skills: [],
   experience_level: "Any Level",
@@ -20,39 +21,72 @@ const validJob = {
   preferred_payment_method: "Cash",
   workers_needed: 1,
   is_visible: true,
-  expires_at: inDays(5),
   is_active: true,
+};
+const apiJob = {
+  ...common,
+  start_date: day(2),
+  end_date: day(3),
+  expires_at: day(5),
   image: "dog.png",
 };
+const formJob = {
+  ...common,
+  start_date: inDays(0),
+  end_date: inDays(0),
+  expires_at: inDays(0),
+};
 
-const messages = (input: unknown) =>
-  jobInputSchema.safeParse(input).error?.issues.map((issue) => issue.message) ??
-  [];
+const messages = (schema: typeof jobInputSchema | typeof jobSchema, input: unknown) =>
+  schema.safeParse(input).error?.issues.map((issue) => issue.message) ?? [];
 
-describe("job input schema", () => {
-  it("accepts a valid job with an image file name", () => {
-    expect(messages(validJob)).toEqual([]);
+describe("job API schema", () => {
+  const check = (changes: object) =>
+    messages(jobInputSchema, { ...apiJob, ...changes });
+
+  it("accepts calendar days written as text", () => {
+    expect(check({})).toEqual([]);
+    expect(check({ expires_at: currentDay() })).toEqual([]);
   });
 
   it("rejects an end date before the start date", () => {
-    expect(messages({ ...validJob, end_date: inDays(1) })).toContain(
+    expect(check({ end_date: day(1) })).toContain(
       "Start date must be before or the same as end date"
     );
   });
 
   it("rejects a deadline in the past", () => {
-    expect(messages({ ...validJob, expires_at: inDays(-3) })).toContain(
-      "Expiration date must be in the future"
+    expect(check({ expires_at: day(-3) })).toContain(
+      "Deadline cannot be in the past"
     );
   });
 
+  it("requires an address for on-site jobs only", () => {
+    expect(check({ location_type: "on-site", address: "  " })).toContain(
+      "Address is required for on-site jobs"
+    );
+    expect(check({ location_type: "on-site", address: "1 Main St" })).toEqual([]);
+  });
+
   it("requires a schedule with a valid time range", () => {
-    expect(messages({ ...validJob, schedule: [] })).toContain(
+    expect(check({ schedule: [] })).toContain(
       "At least one schedule entry is required"
     );
     const reversed = [{ day: "Monday", start_time: "17:00", end_time: "09:00" }];
-    expect(messages({ ...validJob, schedule: reversed })).toContain(
+    expect(check({ schedule: reversed })).toContain(
       "Start time must be before end time"
+    );
+  });
+});
+
+describe("job form schema", () => {
+  it("allows a job that starts and closes today", () => {
+    expect(messages(jobSchema, formJob)).toEqual([]);
+  });
+
+  it("rejects yesterday as a deadline", () => {
+    expect(messages(jobSchema, { ...formJob, expires_at: inDays(-1) })).toContain(
+      "Deadline cannot be in the past"
     );
   });
 });

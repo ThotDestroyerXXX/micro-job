@@ -1,15 +1,12 @@
 import { z } from "zod";
+import { usernameSchema as username } from "@/modules/auth/config/auth-form.config";
 
-const username = z
-  .string()
-  .min(3, "Username must be at least 3 characters")
-  .max(30, "Username must be at most 30 characters");
 const bio = z.string().max(1000, "Bio is too long").optional();
 const location = z.string().max(200, "Location is too long").optional();
 
 export const basicInformationSchema = z.object({
   firstName: z.string().min(1, "First name is required").max(50),
-  lastName: z.string().min(1, "Last name is required").max(50),
+  lastName: z.string().max(50),
   username,
   bio,
   location,

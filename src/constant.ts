@@ -1,3 +1,6 @@
+/** The top of the pay slider means "this much or more". */
+export const PAY_FILTER_MAX = 10000;
+
 export const jobSortOptions = [
   {
     value: "newest",

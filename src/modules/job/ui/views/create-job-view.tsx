@@ -11,10 +11,10 @@ import JobAttachmentSection from "../sections/create/job-attachment-section";
 import CreateJobFooter from "../sections/create/create-job-footer";
 
 export default function CreateJobView() {
-  const { form, onSubmit, isLoading } = useJobForm();
+  const { form, onSubmit, onInvalid, isLoading } = useJobForm();
   return (
     <Form {...form}>
-      <form className='space-y-6 p-6' onSubmit={form.handleSubmit(onSubmit)}>
+      <form className='space-y-6 p-6' onSubmit={form.handleSubmit(onSubmit, onInvalid)}>
         <CreateJobHeader />
         <BasicJobInformationSection form={form} />
         <SkillRequirementSection form={form} />

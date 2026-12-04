@@ -8,8 +8,14 @@ import {
   Copy,
   Trash2,
 } from "lucide-react";
+import type { StatColor } from "./stat-colors";
 
-export const JOB_STATS_CONFIG = [
+export const JOB_STATS_CONFIG: {
+  key: "pay_amount" | "applicationCount" | "pendingCount" | "acceptedCount";
+  icon: typeof Users;
+  colorClass: StatColor;
+  label: string;
+}[] = [
   {
     key: "pay_amount" as const,
     icon: DollarSign,

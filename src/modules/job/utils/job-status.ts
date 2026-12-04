@@ -1,5 +1,4 @@
-import { getTimeAgoNumber } from "@/lib/utils";
-import { differenceInHours } from "date-fns";
+import { currentDay } from "@/lib/dates";
 
 export type JobStatus = "active" | "completed" | "expired";
 
@@ -13,37 +12,32 @@ export function getJobStatus(
   endDate: string | null,
   acceptedCount: number
 ): JobStatusInfo {
-  // Job is active if not yet expired
-  if (differenceInHours(new Date(expiresAt ?? ""), new Date()) >= 0) {
+  const today = currentDay();
+
+  // Open through the whole of its deadline day
+  if (expiresAt && expiresAt >= today) {
     return {
       status: "active",
       color: "bg-green-100 text-green-800 border-green-200",
     };
   }
 
-  // Job is completed if past end date and has accepted applications
-  if (
-    differenceInHours(new Date(endDate ?? ""), new Date()) < 0 &&
-    acceptedCount > 0
-  ) {
+  // Completed once the work has ended and someone was accepted
+  if (endDate && endDate < today && acceptedCount > 0) {
     return {
       status: "completed",
       color: "bg-blue-100 text-blue-800 border-blue-200",
     };
   }
 
-  // Job is expired if past expiration date and no accepted applications
-  if (
-    differenceInHours(new Date(expiresAt ?? ""), new Date()) < 0 &&
-    acceptedCount <= 0
-  ) {
+  if (acceptedCount <= 0) {
     return {
       status: "expired",
       color: "bg-red-100 text-red-800 border-red-200",
     };
   }
 
-  // Default fallback
+  // Deadline passed, accepted workers still busy
   return {
     status: "expired",
     color: "bg-gray-100 text-gray-800 border-gray-200",
@@ -75,22 +69,18 @@ export const getApplicationStatusColor = (
   if (status === "applied") {
     return { status: "applied", color: "bg-blue-100 text-blue-800" };
   }
-  if (status === "accepted" && getTimeAgoNumber(start_date) < 0) {
-    return { status: "accepted", color: "bg-green-100 text-green-800" };
-  }
   if (status === "rejected") {
     return { status: "rejected", color: "bg-red-100 text-red-800" };
   }
-  if (
-    status === "accepted" &&
-    getTimeAgoNumber(end_date) < 0 &&
-    getTimeAgoNumber(start_date) >= 0
-  ) {
-    return { status: "in progress", color: "bg-yellow-100 text-yellow-800" };
-  }
-  if (status === "accepted" && getTimeAgoNumber(end_date) >= 0) {
+  if (status === "accepted") {
+    const today = currentDay();
+    if (String(start_date) > today) {
+      return { status: "accepted", color: "bg-green-100 text-green-800" };
+    }
+    if (String(end_date) >= today) {
+      return { status: "in progress", color: "bg-yellow-100 text-yellow-800" };
+    }
     return { status: "completed", color: "bg-purple-100 text-purple-800" };
-  } else {
-    return { status: "unknown", color: "bg-gray-100 text-gray-800" };
   }
+  return { status: "unknown", color: "bg-gray-100 text-gray-800" };
 };

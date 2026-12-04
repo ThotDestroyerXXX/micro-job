@@ -21,8 +21,11 @@ export const getErrorMessage = (error: unknown): string => {
   return errorString;
 };
 
+const isValid = (date: Date) => !Number.isNaN(date.getTime());
+
 export function formatDate(date: Date | string): string {
   const dateObj = typeof date === "string" ? new Date(date) : date;
+  if (!isValid(dateObj)) return "Not specified";
 
   return dateObj.toLocaleDateString("en-US", {
     year: "numeric",
@@ -34,6 +37,7 @@ export function formatDate(date: Date | string): string {
 
 export function formatDateShort(date: Date | string): string {
   const dateObj = typeof date === "string" ? new Date(date) : date;
+  if (!isValid(dateObj)) return "Not specified";
 
   return dateObj.toLocaleDateString("en-US", {
     year: "numeric",
@@ -58,7 +62,8 @@ export function getRelativeTime(
 ): string {
   const now = Date.now();
   const created = new Date(createdAt);
-  const end = endDate ? new Date(endDate) : now;
+  const end = endDate ? new Date(endDate) : new Date(now);
+  if (!isValid(created) || !isValid(end)) return "N/A";
   const daysDiff = differenceInDays(end, created) + 1;
   return daysDiff.toString();
 }
@@ -86,6 +91,7 @@ export function getJobDuration(
 export function getTimeAgo(createdAt: string | Date): string {
   const now = new Date();
   const created = new Date(createdAt);
+  if (!isValid(created)) return "";
 
   const hoursDiff = differenceInHours(now, created);
 
@@ -97,14 +103,6 @@ export function getTimeAgo(createdAt: string | Date): string {
     const daysDiff = differenceInDays(now, created);
     return `${daysDiff}d ago`;
   }
-}
-
-export function getTimeAgoNumber(createdAt: string | Date): number {
-  const now = new Date();
-  const created = new Date(createdAt);
-
-  const hoursDiff = differenceInHours(now, created);
-  return hoursDiff;
 }
 
 export function getExperienceLevel(skills: Skill[]): string {

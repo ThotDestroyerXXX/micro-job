@@ -19,7 +19,8 @@ export default function BasicInfoSection({
   user: Session["user"];
 }>) {
   const [isEditingProfile, setIsEditingProfile] = useState(false);
-  const { form, onSubmit, isLoading } = useUpdateUserProfile({
+  const { form, onSubmit, startEditing, isLoading } = useUpdateUserProfile({
+    user,
     setIsEditingProfile,
   });
 
@@ -45,6 +46,7 @@ export default function BasicInfoSection({
                   )}
                   {isEditingProfile ? (
                     <Button
+                      key='save'
                       type='submit'
                       className='w-full'
                       size='sm'
@@ -54,11 +56,12 @@ export default function BasicInfoSection({
                     </Button>
                   ) : (
                     <Button
+                      key='edit'
                       size='sm'
                       type='button'
                       variant='outline'
                       disabled={isLoading}
-                      onClick={() => setIsEditingProfile(!isEditingProfile)}
+                      onClick={startEditing}
                     >
                       <Edit className='h-4 w-4 mr-2' />
                       Edit Profile

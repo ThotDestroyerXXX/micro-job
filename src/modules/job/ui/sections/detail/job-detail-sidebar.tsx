@@ -17,6 +17,7 @@ export default function JobDetailSidebar({
           applicants={data.applicationCount}
           isApplied={data.isApplied}
           isLoggedIn={!!userId}
+          closedReason={data.closedReason}
         />
       )}
       <EmployerCard

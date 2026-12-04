@@ -2,7 +2,7 @@ import { Card } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Briefcase, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { differenceInHours } from "date-fns";
+import { getJobStatus } from "../../../utils/job-status";
 import ManageJobCard from "../../components/manage-applications/manage-job-card";
 import { InferSelectModel } from "drizzle-orm";
 import { job } from "@/db/schema";
@@ -29,29 +29,13 @@ export default function JobTabsDisplay({
   allJobs,
 }: Readonly<JobTabsDisplayProps>) {
   const getTabCount = (tabType: string) => {
-    switch (tabType) {
-      case "all":
-        return allJobs.length;
-      case "active":
-        return allJobs.filter(
-          (j) =>
-            differenceInHours(new Date(j.expires_at ?? ""), new Date()) >= 0
-        ).length;
-      case "completed":
-        return allJobs.filter(
-          (j) =>
-            differenceInHours(new Date(j.end_date ?? ""), new Date()) < 0 &&
-            j.acceptedCount > 0
-        ).length;
-      case "expired":
-        return allJobs.filter(
-          (j) =>
-            differenceInHours(new Date(j.expires_at ?? ""), new Date()) < 0 &&
-            j.acceptedCount <= 0
-        ).length;
-      default:
-        return 0;
-    }
+    if (tabType === "all") return allJobs.length;
+    // The same rule that labels each card, so counts and badges agree
+    return allJobs.filter(
+      (j) =>
+        getJobStatus(j.expires_at, j.end_date, j.acceptedCount).status ===
+        tabType
+    ).length;
   };
 
   return (

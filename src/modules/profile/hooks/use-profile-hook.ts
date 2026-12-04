@@ -9,6 +9,7 @@ import {
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useCallback, useState } from "react";
+import type { Session } from "@/lib/auth";
 
 export function useChangeAcceptingJobs({
   setLoading,
@@ -71,20 +72,27 @@ export function useUpdateUserAvailability({
   return { updateUserAvailability };
 }
 
+function toFormValues(user: Session["user"]): BasicInformationFormData {
+  const [firstName, ...rest] = user.name.trim().split(/\s+/);
+  return {
+    firstName,
+    lastName: rest.join(" "),
+    username: user.displayUsername ?? user.username ?? "",
+    bio: user.bio ?? "",
+    location: user.location ?? "",
+  };
+}
+
 export function useUpdateUserProfile({
+  user,
   setIsEditingProfile,
 }: {
+  user: Session["user"];
   setIsEditingProfile: (isEditing: boolean) => void;
 }) {
   const form = useForm<BasicInformationFormData>({
     resolver: zodResolver(basicInformationSchema),
-    defaultValues: {
-      firstName: "",
-      lastName: "",
-      username: "",
-      bio: "",
-      location: "",
-    },
+    defaultValues: toFormValues(user),
   });
   const utils = trpc.useUtils();
   const router = useRouter();
@@ -95,30 +103,36 @@ export function useUpdateUserProfile({
       router.refresh();
     },
     onError: (error) => {
-      toast.error("Failed to update profile");
-      console.error("Failed to update profile:", error);
+      toast.error("Failed to update profile: " + error.message);
     },
   });
 
+  const startEditing = () => {
+    // Always start from what is currently saved
+    form.reset(toFormValues(user));
+    setIsEditingProfile(true);
+  };
+
   const onSubmit = async (values: BasicInformationFormData) => {
+    const { firstName, lastName, username, bio, location } = values;
     try {
-      const { firstName, lastName, username, bio, location } = values;
       await mutateAsync({
-        name: firstName + " " + lastName,
+        name: [firstName, lastName].filter(Boolean).join(" "),
         username,
         bio,
         location,
       });
       setIsEditingProfile(false);
-      form.reset();
     } catch (error) {
-      toast.error("Failed to update profile: " + error);
+      // Already reported by onError; the form stays open
+      console.error("Failed to update profile:", error);
     }
   };
 
   return {
     form,
     onSubmit,
+    startEditing,
     isLoading: form.formState.isSubmitting,
   };
 }

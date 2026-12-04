@@ -21,7 +21,14 @@ import { useState } from "react";
 import { InferSelectModel } from "drizzle-orm";
 import { job } from "@/db/schema";
 import { addressDisplay } from "@/lib/utils";
-import { Form, FormItem, FormLabel } from "@/components/ui/form";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { useSubmitApplicationForm } from "@/modules/job/hooks/use-job-hook";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -85,16 +92,27 @@ export default function ReasonModal({
 
               {/* Cover Letter */}
               <div className='space-y-2'>
-                <FormItem>
-                  <FormLabel className='text-base font-medium'>
-                    Why do you want this job?
-                  </FormLabel>
-                  <Textarea
-                    {...form.register("coverLetter")}
-                    placeholder="Tell the employer why you're interested in this job and what makes you the right person for it. Mention your relevant experience, skills, and what you can bring to this role..."
-                  />
-                </FormItem>
-                <p className='text-xs text-gray-500'>max. 1000 characters</p>
+                <FormField
+                  control={form.control}
+                  name='coverLetter'
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className='text-base font-medium'>
+                        Why do you want this job?
+                      </FormLabel>
+                      <FormControl>
+                        <Textarea
+                          {...field}
+                          placeholder="Tell the employer why you're interested in this job and what makes you the right person for it. Mention your relevant experience, skills, and what you can bring to this role..."
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <p className='text-xs text-gray-500'>
+                  20 to 1000 characters
+                </p>
               </div>
 
               {/* Skills Match */}

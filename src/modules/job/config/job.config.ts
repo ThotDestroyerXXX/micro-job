@@ -8,6 +8,7 @@ import {
   preferredPaymentMethod,
 } from "@/db/schema";
 import { z } from "zod";
+import { currentDay, toDateString } from "@/lib/dates";
 
 const jobFields = z.object({
   title: z
@@ -28,8 +29,6 @@ const jobFields = z.object({
   address: z.string().max(300, "Address is too long").optional(),
   latitude: z.number().min(-90).max(90).optional(),
   longitude: z.number().min(-180).max(180).optional(),
-  start_date: z.date().nonoptional("Start date is required"),
-  end_date: z.date().nonoptional("End date is required"),
   schedule: z
     .array(
       z
@@ -68,30 +67,63 @@ const jobFields = z.object({
     .min(1, "At least one worker is required")
     .max(1000, "At most 1000 workers"),
   is_visible: z.boolean().default(true).nonoptional(),
-  expires_at: z.date().nonoptional("Expiration date is required"),
   is_active: z.boolean().default(true).nonoptional(),
-  image: z.file().optional(),
 });
 
-function withDateRules<
-  T extends z.ZodType<{ start_date: Date; end_date: Date; expires_at: Date }>,
->(schema: T) {
+interface JobRuleFields {
+  start_date: unknown;
+  end_date: unknown;
+  expires_at: unknown;
+  location_type: string;
+  address?: string;
+}
+
+/** Rules spanning several fields, shared by the form and the API. */
+function withJobRules<T extends z.ZodType<JobRuleFields>>(
+  schema: T,
+  toDay: (value: unknown) => string,
+  earliestDeadline: () => string
+) {
   return schema
-    .refine((data) => data.start_date <= data.end_date, {
+    .refine((data) => toDay(data.start_date) <= toDay(data.end_date), {
       message: "Start date must be before or the same as end date",
       path: ["end_date"],
     })
-    .refine((data) => data.expires_at > new Date(), {
-      message: "Expiration date must be in the future",
+    .refine((data) => toDay(data.expires_at) >= earliestDeadline(), {
+      message: "Deadline cannot be in the past",
       path: ["expires_at"],
-    });
+    })
+    .refine(
+      (data) => data.location_type !== "on-site" || !!data.address?.trim(),
+      { message: "Address is required for on-site jobs", path: ["address"] }
+    );
 }
 
-export const jobSchema = withDateRules(jobFields);
+/** The form works with the Date objects returned by the date pickers. */
+export const jobSchema = withJobRules(
+  jobFields.extend({
+    start_date: z.date().nonoptional("Start date is required"),
+    end_date: z.date().nonoptional("End date is required"),
+    expires_at: z.date().nonoptional("Deadline is required"),
+    image: z.file().optional(),
+  }),
+  (value) => toDateString(value as Date),
+  () => toDateString(new Date())
+);
 
-// API input: the client sends the image file name instead of the file itself
-export const jobInputSchema = withDateRules(
-  jobFields.extend({ image: z.string().max(255).optional() })
+/**
+ * The API receives calendar days as text, so a timezone can never shift them,
+ * and the image file name instead of the file.
+ */
+export const jobInputSchema = withJobRules(
+  jobFields.extend({
+    start_date: z.iso.date("Start date is required"),
+    end_date: z.iso.date("End date is required"),
+    expires_at: z.iso.date("Deadline is required"),
+    image: z.string().max(255).optional(),
+  }),
+  (value) => value as string,
+  () => currentDay()
 );
 
 export type JobFormData = z.infer<typeof jobSchema>;

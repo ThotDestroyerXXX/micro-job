@@ -75,7 +75,7 @@ function UpcomingJobSuspense() {
                 <p className='font-medium text-gray-900'>
                   {formatDateShort(job.job.start_date ?? "")}
                   {", "}
-                  {job.job.schedule?.[0].startTime.toString() ?? "TBA"}
+                  {job.job.schedule?.[0]?.startTime?.toString() ?? "TBA"}
                 </p>
                 <p className='text-sm text-green-600'>$ {job.job.pay_amount}</p>
               </div>

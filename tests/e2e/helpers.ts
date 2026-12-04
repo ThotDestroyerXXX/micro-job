@@ -21,7 +21,8 @@ export async function newPage(
   browser: Browser,
   errors: string[]
 ): Promise<Page> {
-  const context = await browser.newContext();
+  // Far ahead of UTC, where picked dates used to be saved a day early
+  const context = await browser.newContext({ timezoneId: "Pacific/Auckland" });
   const page = await context.newPage();
   page.on("pageerror", (error) =>
     errors.push(`${page.url()}: ${error.message}`)

@@ -9,8 +9,29 @@ import { Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { UseFormReturn } from "react-hook-form";
 import { JobFormData } from "../../../config/job.config";
-import Image from "next/image";
 import { Input } from "@/components/ui/input";
+import { useEffect, useRef } from "react";
+
+function ImagePreview({ file }: Readonly<{ file: File }>) {
+  const ref = useRef<HTMLImageElement>(null);
+
+  useEffect(() => {
+    const url = URL.createObjectURL(file);
+    if (ref.current) ref.current.src = url;
+    // Frees the memory held by the preview
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+
+  return (
+    // A local blob cannot be optimised by next/image
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      ref={ref}
+      alt='Uploaded file'
+      className='size-full max-h-[36rem] object-cover rounded-lg'
+    />
+  );
+}
 
 export default function JobAttachmentSection({
   form,
@@ -77,13 +98,7 @@ export default function JobAttachmentSection({
                   >
                     Cancel
                   </Button>
-                  <Image
-                    src={URL.createObjectURL(imageFile as File)}
-                    alt='Uploaded file'
-                    width={600}
-                    height={600}
-                    className='size-full max-h-[36rem] object-cover rounded-lg'
-                  />
+                  <ImagePreview file={imageFile as File} />
                 </div>
               </div>
             </div>

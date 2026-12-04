@@ -165,20 +165,24 @@ export const rateLimit = pgTable("rate_limit", {
   lastRequest: bigint("last_request", { mode: "number" }).notNull(),
 });
 
-export const user_availability = pgTable("user_availability", {
-  id: text("id").primaryKey(),
-  userId: text("user_id")
-    .notNull()
-    .references(() => user.id, { onDelete: "cascade" }),
-  day_of_week: dayEnum("day_of_week").notNull(),
-  isBusy: boolean("is_busy").$defaultFn(() => true),
-  createdAt: timestamp("created_at").$defaultFn(
-    () => /* @__PURE__ */ new Date()
-  ),
-  updatedAt: timestamp("updated_at").$defaultFn(
-    () => /* @__PURE__ */ new Date()
-  ),
-});
+export const user_availability = pgTable(
+  "user_availability",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    day_of_week: dayEnum("day_of_week").notNull(),
+    isBusy: boolean("is_busy").$defaultFn(() => true),
+    createdAt: timestamp("created_at").$defaultFn(
+      () => /* @__PURE__ */ new Date()
+    ),
+    updatedAt: timestamp("updated_at").$defaultFn(
+      () => /* @__PURE__ */ new Date()
+    ),
+  },
+  (table) => [unique().on(table.userId, table.day_of_week)]
+);
 
 export const job = pgTable("job", {
   id: text("id").primaryKey(),
@@ -223,36 +227,40 @@ export const job = pgTable("job", {
   ),
 });
 
-export const job_application = pgTable("job_application", {
-  id: text("id").primaryKey(),
-  jobId: text("job_id")
-    .notNull()
-    .references(() => job.id, { onDelete: "cascade" }),
-  userId: text("user_id")
-    .notNull()
-    .references(() => user.id, { onDelete: "cascade" }),
-  status: applicationStatus("status").default("applied"),
-  applied_at: timestamp("applied_at").$defaultFn(
-    () => /* @__PURE__ */ new Date()
-  ),
-  application_reason: text("application_reason"),
-  accepted_at: timestamp("accepted_at"),
-  started_at: timestamp("started_at"),
-  completed_at: timestamp("completed_at"),
-  cancelled_at: timestamp("cancelled_at"),
-  employer_rating: integer("employer_rating"),
-  worker_rating: integer("worker_rating"),
-  employer_review: text("employer_review"),
-  worker_review: text("worker_review"),
-  payment_confirmed: boolean("payment_confirmed").default(false),
-  completion_files: jsonb("completion_files").$type<string[]>(),
-  created_at: timestamp("created_at").$defaultFn(
-    () => /* @__PURE__ */ new Date()
-  ),
-  updated_at: timestamp("updated_at").$defaultFn(
-    () => /* @__PURE__ */ new Date()
-  ),
-});
+export const job_application = pgTable(
+  "job_application",
+  {
+    id: text("id").primaryKey(),
+    jobId: text("job_id")
+      .notNull()
+      .references(() => job.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    status: applicationStatus("status").default("applied"),
+    applied_at: timestamp("applied_at").$defaultFn(
+      () => /* @__PURE__ */ new Date()
+    ),
+    application_reason: text("application_reason"),
+    accepted_at: timestamp("accepted_at"),
+    started_at: timestamp("started_at"),
+    completed_at: timestamp("completed_at"),
+    cancelled_at: timestamp("cancelled_at"),
+    employer_rating: integer("employer_rating"),
+    worker_rating: integer("worker_rating"),
+    employer_review: text("employer_review"),
+    worker_review: text("worker_review"),
+    payment_confirmed: boolean("payment_confirmed").default(false),
+    completion_files: jsonb("completion_files").$type<string[]>(),
+    created_at: timestamp("created_at").$defaultFn(
+      () => /* @__PURE__ */ new Date()
+    ),
+    updated_at: timestamp("updated_at").$defaultFn(
+      () => /* @__PURE__ */ new Date()
+    ),
+  },
+  (table) => [unique().on(table.jobId, table.userId)]
+);
 
 export const job_favorite = pgTable(
   "job_favorite",

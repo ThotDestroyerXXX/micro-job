@@ -1,6 +1,7 @@
 import { InferSelectModel } from "drizzle-orm";
 import { job } from "@/db/schema";
 import { JOB_STATS_CONFIG } from "../../../constants/job-card-constants";
+import { STAT_COLORS } from "../../../constants/stat-colors";
 
 interface JobStatsGridProps {
   jobs: InferSelectModel<typeof job> & {
@@ -32,19 +33,20 @@ export default function JobStatsGrid({ jobs }: Readonly<JobStatsGridProps>) {
         const Icon = stat.icon;
         const value = getStatValue(stat.key);
         const label = stat.key === "pay_amount" ? jobs.pay_type : stat.label;
+        const colors = STAT_COLORS[stat.colorClass];
 
         return (
           <div
             key={stat.key}
-            className={`text-center p-3 bg-${stat.colorClass}-50 rounded-lg`}
+            className={`text-center p-3 ${colors.tint} rounded-lg`}
           >
             <Icon
-              className={`h-5 w-5 text-${stat.colorClass}-600 mx-auto mb-1`}
+              className={`h-5 w-5 ${colors.icon} mx-auto mb-1`}
             />
-            <div className={`text-lg font-bold text-${stat.colorClass}-900`}>
+            <div className={`text-lg font-bold ${colors.value}`}>
               {value}
             </div>
-            <div className={`text-xs text-${stat.colorClass}-700`}>{label}</div>
+            <div className={`text-xs ${colors.label}`}>{label}</div>
           </div>
         );
       })}

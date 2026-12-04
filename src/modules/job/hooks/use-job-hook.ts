@@ -17,6 +17,8 @@ import {
 import { trpc } from "@/trpc/client";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
+import { addDays, startOfToday } from "date-fns";
+import { toDateString } from "@/lib/dates";
 
 export function useJobForm() {
   const utils = trpc.useUtils();
@@ -31,10 +33,8 @@ export function useJobForm() {
       description: "",
       location_type: locationType.enumValues[0],
       address: "",
-      latitude: 0,
-      longitude: 0,
-      start_date: new Date(),
-      end_date: new Date(),
+      start_date: startOfToday(),
+      end_date: startOfToday(),
       schedule: [],
       required_skills: [],
       experience_level: experienceLevel.enumValues[0],
@@ -44,7 +44,8 @@ export function useJobForm() {
       preferred_payment_method: preferredPaymentMethod.enumValues[0],
       workers_needed: 1,
       is_visible: true,
-      expires_at: new Date(),
+      // A week to apply, unless the employer chooses otherwise
+      expires_at: addDays(startOfToday(), 7),
       is_active: true,
     },
   });
@@ -64,10 +65,12 @@ export function useJobForm() {
 
   const onSubmit = async (values: JobFormData) => {
     try {
-      const imageName = values.image?.name || "";
       await mutateAsync({
         ...values,
-        image: imageName,
+        start_date: toDateString(values.start_date),
+        end_date: toDateString(values.end_date),
+        expires_at: toDateString(values.expires_at),
+        image: values.image?.name || "",
       });
 
       console.log("Job created successfully:", values);
@@ -76,9 +79,14 @@ export function useJobForm() {
     }
   };
 
+  const onInvalid = () => {
+    toast.error("Please fix the highlighted fields");
+  };
+
   return {
     form,
     onSubmit,
+    onInvalid,
     isLoading: form.formState.isSubmitting,
   };
 }
@@ -250,9 +258,11 @@ export const useSubmitApplicationForm = () => {
       toast.success("Job application submitted successfully");
       router.push("/dashboard");
     },
-    onError: (error) => {
+    onError: async (error) => {
       console.error("Failed to apply to job:", error);
-      toast.error("Failed to apply to job");
+      toast.error("Failed to apply: " + error.message);
+      // The job may have filled or closed since the page was loaded
+      await utils.job.invalidate();
     },
   });
 
@@ -280,9 +290,10 @@ export const useHandleApplicationStatusChange = () => {
       await utils.invalidate();
       toast.success(data.message);
     },
-    onError: (error) => {
+    onError: async (error) => {
       console.error("Failed to update application status:", error);
-      toast.error("Failed to update application status");
+      toast.error(error.message);
+      await utils.job.invalidate();
     },
   });
 

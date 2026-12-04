@@ -2,6 +2,7 @@ import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
 import db from "@/db";
 import { job, job_application, user } from "@/db/schema";
 import { and, asc, count, desc, eq, ne, or } from "drizzle-orm";
+import { isListed } from "@/modules/job/server/access";
 
 async function getCardSection(userId: string) {
   const [active, upcoming] = await Promise.all([
@@ -71,8 +72,10 @@ export const dashboardRouter = createTRPCRouter({
             .from(user)
             .where(eq(user.id, userId));
 
-          const userSkills =
-            userResult[0]?.skills?.map((skill) => skill.name) || [];
+          const normalize = (skill: string) => skill.trim().toLowerCase();
+          const userSkills = new Set(
+            userResult[0]?.skills?.map((skill) => normalize(skill.name))
+          );
 
           // Get all active jobs with their details
           const allJobs = await db
@@ -84,8 +87,7 @@ export const dashboardRouter = createTRPCRouter({
             .innerJoin(user, eq(user.id, job.userId))
             .where(
               and(
-                eq(job.is_active, true),
-                eq(job.is_visible, true),
+                isListed(),
                 ne(job.userId, userId) // Don't recommend user's own jobs
               )
             );
@@ -94,12 +96,15 @@ export const dashboardRouter = createTRPCRouter({
           const jobsWithScores = allJobs.map((jobData) => {
             const requiredSkills = jobData.job.required_skills || [];
             const matchingSkills = requiredSkills.filter((skill) =>
-              userSkills.includes(skill)
+              userSkills.has(normalize(skill))
             );
 
             return {
               ...jobData,
               match_score: matchingSkills.length,
+              match_percent: requiredSkills.length
+                ? Math.round((matchingSkills.length / requiredSkills.length) * 100)
+                : 0,
               matching_skills: matchingSkills,
             };
           });

@@ -9,14 +9,18 @@ import { Button } from "@/components/ui/button";
 import JobCard from "../components/job-card";
 import JobFilter from "../components/job-filter";
 import Link from "next/link";
+import { PAY_FILTER_MAX } from "@/constant";
 
 export default function JobList() {
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
-  const [sortBy, setSortBy] = useState("latest");
+  const [sortBy, setSortBy] = useState("newest");
   const [selectedCategory, setSelectedCategory] = useState("All Categories");
   const [selectedJobType, setSelectedJobType] = useState("All Types");
   const [selectedLocation, setSelectedLocation] = useState("All Locations");
-  const [payRange, setPayRange] = useState<[number, number]>([0, 10000]);
+  const [payRange, setPayRange] = useState<[number, number]>([
+    0,
+    PAY_FILTER_MAX,
+  ]);
 
   const [data] = trpc.job.getAll.useSuspenseQuery();
 
@@ -39,18 +43,18 @@ export default function JobList() {
       }
 
       // Location filter
-      if (selectedLocation !== "All Locations") {
-        if (
-          selectedLocation === "Remote" &&
-          job.job.location_type !== "remote"
-        ) {
-          return false;
-        }
+      if (
+        selectedLocation !== "All Locations" &&
+        job.job.location_type !== selectedLocation
+      ) {
+        return false;
       }
 
       // Pay range filter
-      const payAmount = Number.parseInt(job.job.pay_amount ?? "TBA");
-      if (payAmount < payRange[0] || payAmount > payRange[1]) {
+      const payAmount = Number(job.job.pay_amount ?? 0);
+      const belowMaximum =
+        payRange[1] >= PAY_FILTER_MAX || payAmount <= payRange[1];
+      if (payAmount < payRange[0] || !belowMaximum) {
         return false;
       }
 
@@ -62,19 +66,13 @@ export default function JobList() {
       case "newest":
         filtered.sort(
           (a, b) =>
-            new Date(b.job.updatedAt ?? "").getTime() -
-            new Date(a.job.updatedAt ?? "").getTime()
+            new Date(b.job.createdAt ?? 0).getTime() -
+            new Date(a.job.createdAt ?? 0).getTime()
         );
         break;
       case "highest-pay":
         filtered.sort((a, b) => {
-          const payA = Number.parseInt(
-            a.job.pay_amount?.replace(/[^\d]/g, "") ?? "0"
-          );
-          const payB = Number.parseInt(
-            b.job.pay_amount?.replace(/[^\d]/g, "") ?? "0"
-          );
-          return payB - payA;
+          return Number(b.job.pay_amount ?? 0) - Number(a.job.pay_amount ?? 0);
         });
         break;
       case "deadline":

@@ -17,7 +17,9 @@
     "test:e2e": "playwright test",
     "db:generate": "drizzle-kit generate",
     "db:baseline": "tsx scripts/db.ts baseline",
-    "db:migrate": "tsx scripts/db.ts migrate"
+    "db:migrate": "tsx scripts/db.ts migrate",
+    "db:check": "tsx scripts/db.ts check",
+    "db:usernames": "tsx scripts/db.ts usernames"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.10",

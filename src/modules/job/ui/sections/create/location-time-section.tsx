@@ -5,7 +5,7 @@ import {
   CardDescription,
   CardContent,
 } from "@/components/ui/card";
-import { useFieldArray, UseFormReturn } from "react-hook-form";
+import { useFieldArray, useFormState, UseFormReturn } from "react-hook-form";
 import { JobFormData } from "../../../config/job.config";
 import { LocationFields } from "../../components/location-fields";
 import { DateFields } from "../../components/date-fields";
@@ -21,6 +21,10 @@ export default function LocationTimeSection({
     name: "schedule",
     control: form.control,
   });
+
+  const { errors } = useFormState({ control: form.control, name: "schedule" });
+  const scheduleError =
+    errors.schedule?.root?.message ?? errors.schedule?.message;
 
   const jobType = form.watch("job_type");
   const typeLocation = form.watch("location_type");
@@ -62,6 +66,12 @@ export default function LocationTimeSection({
               append={append}
               remove={remove}
             />
+          )}
+
+          {scheduleError && (
+            <p role='alert' className='text-destructive text-xs'>
+              {scheduleError}
+            </p>
           )}
         </CardContent>
       </Card>

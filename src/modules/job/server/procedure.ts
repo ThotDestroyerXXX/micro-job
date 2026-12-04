@@ -15,9 +15,17 @@ import {
 import { applicantColumns, publicUserColumns } from "@/db/selects";
 import { randomUUID } from "node:crypto";
 import { jobApplicationSchema, jobInputSchema } from "../config/job.config";
-import { findViewableJob, hasOpenPosition, isListed } from "./access";
+import {
+  countFilledPositions,
+  findViewableJob,
+  hasOpenPosition,
+  isListed,
+} from "./access";
+import { decideApplication, submitApplication } from "./applications";
+import { FILLED_STATUSES, getClosedReason } from "../utils/application-rules";
+import { currentDay } from "@/lib/dates";
 import { time } from "drizzle-orm/pg-core";
-import { and, eq, count, gt, desc, lt, inArray, sql } from "drizzle-orm";
+import { and, eq, count, gte, desc, lt, inArray, sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 
 const idSchema = z.string().min(1).max(100);
@@ -69,8 +77,8 @@ export const jobRouter = createTRPCRouter({
           address,
           latitude: latitude?.toString(),
           longitude: longitude?.toString(),
-          start_date: start_date?.toISOString().split("T")[0],
-          end_date: end_date?.toISOString().split("T")[0],
+          start_date,
+          end_date,
           schedule: schedule.map((s) => ({
             day: s.day,
             startTime: s.start_time as unknown as typeof time & {
@@ -86,7 +94,7 @@ export const jobRouter = createTRPCRouter({
           preferred_payment_method,
           workers_needed: workers_needed,
           is_visible,
-          expires_at: expires_at.toISOString().split("T")[0],
+          expires_at,
           is_active,
           image: image,
         })
@@ -217,6 +225,7 @@ export const jobRouter = createTRPCRouter({
         ownApplication,
         ownFavorite,
       ]);
+      const filledPositions = await countFilledPositions(jobId);
 
       return {
         job: found,
@@ -228,11 +237,12 @@ export const jobRouter = createTRPCRouter({
         applicationCount: applications.count,
         isSaved: saved.length > 0,
         isApplied: applied.length > 0,
+        closedReason: getClosedReason(found, filledPositions),
       };
     }),
 
   getOwnJobs: protectedProcedure.query(async ({ ctx }) => {
-    const currentDate = new Date().toISOString().split("T")[0];
+    const today = currentDay();
 
     // Get jobs with application counts - ONLY for jobs posted by the authenticated user
     const jobs = await db
@@ -251,14 +261,14 @@ export const jobRouter = createTRPCRouter({
     const jobsWithCounts = await Promise.all(
       jobs.map(async (jobItem) => {
         const [acceptedCount, pendingCount] = await Promise.all([
-          // Count accepted applications
+          // Count positions that are taken
           db
             .select({ count: count() })
             .from(job_application)
             .where(
               and(
                 eq(job_application.jobId, jobItem.job.id),
-                eq(job_application.status, "accepted")
+                inArray(job_application.status, [...FILLED_STATUSES])
               )
             )
             .execute(),
@@ -304,14 +314,14 @@ export const jobRouter = createTRPCRouter({
       db
         .select({ count: count() })
         .from(job)
-        .where(and(eq(job.userId, ctx.userId), gt(job.expires_at, currentDate)))
+        .where(and(eq(job.userId, ctx.userId), gte(job.expires_at, today)))
         .execute(),
 
       // Expired jobs count
       db
         .select({ count: count() })
         .from(job)
-        .where(and(eq(job.userId, ctx.userId), lt(job.expires_at, currentDate)))
+        .where(and(eq(job.userId, ctx.userId), lt(job.expires_at, today)))
         .execute(),
 
       // Total applicants across all jobs
@@ -393,61 +403,19 @@ export const jobRouter = createTRPCRouter({
         })
       );
 
-      // Get application counts
-      const [totalCount, acceptedCount, pendingCount, rejectedCount] =
-        await Promise.all([
-          // Total applications
-          db
-            .select({ count: count() })
-            .from(job_application)
-            .where(eq(job_application.jobId, jobId))
-            .execute(),
-
-          // Accepted applications
-          db
-            .select({ count: count() })
-            .from(job_application)
-            .where(
-              and(
-                eq(job_application.jobId, jobId),
-                eq(job_application.status, "accepted")
-              )
-            )
-            .execute(),
-
-          // Pending applications (status = "applied")
-          db
-            .select({ count: count() })
-            .from(job_application)
-            .where(
-              and(
-                eq(job_application.jobId, jobId),
-                eq(job_application.status, "applied")
-              )
-            )
-            .execute(),
-
-          // Rejected applications
-          db
-            .select({ count: count() })
-            .from(job_application)
-            .where(
-              and(
-                eq(job_application.jobId, jobId),
-                eq(job_application.status, "rejected")
-              )
-            )
-            .execute(),
-        ]);
+      const countWith = (...statuses: string[]) =>
+        applications.filter((item) =>
+          statuses.includes(item.application.status ?? "")
+        ).length;
 
       return {
         job: jobDetails[0],
         applications: applicationsWithAvailability,
         applicationCounts: {
-          total: totalCount[0]?.count || 0,
-          accepted: acceptedCount[0]?.count || 0,
-          pending: pendingCount[0]?.count || 0,
-          rejected: rejectedCount[0]?.count || 0,
+          total: applications.length,
+          accepted: countWith(...FILLED_STATUSES),
+          pending: countWith("applied"),
+          rejected: countWith("rejected"),
         },
       };
     }),
@@ -460,41 +428,7 @@ export const jobRouter = createTRPCRouter({
       })
     )
     .mutation(async ({ input, ctx }) => {
-      const { jobId, coverLetter } = input;
-
-      if (!(await findViewableJob(jobId, ctx.userId))) throw jobNotFound();
-
-      // Check if the user has already applied to this job
-      const existingApplication = await db
-        .select()
-        .from(job_application)
-        .where(
-          and(
-            eq(job_application.jobId, jobId),
-            eq(job_application.userId, ctx.userId)
-          )
-        )
-        .execute();
-
-      if (existingApplication.length > 0) {
-        throw new TRPCError({
-          code: "CONFLICT",
-          message: "You have already applied to this job.",
-        });
-      }
-
-      // Create a new application
-      await db
-        .insert(job_application)
-        .values({
-          id: randomUUID(),
-          userId: ctx.userId,
-          jobId: jobId,
-          application_reason: coverLetter,
-          status: "applied", // Default status when applying
-        })
-        .execute();
-
+      await submitApplication({ ...input, userId: ctx.userId });
       return { message: "Application submitted successfully" };
     }),
 
@@ -506,32 +440,15 @@ export const jobRouter = createTRPCRouter({
       })
     )
     .mutation(async ({ input, ctx }) => {
-      const { applicationId, newStatus } = input;
+      const { autoRejected } = await decideApplication({
+        applicationId: input.applicationId,
+        decision: input.newStatus,
+        ownerId: ctx.userId,
+      });
 
-      // Only applications on jobs posted by the current user may be changed
-      const ownJobIds = db
-        .select({ id: job.id })
-        .from(job)
-        .where(eq(job.userId, ctx.userId));
-
-      const updated = await db
-        .update(job_application)
-        .set({ status: newStatus, accepted_at: new Date() })
-        .where(
-          and(
-            eq(job_application.id, applicationId),
-            inArray(job_application.jobId, ownJobIds)
-          )
-        )
-        .returning({ id: job_application.id });
-
-      if (updated.length === 0) {
-        throw new TRPCError({
-          code: "NOT_FOUND",
-          message: "Application not found.",
-        });
-      }
-
-      return { message: "Application status updated successfully" };
+      const filledNote = autoRejected
+        ? `. The job is full, so ${autoRejected} pending application${autoRejected === 1 ? " was" : "s were"} rejected`
+        : "";
+      return { message: `Application status updated successfully${filledNote}` };
     }),
 });

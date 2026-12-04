@@ -1,0 +1,2 @@
+ALTER TABLE "job_application" ADD CONSTRAINT "job_application_job_id_user_id_unique" UNIQUE("job_id","user_id");--> statement-breakpoint
+ALTER TABLE "user_availability" ADD CONSTRAINT "user_availability_user_id_day_of_week_unique" UNIQUE("user_id","day_of_week");

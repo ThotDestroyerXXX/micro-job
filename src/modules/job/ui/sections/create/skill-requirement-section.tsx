@@ -32,8 +32,9 @@ export default function SkillRequirementSection({
     const skill = input.value;
     const currentSkills = form.getValues("required_skills") || []; // Add safety check
     if (skill.trim() && !currentSkills.includes(skill.trim())) {
-      form.setValue("required_skills", [...currentSkills, skill.trim()]);
-      console.log("Updated skills:", form.getValues("required_skills")); // Debugging line
+      form.setValue("required_skills", [...currentSkills, skill.trim()], {
+        shouldValidate: true,
+      });
       input.value = ""; // Clear input after adding
     }
   };
@@ -42,7 +43,7 @@ export default function SkillRequirementSection({
     const newSkills = form
       .getValues("required_skills")
       .filter((skill) => skill !== skillToRemove);
-    form.setValue("required_skills", newSkills);
+    form.setValue("required_skills", newSkills, { shouldValidate: true });
   };
   return (
     <section>
@@ -65,6 +66,7 @@ export default function SkillRequirementSection({
               <Input
                 placeholder='Add a skill...'
                 id='skill-input'
+                maxLength={50}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
                     e.preventDefault();
@@ -81,7 +83,8 @@ export default function SkillRequirementSection({
                 control={form.control}
                 name='required_skills'
                 render={({ field: { value } }) => (
-                  <>
+                  <FormItem className='w-full'>
+                    <div className='flex flex-wrap gap-2'>
                     {value.map((skill) => (
                       <Badge
                         key={skill}
@@ -99,7 +102,9 @@ export default function SkillRequirementSection({
                         </Button>
                       </Badge>
                     ))}
-                  </>
+                    </div>
+                    <FormMessage />
+                  </FormItem>
                 )}
               />
             </div>

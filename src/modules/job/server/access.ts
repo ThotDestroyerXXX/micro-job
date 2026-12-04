@@ -1,22 +1,45 @@
-import { and, eq, gt, sql } from "drizzle-orm";
+import { and, count, eq, gte, inArray, sql } from "drizzle-orm";
 import db from "@/db";
 import { job, job_application } from "@/db/schema";
+import { currentDay } from "@/lib/dates";
+import { FILLED_STATUSES } from "../utils/application-rules";
 
 /** Jobs that may appear in public listings. */
 export function isListed() {
-  const today = new Date().toISOString().split("T")[0];
   return and(
     eq(job.is_visible, true),
     eq(job.is_active, true),
-    gt(job.expires_at, today)
+    gte(job.expires_at, currentDay())
   );
 }
+
+const filledList = sql.join(
+  FILLED_STATUSES.map((status) => sql`${status}`),
+  sql`, `
+);
 
 /**
  * For queries grouped by job and joined to its applications: true while fewer
  * workers have been accepted than the job needs.
  */
-export const hasOpenPosition = sql`count(${job_application.id}) filter (where ${job_application.status} in ('accepted', 'in progress', 'completed')) < coalesce(${job.workers_needed}, 1)`;
+export const hasOpenPosition = sql`count(${job_application.id}) filter (where ${job_application.status} in (${filledList})) < coalesce(${job.workers_needed}, 1)`;
+
+/** How many of a job's positions are taken. Accepts a transaction. */
+export async function countFilledPositions(
+  jobId: string,
+  executor: Pick<typeof db, "select"> = db
+) {
+  const [result] = await executor
+    .select({ count: count() })
+    .from(job_application)
+    .where(
+      and(
+        eq(job_application.jobId, jobId),
+        inArray(job_application.status, [...FILLED_STATUSES])
+      )
+    );
+  return result.count;
+}
 
 /**
  * Returns the job if the viewer may open it. A job that is not publicly visible

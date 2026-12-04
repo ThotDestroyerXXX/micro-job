@@ -2,12 +2,16 @@ import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
 import { z } from "zod";
 import db from "@/db";
 import { dayEnum, user, user_availability } from "@/db/schema";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import {
   profileInputSchema,
   userSkillsSchema,
 } from "../config/profile.config";
+import { auth } from "@/lib/auth";
+import { TRPCError } from "@trpc/server";
+import { APIError } from "better-auth/api";
+import { headers } from "next/headers";
 
 export const profileRouter = createTRPCRouter({
   changeAccepting: protectedProcedure
@@ -32,25 +36,19 @@ export const profileRouter = createTRPCRouter({
     )
     .mutation(async ({ input, ctx }) => {
       const { dayOfWeek, isBusy } = input;
-      const ownDay = and(
-        eq(user_availability.userId, ctx.userId),
-        eq(user_availability.day_of_week, dayOfWeek)
-      );
 
-      const updated = await db
-        .update(user_availability)
-        .set({ isBusy })
-        .where(ownDay)
-        .returning({ id: user_availability.id });
-
-      if (updated.length === 0) {
-        await db.insert(user_availability).values({
+      await db
+        .insert(user_availability)
+        .values({
           id: randomUUID(),
           userId: ctx.userId,
           day_of_week: dayOfWeek,
           isBusy,
+        })
+        .onConflictDoUpdate({
+          target: [user_availability.userId, user_availability.day_of_week],
+          set: { isBusy, updatedAt: new Date() },
         });
-      }
     }),
 
   /** The signed-in user's own weekly availability. */
@@ -65,9 +63,37 @@ export const profileRouter = createTRPCRouter({
     .input(profileInputSchema)
     .mutation(async ({ input, ctx }) => {
       const { name, bio, location, username } = input;
+      const [current] = await db
+        .select({
+          username: user.username,
+          displayUsername: user.displayUsername,
+        })
+        .from(user)
+        .where(eq(user.id, ctx.userId));
+      const isNewUsername =
+        username !== (current.displayUsername ?? current.username);
+
+      // Better Auth validates usernames, lowercases them and keeps them unique;
+      // writing the column directly would break signing in.
+      try {
+        await auth.api.updateUser({
+          headers: await headers(),
+          body: {
+            name,
+            ...(isNewUsername && { username, displayUsername: username }),
+          },
+        });
+      } catch (error) {
+        if (!(error instanceof APIError)) throw error;
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: error.body?.message ?? "Could not update the profile",
+        });
+      }
+
       await db
         .update(user)
-        .set({ name, bio, location, username })
+        .set({ bio, location })
         .where(eq(user.id, ctx.userId));
     }),
 

@@ -1,5 +1,15 @@
 import { z } from "zod";
 
+/** Matches the rules Better Auth enforces when a username is created. */
+export const usernameSchema = z
+  .string()
+  .min(3, "Username must be at least 3 characters")
+  .max(30, "Username must be at most 30 characters")
+  .regex(
+    /^[a-zA-Z0-9_.]+$/,
+    "Username may only contain letters, numbers, underscores and dots"
+  );
+
 export const loginSchema = z.object({
   username: z
     .string()
@@ -30,6 +40,7 @@ export const LOGIN_FORM_FIELDS = [
 
 export const registerSchema = loginSchema
   .extend({
+    username: usernameSchema,
     firstName: z.string().min(1, "First name is required").max(50),
     lastName: z.string().min(1, "Last name is required").max(50),
     email: z.email("Invalid email address"),

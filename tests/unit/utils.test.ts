@@ -60,6 +60,8 @@ describe("time based helpers", () => {
 
   it("derives a job status", () => {
     expect(getJobStatus("2026-07-01", "2026-07-02", 0).status).toBe("active");
+    // The deadline day itself still counts
+    expect(getJobStatus("2026-06-15", "2026-07-02", 0).status).toBe("active");
     expect(getJobStatus("2026-06-01", "2026-06-02", 1).status).toBe(
       "completed"
     );
@@ -72,5 +74,7 @@ describe("time based helpers", () => {
     expect(status("2026-07-01", "2026-07-02")).toBe("accepted");
     expect(status("2026-06-01", "2026-07-02")).toBe("in progress");
     expect(status("2026-06-01", "2026-06-02")).toBe("completed");
+    // Still busy on the last day of work
+    expect(status("2026-06-01", "2026-06-15")).toBe("in progress");
   });
 });

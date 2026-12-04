@@ -70,7 +70,7 @@ function RecommendedJobSuspense() {
                 </div>
                 <div className='flex items-center gap-1 bg-green-100 text-green-800 px-2 py-1 rounded-full text-xs font-medium'>
                   <Zap className='h-3 w-3' />
-                  {job.match_score}% match
+                  {job.match_percent}% match
                 </div>
               </div>
               <div className='flex items-center gap-4 mb-3 text-sm'>

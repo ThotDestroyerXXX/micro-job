@@ -125,6 +125,9 @@ export default function ApplicantCard({
 
             {/* Action Buttons */}
             <div className='flex items-center gap-3 flex-wrap'>
+              {/* Decisions are final, so only pending applications offer them */}
+              {jobApplication.status === "applied" && (
+                <>
               <Button
                 onClick={() =>
                   handleStatusChange(jobApplication.id, "accepted")
@@ -146,6 +149,8 @@ export default function ApplicantCard({
                 <X className='h-4 w-4 mr-2' />
                 Reject
               </Button>
+                </>
+              )}
 
               <ApplicantDetailModal
                 applicant={applicant}

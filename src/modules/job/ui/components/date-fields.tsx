@@ -15,7 +15,8 @@ import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import { Button } from "@/components/ui/button";
 import { UseFormReturn } from "react-hook-form";
 import { JobFormData } from "../../config/job.config";
-import { formatDateShort } from "@/lib/utils";
+import { formatPickedDate } from "@/lib/dates";
+import { startOfToday } from "date-fns";
 
 interface DateFieldsProps {
   form: UseFormReturn<JobFormData>;
@@ -38,7 +39,7 @@ export function DateFields({ form }: Readonly<DateFieldsProps>) {
                     className='w-full justify-start text-left font-normal bg-transparent'
                   >
                     <Calendar className='mr-2 h-4 w-4' />
-                    {field.value ? formatDateShort(field.value) : "Select date"}
+                    {field.value ? formatPickedDate(field.value) : "Select date"}
                   </Button>
                 </FormControl>
               </PopoverTrigger>
@@ -47,7 +48,7 @@ export function DateFields({ form }: Readonly<DateFieldsProps>) {
                   mode='single'
                   selected={field.value}
                   onSelect={field.onChange}
-                  disabled={(date: Date) => date < new Date()}
+                  disabled={(date: Date) => date < startOfToday()}
                   autoFocus
                 />
               </PopoverContent>
@@ -71,7 +72,7 @@ export function DateFields({ form }: Readonly<DateFieldsProps>) {
                     className='w-full justify-start text-left font-normal bg-transparent'
                   >
                     <Calendar className='mr-2 h-4 w-4' />
-                    {field.value ? formatDateShort(field.value) : "Select date"}
+                    {field.value ? formatPickedDate(field.value) : "Select date"}
                   </Button>
                 </FormControl>
               </PopoverTrigger>
@@ -80,7 +81,7 @@ export function DateFields({ form }: Readonly<DateFieldsProps>) {
                   mode='single'
                   selected={field.value}
                   onSelect={field.onChange}
-                  disabled={(date: Date) => date < new Date()}
+                  disabled={(date: Date) => date < startOfToday()}
                   autoFocus
                 />
               </PopoverContent>

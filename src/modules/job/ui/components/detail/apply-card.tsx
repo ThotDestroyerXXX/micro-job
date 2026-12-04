@@ -6,13 +6,16 @@ import { job } from "@/db/schema";
 import ReasonModal from "./reason-modal";
 import { InferSelectModel } from "drizzle-orm";
 import Link from "next/link";
+import { CLOSED_LABELS, ClosedReason } from "../../../utils/application-rules";
 
 export default function ApplyCard({
   applicants,
   jobs,
   isApplied,
   isLoggedIn,
+  closedReason,
 }: Readonly<{
+  closedReason: ClosedReason | null;
   applicants: number;
   jobs: InferSelectModel<typeof job>;
   isApplied: boolean;
@@ -29,7 +32,14 @@ export default function ApplyCard({
             {jobs.pay_type === "Hourly" ? "per hour" : "total budget"}
           </div>
         </div>
-        {!isLoggedIn ? (
+        {closedReason && !isApplied ? (
+          <Button
+            disabled
+            className='w-full h-12 text-lg font-semibold bg-gray-600 cursor-not-allowed mb-4'
+          >
+            {CLOSED_LABELS[closedReason]}
+          </Button>
+        ) : !isLoggedIn ? (
           <Button
             asChild
             className='w-full h-12 text-lg font-semibold bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 shadow-lg mb-4'

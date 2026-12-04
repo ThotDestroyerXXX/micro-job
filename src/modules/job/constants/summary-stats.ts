@@ -1,9 +1,10 @@
 import { Briefcase, CheckCircle, Users, Clock, LucideIcon } from "lucide-react";
+import type { StatColor } from "./stat-colors";
 
 export interface StatConfig {
   icon: LucideIcon;
   label: string;
-  colorClass: "blue" | "green" | "purple" | "orange";
+  colorClass: StatColor;
   key: keyof SummaryData;
 }
 

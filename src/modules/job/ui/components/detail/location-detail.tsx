@@ -93,8 +93,8 @@ export default function LocationDetail({
 
           {/* Time for Non-Recurring Jobs */}
           {jobs.job_type !== "Recurring" &&
-            jobs.schedule?.[0].startTime &&
-            jobs.schedule?.[0].endTime && (
+            jobs.schedule?.[0]?.startTime &&
+            jobs.schedule[0].endTime && (
               <div className='flex items-center gap-3 p-4 bg-purple-50 rounded-lg'>
                 <Clock className='h-6 w-6 text-purple-600' />
                 <div>

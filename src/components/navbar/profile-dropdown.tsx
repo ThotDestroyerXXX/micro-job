@@ -1,4 +1,3 @@
-import Image from "next/image";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,16 +21,12 @@ export default function ProfileDropdown({
 }: Readonly<{ image?: string | null }>) {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild className='cursor-pointer'>
-        {image ? (
-          <Image
-            src={image}
-            alt='Profile'
-            className='w-8 h-8 rounded-full border-3 border-black'
-          />
-        ) : (
-          <UserAvatar image={image ?? null} alt='Profile' />
-        )}
+      <DropdownMenuTrigger
+        aria-label='Account menu'
+        className='block cursor-pointer rounded-full'
+      >
+        {/* A plain image: avatars may be hosted anywhere */}
+        <UserAvatar image={image ?? null} alt='Profile' />
       </DropdownMenuTrigger>
       <DropdownMenuContent className='w-56' align='end'>
         <DropdownMenuLabel>My Account</DropdownMenuLabel>

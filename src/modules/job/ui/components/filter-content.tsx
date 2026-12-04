@@ -9,6 +9,7 @@ import {
 import { Slider } from "@/components/ui/slider";
 import { Button } from "@/components/ui/button";
 import { jobCategories, jobType, locationType } from "@/db/schema";
+import { PAY_FILTER_MAX } from "@/constant";
 
 export default function FilterContent({
   selectedCategory,
@@ -33,7 +34,7 @@ export default function FilterContent({
     setSelectedCategory("All Categories");
     setSelectedJobType("All Types");
     setSelectedLocation("All Locations");
-    setPayRange([0, 10000]);
+    setPayRange([0, PAY_FILTER_MAX]);
   };
   return (
     <div className='space-y-6'>
@@ -94,14 +95,17 @@ export default function FilterContent({
           <Slider
             value={payRange}
             onValueChange={setPayRange}
-            max={10000}
+            max={PAY_FILTER_MAX}
             min={0}
             step={10}
             className='mb-2'
           />
           <div className='flex justify-between text-sm text-muted-foreground'>
             <span>$ {payRange[0].toString()}</span>
-            <span>$ {payRange[1].toString()}</span>
+            <span>
+              $ {payRange[1].toString()}
+              {payRange[1] >= PAY_FILTER_MAX && "+"}
+            </span>
           </div>
         </div>
       </div>
