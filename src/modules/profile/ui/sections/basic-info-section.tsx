@@ -1,5 +1,4 @@
 "use client";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -19,7 +18,7 @@ import { useUpdateUserProfile } from "../../hooks/use-profile-hook";
 import { BASIC_INFORMATION_FORM_FIELDS } from "../../config/profile.config";
 import { FormFieldWrapper } from "@/modules/auth/ui/components/form-field-wrapper";
 import { formatDate } from "@/lib/utils";
-import UserAvatar from "@/components/user-avatar";
+import ProfilePhoto from "../components/profile-photo";
 
 export default function BasicInfoSection({
   user,
@@ -40,18 +39,7 @@ export default function BasicInfoSection({
             <form onSubmit={form.handleSubmit((values) => onSubmit(values))}>
               <div className='flex flex-col md:flex-row gap-6'>
                 <div className='flex flex-col items-center'>
-                  {user.image ? (
-                    <Avatar className='h-32 w-32 mb-4'>
-                      <AvatarImage src={user.image} alt={user.name} />
-                      <AvatarFallback>SJ</AvatarFallback>
-                    </Avatar>
-                  ) : (
-                    <UserAvatar
-                      className='h-32 w-32 mb-4'
-                      image={user.image ?? null}
-                      alt={user.name}
-                    />
-                  )}
+                  <ProfilePhoto image={user.image ?? null} name={user.name} />
                   {isEditingProfile ? (
                     <Button
                       key='save'

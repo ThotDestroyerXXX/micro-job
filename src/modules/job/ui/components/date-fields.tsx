@@ -15,7 +15,7 @@ import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import { Button } from "@/components/ui/button";
 import { UseFormReturn } from "react-hook-form";
 import { JobFormData } from "../../config/job.config";
-import { formatPickedDate } from "@/lib/dates";
+import PickedDate from "@/components/picked-date";
 import { startOfToday } from "date-fns";
 
 interface DateFieldsProps {
@@ -39,7 +39,7 @@ export function DateFields({ form }: Readonly<DateFieldsProps>) {
                     className='w-full justify-start text-left font-normal bg-transparent'
                   >
                     <Calendar className='mr-2 h-4 w-4' />
-                    {field.value ? formatPickedDate(field.value) : "Select date"}
+                    <PickedDate value={field.value} />
                   </Button>
                 </FormControl>
               </PopoverTrigger>
@@ -72,7 +72,7 @@ export function DateFields({ form }: Readonly<DateFieldsProps>) {
                     className='w-full justify-start text-left font-normal bg-transparent'
                   >
                     <Calendar className='mr-2 h-4 w-4' />
-                    {field.value ? formatPickedDate(field.value) : "Select date"}
+                    <PickedDate value={field.value} />
                   </Button>
                 </FormControl>
               </PopoverTrigger>

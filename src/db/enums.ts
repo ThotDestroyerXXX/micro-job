@@ -67,3 +67,13 @@ export const APPLICATION_STATUSES = [
 
 export type Day = (typeof DAYS)[number];
 export type JobCategory = (typeof JOB_CATEGORIES)[number];
+
+export const NOTIFICATION_TYPES = [
+  "application_received",
+  "application_accepted",
+  "application_rejected",
+  "application_restored",
+  "job_changed",
+  "job_removed",
+] as const;
+export type NotificationType = (typeof NOTIFICATION_TYPES)[number];

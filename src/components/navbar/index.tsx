@@ -5,6 +5,7 @@ import Search from "../search";
 import { getSession } from "@/lib/session";
 import ProfileDropdown from "./profile-dropdown";
 import BottomNav from "./bottom-nav";
+import NotificationBell from "@/modules/notification/ui/notification-bell";
 
 export default async function Navbar() {
   const data = await getSession();
@@ -20,6 +21,7 @@ export default async function Navbar() {
             MicroJob
           </Link>
           <Search />
+          {user && <NotificationBell />}
           <div className='max-sm:hidden shrink-0'>
             {user ? (
               <ProfileDropdown image={user.image} />

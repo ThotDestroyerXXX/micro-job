@@ -2,18 +2,12 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import {
   JobApplicationData,
   jobApplicationSchema,
+  jobEditSchema,
   JobFormData,
   jobSchema,
+  PhotoDraft,
 } from "../config/job.config";
-import { useForm } from "react-hook-form";
-import {
-  JOB_TYPES,
-  LOCATION_TYPES,
-  EXPERIENCE_LEVELS,
-  PAYMENT_TYPES,
-  PAYMENT_METHODS,
-  JOB_CATEGORIES,
-} from "@/db/enums";
+import { Resolver, useForm } from "react-hook-form";
 import { useTRPC } from "@/trpc/client";
 import type { AppRouter } from "@/trpc/routers/_app";
 import {
@@ -24,73 +18,88 @@ import {
 import type { inferRouterOutputs } from "@trpc/server";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
-import { addDays, startOfToday } from "date-fns";
 import { toDateString } from "@/lib/dates";
+import type { PhotoRef } from "@/modules/photo/config/photo.config";
+import { usePhotoUpload } from "@/modules/photo/lib/use-photo-upload";
+import {
+  EditableJob,
+  emptyJobValues,
+  formTerms,
+  jobToFormValues,
+} from "../utils/job-form";
 
-export function useJobForm() {
+/** Uploads the new files and lists every photo of the job, cover first. */
+function usePhotoRefs() {
+  const upload = usePhotoUpload();
+
+  return async (drafts: PhotoDraft[]) => {
+    const refs: PhotoRef[] = [];
+    for (const draft of drafts) {
+      if (!draft.file) {
+        refs.push({ publicId: draft.publicId! });
+        continue;
+      }
+      // Remembered, so that a second attempt does not upload it again
+      draft.uploaded ??= await upload(draft.file, "job");
+      refs.push(draft.uploaded);
+    }
+    return refs;
+  };
+}
+
+/** The fields shared by posting and editing, as the API wants them. */
+function formDetails(values: JobFormData, photos: PhotoRef[]) {
+  return {
+    title: values.title,
+    category: values.category,
+    short_description: values.short_description,
+    description: values.description,
+    required_skills: values.required_skills,
+    experience_level: values.experience_level,
+    requirements: values.requirements,
+    workers_needed: values.workers_needed,
+    is_visible: values.is_visible,
+    expires_at: toDateString(values.expires_at),
+    photos,
+  };
+}
+
+const onInvalid = () => {
+  toast.error("Please fix the highlighted fields");
+};
+
+export function useJobForm(initial?: JobFormData) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const router = useRouter();
+  const photoRefs = usePhotoRefs();
   const form = useForm<JobFormData>({
     resolver: zodResolver(jobSchema),
-    defaultValues: {
-      title: "",
-      category: JOB_CATEGORIES[0],
-      job_type: JOB_TYPES[0],
-      short_description: "",
-      description: "",
-      location_type: LOCATION_TYPES[0],
-      address: "",
-      start_date: startOfToday(),
-      end_date: startOfToday(),
-      schedule: [],
-      required_skills: [],
-      experience_level: EXPERIENCE_LEVELS[0],
-      requirements: "",
-      pay_amount: 0,
-      pay_type: PAYMENT_TYPES[0],
-      preferred_payment_method: PAYMENT_METHODS[0],
-      workers_needed: 1,
-      is_visible: true,
-      // A week to apply, unless the employer chooses otherwise
-      expires_at: addDays(startOfToday(), 7),
-      is_active: true,
-    },
+    defaultValues: initial ?? emptyJobValues(),
   });
 
   const { mutateAsync } = useMutation(
     trpc.job.createJob.mutationOptions({
       onSuccess: async ({ jobId }) => {
-        form.reset();
         await queryClient.invalidateQueries();
         toast.success("Job created successfully");
         router.push(`/job/${jobId}`);
-      },
-      onError: (error) => {
-        console.error("Failed to create job:", error);
-        toast.error("Failed to create job");
       },
     })
   );
 
   const onSubmit = async (values: JobFormData) => {
     try {
+      const photos = await photoRefs(values.photos);
       await mutateAsync({
-        ...values,
-        start_date: toDateString(values.start_date),
-        end_date: toDateString(values.end_date),
-        expires_at: toDateString(values.expires_at),
-        image: values.image?.name || "",
+        ...formDetails(values, photos),
+        ...formTerms(values),
+        is_active: values.is_active,
       });
-
-      console.log("Job created successfully:", values);
     } catch (error) {
       console.error("Failed to create job:", error);
+      toast.error("Failed to create job: " + (error as Error).message);
     }
-  };
-
-  const onInvalid = () => {
-    toast.error("Please fix the highlighted fields");
   };
 
   return {
@@ -98,6 +107,84 @@ export function useJobForm() {
     onSubmit,
     onInvalid,
     isLoading: form.formState.isSubmitting,
+  };
+}
+
+export function useEditJobForm(editable: EditableJob) {
+  const trpc = useTRPC();
+  const queryClient = useQueryClient();
+  const router = useRouter();
+  const photoRefs = usePhotoRefs();
+  const { job, locked } = editable;
+  const form = useForm<JobFormData>({
+    resolver: zodResolver(
+      jobEditSchema({ locked, deadline: job.expires_at })
+    ) as unknown as Resolver<JobFormData>,
+    // While locked the resolver drops the terms, but they stay on screen
+    defaultValues: jobToFormValues(editable),
+  });
+
+  const { mutateAsync } = useMutation(
+    trpc.job.updateJob.mutationOptions({
+      onSuccess: async ({ restored }) => {
+        await queryClient.invalidateQueries();
+        toast.success(
+          restored
+            ? `Job updated. ${restored} application${restored === 1 ? " is" : "s are"} pending again`
+            : "Job updated"
+        );
+        router.push(`/job/${job.id}`);
+      },
+    })
+  );
+
+  const onSubmit = async (values: JobFormData) => {
+    try {
+      const photos = await photoRefs(values.photos);
+      await mutateAsync({
+        jobId: job.id,
+        details: formDetails(values, photos),
+        terms: locked ? undefined : formTerms(values),
+      });
+    } catch (error) {
+      console.error("Failed to update job:", error);
+      toast.error("Failed to update job: " + (error as Error).message);
+      // Someone may have been accepted meanwhile, which locks the terms
+      router.refresh();
+    }
+  };
+
+  return {
+    form,
+    onSubmit,
+    onInvalid,
+    isLoading: form.formState.isSubmitting,
+  };
+}
+
+/** Closing, reopening and deleting from the list of the user's own jobs. */
+export function useJobActions() {
+  const trpc = useTRPC();
+  const queryClient = useQueryClient();
+  const settle = {
+    onSuccess: async ({ message }: { message: string }) => {
+      toast.success(message);
+      await queryClient.invalidateQueries();
+    },
+    onError: async (error: { message: string }) => {
+      toast.error(error.message);
+      await queryClient.invalidateQueries(trpc.job.pathFilter());
+    },
+  };
+
+  const open = useMutation(trpc.job.setJobOpen.mutationOptions(settle));
+  const remove = useMutation(trpc.job.deleteJob.mutationOptions(settle));
+
+  return {
+    setOpen: (jobId: string, value: boolean) =>
+      open.mutate({ jobId, open: value }),
+    deleteJob: (jobId: string) => remove.mutateAsync({ jobId }),
+    isDeleting: remove.isPending,
   };
 }
 
@@ -214,7 +301,7 @@ export const useHandleApplicationStatusChange = () => {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
 
-  const { mutateAsync } = useMutation(
+  const { mutateAsync, isPending } = useMutation(
     trpc.job.updateApplicationStatus.mutationOptions({
       onSuccess: async (data) => {
         await queryClient.invalidateQueries();
@@ -239,5 +326,5 @@ export const useHandleApplicationStatusChange = () => {
     }
   };
 
-  return { handleStatusChange };
+  return { handleStatusChange, isPending };
 };

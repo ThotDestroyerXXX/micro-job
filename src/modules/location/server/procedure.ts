@@ -1,8 +1,8 @@
+import { withinLimit } from "@/db/usage-limit";
 import { baseProcedure, createTRPCRouter } from "@/trpc/init";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { GeocoderUnavailable, reverseGeocode, searchPlaces } from "./geocoder";
-import { withinLimit } from "./usage-limit";
 import { coordinatesSchema } from "../config/location.config";
 
 const MINUTE = 60_000;

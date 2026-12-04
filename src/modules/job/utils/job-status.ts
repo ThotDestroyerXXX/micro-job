@@ -1,6 +1,6 @@
 import { currentDay } from "@/lib/dates";
 
-export type JobStatus = "active" | "completed" | "expired";
+export type JobStatus = "active" | "closed" | "completed" | "expired";
 
 export interface JobStatusInfo {
   status: JobStatus;
@@ -10,23 +10,34 @@ export interface JobStatusInfo {
 export function getJobStatus(
   expiresAt: string | null,
   endDate: string | null,
-  acceptedCount: number
+  acceptedCount: number,
+  isActive: boolean | null = true
 ): JobStatusInfo {
   const today = currentDay();
-
-  // Open through the whole of its deadline day
-  if (expiresAt && expiresAt >= today) {
-    return {
-      status: "active",
-      color: "bg-green-100 text-green-800 border-green-200",
-    };
-  }
+  const takesApplications =
+    isActive !== false && !!expiresAt && expiresAt >= today;
 
   // Completed once the work has ended and someone was accepted
-  if (endDate && endDate < today && acceptedCount > 0) {
+  if (!takesApplications && endDate && endDate < today && acceptedCount > 0) {
     return {
       status: "completed",
       color: "bg-blue-100 text-blue-800 border-blue-200",
+    };
+  }
+
+  // Stopped by the owner
+  if (isActive === false) {
+    return {
+      status: "closed",
+      color: "bg-gray-100 text-gray-800 border-gray-200",
+    };
+  }
+
+  // Open through the whole of its deadline day
+  if (takesApplications) {
+    return {
+      status: "active",
+      color: "bg-green-100 text-green-800 border-green-200",
     };
   }
 
@@ -52,6 +63,8 @@ export function getStatusIcon(status: JobStatus) {
   switch (status) {
     case "active":
       return "🟢";
+    case "closed":
+      return "⏸️";
     case "completed":
       return "✅";
     case "expired":

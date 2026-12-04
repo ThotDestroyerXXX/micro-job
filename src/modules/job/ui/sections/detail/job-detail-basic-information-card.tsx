@@ -7,6 +7,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import KeyDetailGrid from "../../components/detail/key-detail-grid";
 import QuickStats from "../../components/detail/quick-stats";
 import HeartSave from "@/components/heart-save";
+import PhotoGallery from "../../components/detail/photo-gallery";
 
 export default function JobDetailBasicInformationCard({
   id,
@@ -18,6 +19,7 @@ export default function JobDetailBasicInformationCard({
   return (
     <Card className='border-0 shadow-lg bg-white/90 backdrop-blur-sm'>
       <CardContent>
+        <PhotoGallery photos={data.photos} title={data.job.title ?? "Job"} />
         <div className='flex items-start justify-between mb-6'>
           <div className='flex-1 w-full'>
             <div className='flex items-center gap-3 mb-3 justify-between flex-wrap'>

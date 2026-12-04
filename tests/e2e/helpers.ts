@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import {
   expect,
   type Browser,
@@ -33,6 +34,36 @@ export const stubMapTiles = (context: BrowserContext) =>
     route.fulfill({ contentType: "image/png", body: BLANK_TILE })
   );
 
+export const PHOTO = {
+  name: "photo.png",
+  mimeType: "image/png",
+  buffer: BLANK_TILE,
+};
+
+/**
+ * Answers for Cloudinary, using the secret of the server's test double. Anything
+ * aimed at a real account is stopped.
+ */
+export async function stubCloudinary(context: BrowserContext) {
+  await context.route(/api\.cloudinary\.com/, (route) => {
+    const url = new URL(route.request().url());
+    const publicId = url.searchParams.get("id");
+    if (!url.pathname.includes("/fake-cloud/") || !publicId) {
+      return route.abort();
+    }
+    const signature = createHash("sha1")
+      .update(`public_id=${publicId}&version=1fake-secret`)
+      .digest("hex");
+    return route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: { public_id: publicId, version: 1, signature },
+    });
+  });
+  await context.route(/res\.cloudinary\.com/, (route) =>
+    route.fulfill({ contentType: "image/png", body: BLANK_TILE })
+  );
+}
+
 /** Types into an address box and chooses the suggestion. */
 export async function pickPlace(
   page: Page,
@@ -52,6 +83,7 @@ export async function newPage(
   // Far ahead of UTC, where picked dates used to be saved a day early
   const context = await browser.newContext({ timezoneId: "Pacific/Auckland" });
   await stubMapTiles(context);
+  await stubCloudinary(context);
   const page = await context.newPage();
   page.on("pageerror", (error) =>
     errors.push(`${page.url()}: ${error.message}`)

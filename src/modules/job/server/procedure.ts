@@ -2,6 +2,7 @@ import {
   baseProcedure,
   createTRPCRouter,
   protectedProcedure,
+  verifiedProcedure,
 } from "@/trpc/init";
 import db from "@/db";
 import { z } from "zod";
@@ -18,18 +19,24 @@ import {
   publicUserColumns,
 } from "@/db/selects";
 import { randomUUID } from "node:crypto";
-import { jobApplicationSchema, jobInputSchema } from "../config/job.config";
+import {
+  jobApplicationSchema,
+  jobInputSchema,
+  jobUpdateSchema,
+} from "../config/job.config";
+import { deleteJob, postJob, setJobOpen, updateJob } from "./manage";
+import { jobPhotos } from "@/modules/photo/server/photos";
 import {
   countFilledPositions,
   findExactLocation,
   findViewableJob,
+  isNotDeleted,
 } from "./access";
 import { searchJobs } from "./search";
 import { decideApplication, submitApplication } from "./applications";
 import { FILLED_STATUSES, getClosedReason } from "../utils/application-rules";
 import { jobListSchema } from "../config/job-list.config";
 import { currentDay } from "@/lib/dates";
-import { time } from "drizzle-orm/pg-core";
 import {
   and,
   count,
@@ -49,72 +56,30 @@ const jobNotFound = () =>
   new TRPCError({ code: "NOT_FOUND", message: "Job not found." });
 
 export const jobRouter = createTRPCRouter({
-  createJob: protectedProcedure
+  createJob: verifiedProcedure
     .input(jobInputSchema)
+    .mutation(({ input, ctx }) => postJob(input, ctx.userId)),
+
+  updateJob: protectedProcedure
+    .input(jobUpdateSchema)
+    .mutation(({ input, ctx }) => updateJob(input, ctx.userId)),
+
+  setJobOpen: protectedProcedure
+    .input(z.object({ jobId: idSchema, open: z.boolean() }))
     .mutation(async ({ input, ctx }) => {
-      const {
-        title,
-        category,
-        job_type,
-        short_description,
-        description,
-        location_type,
-        start_date,
-        end_date,
-        schedule,
-        required_skills,
-        experience_level,
-        requirements,
-        pay_amount,
-        pay_type,
-        preferred_payment_method,
-        workers_needed,
-        is_visible,
-        expires_at,
-        is_active,
-        image,
-      } = input;
-      const jobId = randomUUID();
-      // Remote work happens nowhere in particular
-      const place = location_type === "remote" ? null : input;
-      await db
-        .insert(job)
-        .values({
-          id: jobId,
-          userId: ctx.userId,
-          title,
-          category,
-          job_type,
-          short_description,
-          description,
-          location_type,
-          address: place?.address ?? null,
-          area: place?.area ?? null,
-          latitude: place?.latitude?.toString() ?? null,
-          longitude: place?.longitude?.toString() ?? null,
-          start_date,
-          end_date,
-          schedule: schedule.map((s) => ({
-            day: s.day,
-            startTime: s.start_time as unknown as typeof time & {
-              precision: 4;
-            },
-            endTime: s.end_time as unknown as typeof time & { precision: 4 },
-          })),
-          required_skills: required_skills,
-          experience_level,
-          requirements,
-          pay_amount: pay_amount.toString(),
-          pay_type,
-          preferred_payment_method,
-          workers_needed: workers_needed,
-          is_visible,
-          expires_at,
-          is_active,
-          image: image,
-        })
-        .execute();
-      return { jobId };
+      await setJobOpen(input.jobId, ctx.userId, input.open);
+      return {
+        message: input.open
+          ? "The job takes applications again"
+          : "The job no longer takes applications",
+      };
+    }),
+
+  deleteJob: protectedProcedure
+    .input(z.object({ jobId: idSchema }))
+    .mutation(async ({ input, ctx }) => {
+      await deleteJob(input.jobId, ctx.userId);
+      return { message: "Job deleted" };
     }),
 
   getAll: baseProcedure
@@ -152,6 +117,7 @@ export const jobRouter = createTRPCRouter({
       .where(
         and(
           eq(job_favorite.userId, ctx.userId),
+          isNotDeleted(),
           // The same rule as opening a job: hidden ones stay private
           or(
             ne(job.is_visible, false),
@@ -217,36 +183,42 @@ export const jobRouter = createTRPCRouter({
             )
           : sql<number>`0`;
 
-      const [[details], filledPositions, exactLocation] = await Promise.all([
-        db
-          .select({
-            job: publicJobColumns,
-            owner: publicUserColumns,
-            applicationCount: db.$count(
-              job_application,
-              eq(job_application.jobId, jobId)
-            ),
-            totalPostedJobs: db.$count(job, eq(job.userId, found.userId)),
-            totalCompletedJobs: db.$count(
-              job_application,
-              and(
-                eq(job_application.userId, found.userId),
-                eq(job_application.status, "completed")
-              )
-            ),
-            applied: viewerHas(job_application),
-            saved: viewerHas(job_favorite),
-          })
-          .from(job)
-          .innerJoin(user, eq(user.id, job.userId))
-          .where(eq(job.id, jobId)),
-        countFilledPositions(jobId),
-        findExactLocation(found, viewerId),
-      ]);
+      const [[details], filledPositions, exactLocation, photos] =
+        await Promise.all([
+          db
+            .select({
+              job: publicJobColumns,
+              owner: publicUserColumns,
+              applicationCount: db.$count(
+                job_application,
+                eq(job_application.jobId, jobId)
+              ),
+              totalPostedJobs: db.$count(
+                job,
+                and(eq(job.userId, found.userId), isNotDeleted())
+              ),
+              totalCompletedJobs: db.$count(
+                job_application,
+                and(
+                  eq(job_application.userId, found.userId),
+                  eq(job_application.status, "completed")
+                )
+              ),
+              applied: viewerHas(job_application),
+              saved: viewerHas(job_favorite),
+            })
+            .from(job)
+            .innerJoin(user, eq(user.id, job.userId))
+            .where(eq(job.id, jobId)),
+          countFilledPositions(jobId),
+          findExactLocation(found, viewerId),
+          jobPhotos(jobId),
+        ]);
 
       return {
         job: details.job,
         exactLocation,
+        photos: photos.map((photo) => photo.url),
         user: {
           ...details.owner,
           totalPostedJobs: details.totalPostedJobs,
@@ -275,7 +247,7 @@ export const jobRouter = createTRPCRouter({
       })
       .from(job)
       .leftJoin(job_application, eq(job_application.jobId, job.id))
-      .where(eq(job.userId, ctx.userId))
+      .where(and(eq(job.userId, ctx.userId), isNotDeleted()))
       .groupBy(job.id)
       .orderBy(desc(job.createdAt));
 
@@ -294,7 +266,11 @@ export const jobRouter = createTRPCRouter({
       summary: {
         totalJobs: jobs.length,
         activeJobs: sum((row) =>
-          Number(!!row.expires_at && row.expires_at >= today)
+          Number(
+            row.is_active !== false &&
+              !!row.expires_at &&
+              row.expires_at >= today
+          )
         ),
         expiredJobs: sum((row) =>
           Number(!!row.expires_at && row.expires_at < today)
@@ -314,7 +290,9 @@ export const jobRouter = createTRPCRouter({
       const jobDetails = await db
         .select()
         .from(job)
-        .where(and(eq(job.id, jobId), eq(job.userId, ctx.userId)))
+        .where(
+          and(eq(job.id, jobId), eq(job.userId, ctx.userId), isNotDeleted())
+        )
         .execute();
 
       if (jobDetails.length === 0) throw jobNotFound();
@@ -370,7 +348,7 @@ export const jobRouter = createTRPCRouter({
       };
     }),
 
-  applyToJob: protectedProcedure
+  applyToJob: verifiedProcedure
     .input(
       z.object({
         jobId: idSchema,

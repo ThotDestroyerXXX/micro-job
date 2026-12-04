@@ -2,22 +2,48 @@ import { TRPCError } from "@trpc/server";
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import db from "@/db";
-import { job, job_application } from "@/db/schema";
+import { job, job_application, user } from "@/db/schema";
+import { notify } from "@/modules/notification/server/notify";
 import { CLOSED_MESSAGES, getClosedReason } from "../utils/application-rules";
-import { countFilledPositions } from "./access";
+import { countFilledPositions, isNotDeleted } from "./access";
+import {
+  applicationAccepted,
+  applicationReceived,
+  applicationRejected,
+} from "./events";
 
-// Both operations lock the job row first, so that two requests for the same job
+// Every operation locks the job row first, so that two requests for the same job
 // run one after the other and cannot both take the last position.
 
-type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+export type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-async function lockJob(tx: Transaction, jobId: string) {
+/** The job, unless it is missing or deleted. */
+export async function lockJob(tx: Transaction, jobId: string) {
   const [locked] = await tx
     .select()
     .from(job)
-    .where(eq(job.id, jobId))
+    .where(and(eq(job.id, jobId), isNotDeleted()))
     .for("update");
   return locked;
+}
+
+/** Rejects every pending application and returns whose they were. */
+export async function rejectPending(
+  tx: Transaction,
+  jobId: string,
+  { auto }: { auto: boolean }
+) {
+  const rejected = await tx
+    .update(job_application)
+    .set({ status: "rejected", auto_rejected: auto, updated_at: new Date() })
+    .where(
+      and(
+        eq(job_application.jobId, jobId),
+        eq(job_application.status, "applied")
+      )
+    )
+    .returning({ userId: job_application.userId });
+  return rejected.map((row) => row.userId);
 }
 
 const notFound = (message: string) =>
@@ -34,7 +60,7 @@ export async function submitApplication({
   userId: string;
   coverLetter: string;
 }) {
-  await db.transaction(async (tx) => {
+  const target = await db.transaction(async (tx) => {
     const target = await lockJob(tx, jobId);
     if (!target) throw notFound("Job not found.");
     if (target.userId === userId) {
@@ -70,7 +96,14 @@ export async function submitApplication({
       application_reason: coverLetter,
       status: "applied",
     });
+    return target;
   });
+
+  const [applicant] = await db
+    .select({ name: user.name })
+    .from(user)
+    .where(eq(user.id, userId));
+  await notify([applicationReceived(target, applicant.name)]);
 }
 
 /**
@@ -86,7 +119,7 @@ export async function decideApplication({
   ownerId: string;
   decision: "accepted" | "rejected";
 }) {
-  return db.transaction(async (tx) => {
+  const result = await db.transaction(async (tx) => {
     const [owned] = await tx
       .select({ jobId: job_application.jobId })
       .from(job_application)
@@ -97,9 +130,13 @@ export async function decideApplication({
     if (!owned) throw notFound("Application not found.");
 
     const target = await lockJob(tx, owned.jobId);
+    if (!target) throw notFound("Application not found.");
     // Read the status only after the lock, so it cannot be stale
     const [application] = await tx
-      .select({ status: job_application.status })
+      .select({
+        status: job_application.status,
+        userId: job_application.userId,
+      })
       .from(job_application)
       .where(eq(job_application.id, applicationId));
     if (application.status !== "applied") {
@@ -122,20 +159,19 @@ export async function decideApplication({
       })
       .where(eq(job_application.id, applicationId));
 
-    if (decision !== "accepted" || filled + 1 < needed) {
-      return { autoRejected: 0 };
-    }
-
-    const rejected = await tx
-      .update(job_application)
-      .set({ status: "rejected", updated_at: now })
-      .where(
-        and(
-          eq(job_application.jobId, owned.jobId),
-          eq(job_application.status, "applied")
-        )
-      )
-      .returning({ id: job_application.id });
-    return { autoRejected: rejected.length };
+    const isNowFull = decision === "accepted" && filled + 1 >= needed;
+    const others = isNowFull
+      ? await rejectPending(tx, owned.jobId, { auto: true })
+      : [];
+    return { target, applicant: application.userId, others };
   });
+
+  const { target, applicant, others } = result;
+  await notify([
+    decision === "accepted"
+      ? applicationAccepted(target, applicant)
+      : applicationRejected(target, applicant, "declined"),
+    ...others.map((userId) => applicationRejected(target, userId, "filled")),
+  ]);
+  return { autoRejected: others.length };
 }

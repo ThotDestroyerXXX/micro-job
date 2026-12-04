@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarImage } from "./ui/avatar";
+import { photoUrl } from "@/modules/photo/config/photo.config";
 
 export default function UserAvatar({
   image,
@@ -16,7 +17,7 @@ export default function UserAvatar({
       {...props}
     >
       <AvatarImage
-        src={image ?? "/images/avatar-fallback.webp"}
+        src={image ? photoUrl(image, "avatar") : "/images/avatar-fallback.webp"}
         alt={alt}
         className='shrink-0 object-cover'
       />

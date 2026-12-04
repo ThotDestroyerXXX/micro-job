@@ -16,6 +16,7 @@ import {
   progressColor,
 } from "@/lib/profile-completion";
 import Link from "next/link";
+import { photoUrl } from "@/modules/photo/config/photo.config";
 
 export default function ProfileSummaryCard({
   user,
@@ -33,7 +34,11 @@ export default function ProfileSummaryCard({
             <div className='flex items-center sm:space-x-4 sm:flex-row text-center sm:text-start flex-col'>
               <Avatar className='h-16 w-16 border-2 border-white/20'>
                 <AvatarImage
-                  src={user.image ?? "/images/avatar-fallback.webp"}
+                  src={
+                    user.image
+                      ? photoUrl(user.image, "avatar")
+                      : "/images/avatar-fallback.webp"
+                  }
                   alt={user.name}
                 />
                 <AvatarFallback className='bg-white/20 text-white'>

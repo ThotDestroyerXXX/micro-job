@@ -20,7 +20,11 @@ export default async function Page({
   return (
     <HydrateClient>
       <Suspense fallback={<JobDetailSkeleton />}>
-        <JobDetailView id={id} userId={session?.user.id} />
+        <JobDetailView
+          id={id}
+          userId={session?.user.id}
+          isVerified={!!session?.user.emailVerified}
+        />
       </Suspense>
     </HydrateClient>
   );

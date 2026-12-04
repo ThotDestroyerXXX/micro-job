@@ -28,7 +28,8 @@ export default function JobSummaryCard({
   const statusInfo = getJobStatus(
     jobs.expires_at,
     jobs.end_date,
-    applicationCount.accepted
+    applicationCount.accepted,
+    jobs.is_active
   );
   return (
     <Card className='border-0 shadow-lg bg-white/90 backdrop-blur-sm mb-8'>

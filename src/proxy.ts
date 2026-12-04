@@ -15,6 +15,7 @@ export const config = {
     "/profile/:path*",
     "/saved",
     "/job/create",
+    "/job/:id/edit",
     "/job/manage-applications/:path*",
   ],
 };

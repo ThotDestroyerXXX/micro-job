@@ -9,6 +9,11 @@ import {
 } from "@/db/enums";
 import { z } from "zod";
 import { currentDay, toDateString } from "@/lib/dates";
+import {
+  jobPhotosSchema,
+  MAX_JOB_PHOTOS,
+  PhotoRef,
+} from "@/modules/photo/config/photo.config";
 
 const jobFields = z.object({
   title: z
@@ -68,10 +73,7 @@ const jobFields = z.object({
   is_active: z.boolean().default(true).nonoptional(),
 });
 
-interface JobRuleFields {
-  start_date: unknown;
-  end_date: unknown;
-  expires_at: unknown;
+interface LocationRuleFields {
   location_type: string;
   address?: string;
   area?: string;
@@ -79,21 +81,14 @@ interface JobRuleFields {
   longitude?: number;
 }
 
-/** Rules spanning several fields, shared by the form and the API. */
-function withJobRules<T extends z.ZodType<JobRuleFields>>(
-  schema: T,
-  toDay: (value: unknown) => string,
-  earliestDeadline: () => string
-) {
+interface DateRuleFields {
+  start_date: unknown;
+  end_date: unknown;
+}
+
+/** On-site and hybrid work needs a street address and a point on the map. */
+function withLocationRules<T extends z.ZodType<LocationRuleFields>>(schema: T) {
   return schema
-    .refine((data) => toDay(data.start_date) <= toDay(data.end_date), {
-      message: "Start date must be before or the same as end date",
-      path: ["end_date"],
-    })
-    .refine((data) => toDay(data.expires_at) >= earliestDeadline(), {
-      message: "Deadline cannot be in the past",
-      path: ["expires_at"],
-    })
     .refine(
       (data) => data.location_type === "remote" || !!data.address?.trim(),
       { message: "Address is required unless remote", path: ["address"] }
@@ -108,32 +103,143 @@ function withJobRules<T extends z.ZodType<JobRuleFields>>(
     );
 }
 
+function withDateOrder<T extends z.ZodType<DateRuleFields>>(
+  schema: T,
+  toDay: (value: unknown) => string
+) {
+  return schema.refine(
+    (data) => toDay(data.start_date) <= toDay(data.end_date),
+    {
+      message: "Start date must be before or the same as end date",
+      path: ["end_date"],
+    }
+  );
+}
+
+/** Rules spanning several fields, shared by the form and the API. */
+function withJobRules<
+  T extends z.ZodType<
+    LocationRuleFields & DateRuleFields & { expires_at: unknown }
+  >,
+>(
+  schema: T,
+  toDay: (value: unknown) => string,
+  isAllowedDeadline: (day: string) => boolean
+) {
+  return withLocationRules(withDateOrder(schema, toDay)).refine(
+    (data) => isAllowedDeadline(toDay(data.expires_at)),
+    { message: "Deadline cannot be in the past", path: ["expires_at"] }
+  );
+}
+
+/** A photo in the form: already stored, or a file still to be uploaded. */
+export interface PhotoDraft {
+  key: string;
+  /** Where to preview it from; empty until a new file is uploaded */
+  url: string;
+  publicId?: string;
+  file?: File;
+  /** Filled in after uploading, so that a retry does not upload twice */
+  uploaded?: PhotoRef;
+}
+
+const photoDrafts = z.array(z.custom<PhotoDraft>()).max(MAX_JOB_PHOTOS);
+
+const formDates = {
+  start_date: z.date().nonoptional("Start date is required"),
+  end_date: z.date().nonoptional("End date is required"),
+  expires_at: z.date().nonoptional("Deadline is required"),
+  photos: photoDrafts,
+};
+
+const textDates = {
+  start_date: z.iso.date("Start date is required"),
+  end_date: z.iso.date("End date is required"),
+};
+
+const asPickedDay = (value: unknown) => toDateString(value as Date);
+
 /** The form works with the Date objects returned by the date pickers. */
 export const jobSchema = withJobRules(
-  jobFields.extend({
-    start_date: z.date().nonoptional("Start date is required"),
-    end_date: z.date().nonoptional("End date is required"),
-    expires_at: z.date().nonoptional("Deadline is required"),
-    image: z.file().optional(),
-  }),
-  (value) => toDateString(value as Date),
-  () => toDateString(new Date())
+  jobFields.extend(formDates),
+  asPickedDay,
+  (day) => day >= toDateString(new Date())
 );
+
+/** The parts of a job that are locked once someone has been accepted. */
+const TERM_KEYS = {
+  job_type: true,
+  location_type: true,
+  address: true,
+  area: true,
+  latitude: true,
+  longitude: true,
+  schedule: true,
+  pay_amount: true,
+  pay_type: true,
+  preferred_payment_method: true,
+} as const;
+
+/**
+ * The form when editing. A deadline already in the past may stay as it is, and
+ * locked terms are not checked: they cannot be changed, so old jobs stay editable.
+ */
+export function jobEditSchema({
+  locked,
+  deadline,
+}: {
+  locked: boolean;
+  /** The deadline already saved */
+  deadline: string | null;
+}) {
+  const isAllowedDeadline = (day: string) =>
+    day === deadline || day >= toDateString(new Date());
+  if (!locked) {
+    return withJobRules(
+      jobFields.extend(formDates),
+      asPickedDay,
+      isAllowedDeadline
+    );
+  }
+  return jobFields
+    .omit(TERM_KEYS)
+    .extend({ expires_at: formDates.expires_at, photos: photoDrafts })
+    .refine((data) => isAllowedDeadline(toDateString(data.expires_at)), {
+      message: "Deadline cannot be in the past",
+      path: ["expires_at"],
+    });
+}
 
 /**
  * The API receives calendar days as text, so a timezone can never shift them,
- * and the image file name instead of the file.
+ * and photos as references to files already uploaded.
  */
 export const jobInputSchema = withJobRules(
   jobFields.extend({
-    start_date: z.iso.date("Start date is required"),
-    end_date: z.iso.date("End date is required"),
+    ...textDates,
     expires_at: z.iso.date("Deadline is required"),
-    image: z.string().max(255).optional(),
+    photos: jobPhotosSchema,
   }),
   (value) => value as string,
-  () => currentDay()
+  (day) => day >= currentDay()
 );
+
+/** Sent by the edit page. Terms are left out while they are locked. */
+export const jobUpdateSchema = z.object({
+  jobId: z.string().min(1).max(100),
+  details: jobFields.omit({ ...TERM_KEYS, is_active: true }).extend({
+    expires_at: z.iso.date("Deadline is required"),
+    photos: jobPhotosSchema,
+  }),
+  terms: withLocationRules(
+    withDateOrder(
+      jobFields.pick(TERM_KEYS).extend(textDates),
+      (value) => value as string
+    )
+  ).optional(),
+});
+
+export type JobUpdate = z.infer<typeof jobUpdateSchema>;
 
 export type JobFormData = z.infer<typeof jobSchema>;
 

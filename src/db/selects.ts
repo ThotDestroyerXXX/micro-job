@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { job, user } from "./schema";
+import { job, job_image, user } from "./schema";
 
 /**
  * The only columns of *another* user that may be sent to a browser.
@@ -51,7 +51,12 @@ export const publicJobColumns = {
   is_visible: job.is_visible,
   expires_at: job.expires_at,
   is_active: job.is_active,
-  image: job.image,
+  // "job"."id" is spelled out: inside a subquery drizzle may drop the table name
+  coverUrl: sql<string | null>`(
+    select ${job_image.url} from ${job_image}
+     where ${job_image.jobId} = "job"."id"
+     order by ${job_image.position} limit 1
+  )`.as("cover_url"),
   createdAt: job.createdAt,
   updatedAt: job.updatedAt,
   approxLatitude: sql<number | null>`round(${job.latitude}, 2)`
@@ -73,5 +78,9 @@ export type Applicant = PublicUser & Pick<UserRow, "skills">;
 
 export type PublicJob = Omit<
   typeof job.$inferSelect,
-  "address" | "latitude" | "longitude"
-> & { approxLatitude: number | null; approxLongitude: number | null };
+  "address" | "latitude" | "longitude" | "image" | "deleted_at"
+> & {
+  approxLatitude: number | null;
+  approxLongitude: number | null;
+  coverUrl: string | null;
+};

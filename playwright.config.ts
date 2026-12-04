@@ -32,6 +32,7 @@ export default defineConfig({
     env: {
       EMAIL_TRANSPORT: "json",
       GEOCODER: "fake",
+      IMAGES: "fake",
       BETTER_AUTH_URL: baseURL,
     },
   },

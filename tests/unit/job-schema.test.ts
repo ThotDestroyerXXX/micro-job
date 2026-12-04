@@ -1,7 +1,11 @@
 import { addDays, startOfToday } from "date-fns";
 import { describe, expect, it } from "vitest";
 import { currentDay, toDateString } from "@/lib/dates";
-import { jobInputSchema, jobSchema } from "@/modules/job/config/job.config";
+import {
+  jobEditSchema,
+  jobInputSchema,
+  jobSchema,
+} from "@/modules/job/config/job.config";
 
 const inDays = (days: number) => addDays(startOfToday(), days);
 const day = (days: number) => toDateString(inDays(days));
@@ -28,13 +32,13 @@ const apiJob = {
   start_date: day(2),
   end_date: day(3),
   expires_at: day(5),
-  image: "dog.png",
 };
 const formJob = {
   ...common,
   start_date: inDays(0),
   end_date: inDays(0),
   expires_at: inDays(0),
+  photos: [],
 };
 
 const messages = (
@@ -107,5 +111,33 @@ describe("job form schema", () => {
     expect(
       messages(jobSchema, { ...formJob, expires_at: inDays(-1) })
     ).toContain("Deadline cannot be in the past");
+  });
+});
+
+describe("editing a job", () => {
+  const saved = { ...formJob, expires_at: inDays(-3) };
+  const check = (locked: boolean, input: object) =>
+    jobEditSchema({ locked, deadline: day(-3) })
+      .safeParse(input)
+      .error?.issues.map((issue) => issue.message) ?? [];
+
+  it("lets a past deadline stay, but not move to another past day", () => {
+    expect(check(false, saved)).toEqual([]);
+    expect(check(false, { ...saved, expires_at: inDays(-1) })).toContain(
+      "Deadline cannot be in the past"
+    );
+  });
+
+  it("checks the terms only while they can still change", () => {
+    const old = { ...saved, location_type: "on-site", schedule: [] };
+    expect(check(false, old)).not.toEqual([]);
+    expect(check(true, old)).toEqual([]);
+  });
+
+  it("allows at most four photos", () => {
+    const photos = Array.from({ length: 5 }, (_, i) => ({ key: String(i) }));
+    expect(check(false, { ...saved, photos })).toContain(
+      "Too big: expected array to have <=4 items"
+    );
   });
 });

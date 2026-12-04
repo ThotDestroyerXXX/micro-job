@@ -5,7 +5,10 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { sendVerificationCode } from "@/modules/auth/lib/send-verification-code";
 
-export default function VerifyEmailButton() {
+export default function VerifyEmailButton({
+  label = "Verify",
+  className = "text-xs bg-transparent",
+}: Readonly<{ label?: string; className?: string }>) {
   const [isSending, setIsSending] = useState(false);
   const router = useRouter();
 
@@ -24,11 +27,12 @@ export default function VerifyEmailButton() {
   return (
     <Button
       variant='outline'
-      className='text-xs bg-transparent'
+      type='button'
+      className={className}
       onClick={handleClick}
       disabled={isSending}
     >
-      {isSending ? "Sending..." : "Verify"}
+      {isSending ? "Sending..." : label}
     </Button>
   );
 }

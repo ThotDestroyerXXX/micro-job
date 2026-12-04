@@ -21,6 +21,7 @@ import {
   JOB_CATEGORIES,
   JOB_TYPES,
   LOCATION_TYPES,
+  NotificationType,
   PAYMENT_METHODS,
   PAYMENT_TYPES,
 } from "./enums";
@@ -222,7 +223,10 @@ export const job = pgTable(
     is_visible: boolean("is_visible").default(true),
     expires_at: date("expires_at"),
     is_active: boolean("is_active").default(true),
+    /** Not used any more: photos are in `job_image` */
     image: text("image"),
+    /** Deleted jobs are hidden from everyone, but kept */
+    deleted_at: timestamp("deleted_at"),
 
     createdAt: timestamp("created_at").$defaultFn(
       () => /* @__PURE__ */ new Date()
@@ -254,6 +258,8 @@ export const job_application = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     status: applicationStatus("status").default("applied"),
+    /** Rejected only because the job filled up, so it can come back */
+    auto_rejected: boolean("auto_rejected").default(false).notNull(),
     applied_at: timestamp("applied_at").$defaultFn(
       () => /* @__PURE__ */ new Date()
     ),
@@ -279,6 +285,53 @@ export const job_application = pgTable(
     unique().on(table.jobId, table.userId),
     index("job_application_user_status_idx").on(table.userId, table.status),
     index("job_application_job_status_idx").on(table.jobId, table.status),
+  ]
+);
+
+export const job_image = pgTable(
+  "job_image",
+  {
+    id: text("id").primaryKey(),
+    jobId: text("job_id")
+      .notNull()
+      .references(() => job.id, { onDelete: "cascade" }),
+    /** The name Cloudinary knows the file by, needed to delete it */
+    publicId: text("public_id").notNull(),
+    url: text("url").notNull(),
+    /** 0 is the cover */
+    position: integer("position").notNull(),
+    createdAt: timestamp("created_at")
+      .$defaultFn(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    index("job_image_job_id_idx").on(table.jobId, table.position),
+    index("job_image_public_id_idx").on(table.publicId),
+  ]
+);
+
+export const notification = pgTable(
+  "notification",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    type: text("type").$type<NotificationType>().notNull(),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    /** A page of this site */
+    link: text("link").notNull(),
+    readAt: timestamp("read_at"),
+    createdAt: timestamp("created_at")
+      .$defaultFn(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    index("notification_user_created_idx").on(table.userId, table.createdAt),
+    index("notification_user_unread_idx")
+      .on(table.userId)
+      .where(sql`${table.readAt} is null`),
   ]
 );
 

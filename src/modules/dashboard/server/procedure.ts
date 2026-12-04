@@ -2,7 +2,11 @@ import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
 import db from "@/db";
 import { job, job_application, user } from "@/db/schema";
 import { publicJobColumns } from "@/db/selects";
-import { hasOpenPosition, isListed } from "@/modules/job/server/access";
+import {
+  hasOpenPosition,
+  isListed,
+  isNotDeleted,
+} from "@/modules/job/server/access";
 import { and, asc, desc, eq, inArray, ne, sql } from "drizzle-orm";
 
 const normalize = (skill: string) => skill.trim().toLowerCase();
@@ -73,7 +77,7 @@ export const dashboardRouter = createTRPCRouter({
 
     const [recentActivity, recommendedJobs, upcomingJobs] = await Promise.all([
       applications()
-        .where(eq(job_application.userId, userId))
+        .where(and(eq(job_application.userId, userId), isNotDeleted()))
         .orderBy(desc(job_application.applied_at))
         .limit(10),
       getRecommendedJobs(userId),
@@ -81,6 +85,7 @@ export const dashboardRouter = createTRPCRouter({
         .where(
           and(
             eq(job_application.userId, userId),
+            isNotDeleted(),
             inArray(job_application.status, ["applied", "accepted"])
           )
         )

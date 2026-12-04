@@ -2,6 +2,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import type { PublicJob } from "@/db/selects";
 import ReasonModal from "./reason-modal";
+import VerifyEmailButton from "@/modules/profile/ui/components/verify-email-button";
 import Link from "next/link";
 import { CLOSED_LABELS, ClosedReason } from "../../../utils/application-rules";
 
@@ -10,8 +11,10 @@ export default function ApplyCard({
   jobs,
   isApplied,
   isLoggedIn,
+  isVerified,
   closedReason,
 }: Readonly<{
+  isVerified: boolean;
   closedReason: ClosedReason | null;
   applicants: number;
   jobs: PublicJob;
@@ -50,6 +53,11 @@ export default function ApplyCard({
           >
             Already Applied
           </Button>
+        ) : !isVerified ? (
+          <VerifyEmailButton
+            label='Verify your email to apply'
+            className='w-full h-12 text-lg font-semibold mb-4'
+          />
         ) : (
           <ReasonModal jobs={jobs} />
         )}

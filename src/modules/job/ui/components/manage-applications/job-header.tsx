@@ -2,7 +2,6 @@ import { Badge } from "@/components/ui/badge";
 import { MapPin, Calendar } from "lucide-react";
 import { addressDisplay, formatDateShort } from "@/lib/utils";
 import { getStatusIcon, JobStatusInfo } from "../../../utils/job-status";
-import JobActionsDropdown from "./job-actions-dropdown";
 
 interface JobHeaderProps {
   title: string | null;
@@ -11,8 +10,7 @@ interface JobHeaderProps {
   address: string | null;
   createdAt: Date | null;
   statusInfo: JobStatusInfo;
-  jobId: string;
-  onAction?: (jobId: string, action: string) => void;
+  actions: React.ReactNode;
 }
 
 export default function JobHeader({
@@ -22,8 +20,7 @@ export default function JobHeader({
   address,
   createdAt,
   statusInfo,
-  jobId,
-  onAction,
+  actions,
 }: Readonly<JobHeaderProps>) {
   return (
     <div className='flex items-start justify-between mb-4'>
@@ -39,7 +36,7 @@ export default function JobHeader({
                 {statusInfo.status}
               </span>
             </Badge>
-            <JobActionsDropdown jobId={jobId} onAction={onAction} />
+            {actions}
           </div>
         </div>
 

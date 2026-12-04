@@ -7,7 +7,12 @@ import { createTestPool, removeTestData, testEmail } from "../support/db";
 
 const createCaller = createCallerFactory(appRouter);
 const callerFor = (userId: string | null, isBanned = false) =>
-  createCaller({ userId, userRole: userId ? "user" : null, isBanned });
+  createCaller({
+    userId,
+    userRole: userId ? "user" : null,
+    isBanned,
+    emailVerified: !!userId,
+  });
 const guest = () => callerFor(null);
 
 /** Every page of the public list. */

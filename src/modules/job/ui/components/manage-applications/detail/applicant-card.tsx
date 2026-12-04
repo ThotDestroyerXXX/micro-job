@@ -1,13 +1,5 @@
 import { Card, CardContent } from "@/components/ui/card";
-import {
-  Star,
-  MapPin,
-  GraduationCap,
-  Calendar,
-  Check,
-  X,
-  MessageCircle,
-} from "lucide-react";
+import { Star, MapPin, GraduationCap, Calendar, Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type { InferSelectModel } from "drizzle-orm";
@@ -35,7 +27,7 @@ export default function ApplicantCard({
   start_date: string | Date | null;
   end_date: string | Date | null;
 }>) {
-  const { handleStatusChange } = useHandleApplicationStatusChange();
+  const { handleStatusChange, isPending } = useHandleApplicationStatusChange();
   return (
     <Card className='hover:shadow-lg transition-all duration-300 border-0 bg-white w-full'>
       <CardContent>
@@ -132,6 +124,7 @@ export default function ApplicantCard({
                     onClick={() =>
                       handleStatusChange(jobApplication.id, "accepted")
                     }
+                    disabled={isPending}
                     className='bg-green-600 hover:bg-green-700 text-white flex-1'
                     size='sm'
                   >
@@ -142,6 +135,7 @@ export default function ApplicantCard({
                     onClick={() =>
                       handleStatusChange(jobApplication.id, "rejected")
                     }
+                    disabled={isPending}
                     variant='outline'
                     className='border-red-200 text-red-600 hover:bg-red-50 bg-transparent flex-1'
                     size='sm'
@@ -156,14 +150,6 @@ export default function ApplicantCard({
                 applicant={applicant}
                 jobApplication={jobApplication}
               />
-              <Button
-                variant='outline'
-                size='sm'
-                className='bg-transparent flex-1'
-              >
-                <MessageCircle className='h-4 w-4 mr-2' />
-                Message
-              </Button>
             </div>
           </div>
         </div>

@@ -9,9 +9,11 @@ import { formatDateShort } from "@/lib/utils";
 export default function JobOverview({
   detailedDescription,
   expirationDate,
+  isVisible,
 }: Readonly<{
   detailedDescription: string | null;
   expirationDate: string | null;
+  isVisible: boolean;
 }>) {
   const [showFullDescription, setShowFullDescription] = useState(false);
   return (
@@ -57,9 +59,13 @@ export default function JobOverview({
           <div className='flex items-center gap-3 p-4 bg-blue-50 rounded-lg'>
             <Globe className='h-6 w-6 text-blue-600' />
             <div>
-              <div className='font-medium text-blue-900'>Public Posting</div>
+              <div className='font-medium text-blue-900'>
+                {isVisible ? "Public Posting" : "Private Posting"}
+              </div>
               <div className='text-sm text-blue-700'>
-                Visible to all workers
+                {isVisible
+                  ? "Visible to all workers"
+                  : "Hidden from the job list"}
               </div>
             </div>
           </div>

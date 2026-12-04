@@ -25,12 +25,16 @@ export const createTRPCContext = cache(async () => {
     userId: session?.user.id ?? null,
     userRole: session?.user.role ?? null,
     isBanned: isBanned(session?.user),
+    emailVerified: session?.user.emailVerified ?? false,
     ip: await clientAddress(),
   };
 });
 
 type RequestContext = Awaited<ReturnType<typeof createTRPCContext>>;
-export type Context = Omit<RequestContext, "ip"> & { ip?: string | null };
+export type Context = Omit<RequestContext, "ip" | "emailVerified"> & {
+  ip?: string | null;
+  emailVerified?: boolean;
+};
 
 // Avoid exporting the entire t-object
 // since it's not very descriptive.
@@ -63,5 +67,18 @@ export const protectedProcedure = t.procedure.use(
     }
 
     return opts.next({ ctx: { ...ctx, userId: ctx.userId } });
+  }
+);
+
+/** For actions that put something in front of other people. */
+export const verifiedProcedure = protectedProcedure.use(
+  async function isVerified(opts) {
+    if (!opts.ctx.emailVerified) {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: "Verify your email address first.",
+      });
+    }
+    return opts.next();
   }
 );

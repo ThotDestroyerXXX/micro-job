@@ -8,7 +8,12 @@ import { createTestPool, removeTestData, testEmail } from "../support/db";
 
 const createCaller = createCallerFactory(appRouter);
 const callerFor = (userId: string) =>
-  createCaller({ userId, userRole: "user", isBanned: false });
+  createCaller({
+    userId,
+    userRole: "user",
+    isBanned: false,
+    emailVerified: true,
+  });
 
 const owner = randomUUID();
 const workers = [randomUUID(), randomUUID(), randomUUID()];
@@ -60,7 +65,8 @@ const decide = (
   applicationId: string,
   newStatus: "accepted" | "rejected",
   userId = owner
-) => callerFor(userId).job.updateApplicationStatus({ applicationId, newStatus });
+) =>
+  callerFor(userId).job.updateApplicationStatus({ applicationId, newStatus });
 
 beforeAll(async () => {
   pool = createTestPool();

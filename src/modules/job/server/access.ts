@@ -1,12 +1,16 @@
-import { and, count, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, count, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import db from "@/db";
 import { job, job_application } from "@/db/schema";
 import { currentDay } from "@/lib/dates";
 import { FILLED_STATUSES } from "../utils/application-rules";
 
+/** Deleted jobs are kept in the database but shown to nobody. */
+export const isNotDeleted = () => isNull(job.deleted_at);
+
 /** Jobs that may appear in public listings. */
 export function isListed() {
   return and(
+    isNotDeleted(),
     eq(job.is_visible, true),
     eq(job.is_active, true),
     gte(job.expires_at, currentDay())
@@ -77,7 +81,11 @@ export async function findExactLocation(
  * is only available to its owner and to people who already applied.
  */
 export async function findViewableJob(jobId: string, viewerId: string | null) {
-  const [found] = await db.select().from(job).where(eq(job.id, jobId)).limit(1);
+  const [found] = await db
+    .select()
+    .from(job)
+    .where(and(eq(job.id, jobId), isNotDeleted()))
+    .limit(1);
   if (!found) return null;
   if (found.is_visible !== false || found.userId === viewerId) return found;
   if (!viewerId) return null;

@@ -27,22 +27,14 @@ export default function ManageApplicationView() {
 
   const getJobsByTab = (tab: string) => {
     return data.jobs.filter((job) => {
-      const jobStatus = getJobStatus(
+      if (tab === "all") return true;
+      const { status } = getJobStatus(
         job.expires_at,
         job.end_date,
-        job.acceptedCount
+        job.acceptedCount,
+        job.is_active
       );
-
-      switch (tab) {
-        case "active":
-          return jobStatus.status === "active";
-        case "completed":
-          return jobStatus.status === "completed";
-        case "expired":
-          return jobStatus.status === "expired";
-        default:
-          return true; // "all" shows everything
-      }
+      return status === tab;
     });
   };
 

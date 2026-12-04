@@ -1,13 +1,4 @@
-import {
-  DollarSign,
-  Users,
-  Clock,
-  CheckCircle,
-  Eye,
-  Edit,
-  Copy,
-  Trash2,
-} from "lucide-react";
+import { DollarSign, Users, Clock, CheckCircle } from "lucide-react";
 import type { StatColor } from "./stat-colors";
 
 export const JOB_STATS_CONFIG: {
@@ -39,34 +30,6 @@ export const JOB_STATS_CONFIG: {
     icon: CheckCircle,
     colorClass: "purple",
     label: "Accepted",
-  },
-];
-
-export const DROPDOWN_ACTIONS = [
-  {
-    id: "view",
-    label: "View Details",
-    icon: Eye,
-    className: "",
-  },
-  {
-    id: "edit",
-    label: "Edit Job",
-    icon: Edit,
-    className: "",
-  },
-  {
-    id: "duplicate",
-    label: "Duplicate",
-    icon: Copy,
-    className: "",
-  },
-  {
-    id: "delete",
-    label: "Delete",
-    icon: Trash2,
-    className: "text-red-600 focus:text-red-600",
-    separator: true,
   },
 ];
 

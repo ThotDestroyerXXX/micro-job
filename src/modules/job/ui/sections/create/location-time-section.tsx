@@ -14,8 +14,10 @@ import { RecurringSchedule } from "../../components/recurring-schedule";
 
 export default function LocationTimeSection({
   form,
+  locked,
 }: Readonly<{
   form: UseFormReturn<JobFormData>;
+  locked: boolean;
 }>) {
   const { fields, append, remove } = useFieldArray({
     name: "schedule",
@@ -43,36 +45,38 @@ export default function LocationTimeSection({
             Set where and when the job needs to be done
           </CardDescription>
         </CardHeader>
-        <CardContent className='space-y-6'>
-          <LocationFields form={form} locationType={typeLocation} />
+        <CardContent>
+          <fieldset disabled={locked} className='min-w-0 space-y-6'>
+            <LocationFields form={form} locationType={typeLocation} />
 
-          <DateFields form={form} />
+            <DateFields form={form} />
 
-          {/* Time Selection for Non-Recurring Jobs */}
-          {jobType !== "Recurring" && (
-            <NonRecurringSchedule
-              form={form}
-              fields={fields}
-              append={append}
-              remove={remove}
-            />
-          )}
+            {/* Time Selection for Non-Recurring Jobs */}
+            {jobType !== "Recurring" && (
+              <NonRecurringSchedule
+                form={form}
+                fields={fields}
+                append={append}
+                remove={remove}
+              />
+            )}
 
-          {/* Weekly Schedule for Recurring Jobs */}
-          {jobType === "Recurring" && (
-            <RecurringSchedule
-              form={form}
-              fields={fields}
-              append={append}
-              remove={remove}
-            />
-          )}
+            {/* Weekly Schedule for Recurring Jobs */}
+            {jobType === "Recurring" && (
+              <RecurringSchedule
+                form={form}
+                fields={fields}
+                append={append}
+                remove={remove}
+              />
+            )}
 
-          {scheduleError && (
-            <p role='alert' className='text-destructive text-xs'>
-              {scheduleError}
-            </p>
-          )}
+            {scheduleError && (
+              <p role='alert' className='text-destructive text-xs'>
+                {scheduleError}
+              </p>
+            )}
+          </fieldset>
         </CardContent>
       </Card>
     </section>

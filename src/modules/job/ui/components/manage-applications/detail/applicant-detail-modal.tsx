@@ -16,7 +16,6 @@ import {
   CheckCircle,
   Check,
   X,
-  MessageCircle,
   Eye,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -25,6 +24,8 @@ import type { InferSelectModel } from "drizzle-orm";
 import type { job_application, user_availability } from "@/db/schema";
 import type { Applicant } from "@/db/selects";
 import { getExperienceLevel } from "@/lib/utils";
+import { useState } from "react";
+import { useHandleApplicationStatusChange } from "@/modules/job/hooks/use-job-hook";
 
 export default function ApplicantDetailModal({
   applicant,
@@ -38,8 +39,15 @@ export default function ApplicantDetailModal({
   };
   jobApplication: InferSelectModel<typeof job_application>;
 }>) {
+  const [open, setOpen] = useState(false);
+  const { handleStatusChange, isPending } = useHandleApplicationStatusChange();
+  const decide = async (decision: "accepted" | "rejected") => {
+    await handleStatusChange(jobApplication.id, decision);
+    setOpen(false);
+  };
+
   return (
-    <Dialog>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button variant='outline' size='sm' className='bg-transparent flex-1'>
           <Eye className='h-4 w-4 mr-2' />
@@ -187,36 +195,32 @@ export default function ApplicantDetailModal({
               </CardContent>
             </Card>
 
-            {/* Actions */}
-            <Card>
-              <CardContent className='space-y-3'>
-                <Button
-                  // onClick={() => handleStatusChange(applicant.id, "accepted")}
-                  className='w-full bg-green-600 hover:bg-green-700'
-                  size={"lg"}
-                >
-                  <Check className='h-4 w-4 mr-2' />
-                  Accept Application
-                </Button>
-                <Button
-                  // onClick={() => handleStatusChange(applicant.id, "rejected")}
-                  variant='outline'
-                  className='w-full border-red-200 text-red-600 hover:bg-red-50 bg-transparent'
-                  size={"lg"}
-                >
-                  <X className='h-4 w-4 mr-2' />
-                  Reject Application
-                </Button>
-                <Button
-                  variant='outline'
-                  className='w-full bg-transparent'
-                  size={"lg"}
-                >
-                  <MessageCircle className='h-4 w-4 mr-2' />
-                  Send Message
-                </Button>
-              </CardContent>
-            </Card>
+            {/* Decisions are final, so only pending applications offer them */}
+            {jobApplication.status === "applied" && (
+              <Card>
+                <CardContent className='space-y-3'>
+                  <Button
+                    onClick={() => decide("accepted")}
+                    disabled={isPending}
+                    className='w-full bg-green-600 hover:bg-green-700'
+                    size={"lg"}
+                  >
+                    <Check className='h-4 w-4 mr-2' />
+                    Accept Application
+                  </Button>
+                  <Button
+                    onClick={() => decide("rejected")}
+                    disabled={isPending}
+                    variant='outline'
+                    className='w-full border-red-200 text-red-600 hover:bg-red-50 bg-transparent'
+                    size={"lg"}
+                  >
+                    <X className='h-4 w-4 mr-2' />
+                    Reject Application
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
           </div>
         </div>
       </DialogContent>

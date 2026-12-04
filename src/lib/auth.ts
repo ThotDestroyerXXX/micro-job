@@ -1,4 +1,5 @@
 import { betterAuth } from "better-auth";
+import { APIError } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import db from "@/db"; // your drizzle instance
 import { admin, emailOTP, username } from "better-auth/plugins";
@@ -32,6 +33,24 @@ export const auth = betterAuth({
       "/sign-up/*": { window: 60, max: 5 },
       "/email-otp/send-verification-otp": { window: 60, max: 3 },
       "/email-otp/verify-email": { window: 60, max: 5 },
+    },
+  },
+  databaseHooks: {
+    // Photos are set by our own server code, after Cloudinary has proven the
+    // upload. The auth API would accept any address.
+    user: {
+      create: {
+        before: async (data) => ({ data: { ...data, image: null } }),
+      },
+      update: {
+        before: async (data) => {
+          if (data.image) {
+            throw new APIError("BAD_REQUEST", {
+              message: "Change your photo from the profile page.",
+            });
+          }
+        },
+      },
     },
   },
   user: {

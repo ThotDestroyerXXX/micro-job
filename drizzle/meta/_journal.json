@@ -36,6 +36,13 @@
       "when": 1796378475272,
       "tag": "0004_location_search",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796381646135,
+      "tag": "0005_job_management",
+      "breakpoints": true
     }
   ]
 }

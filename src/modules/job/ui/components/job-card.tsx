@@ -9,6 +9,8 @@ import { getCategoryGradient } from "@/lib/job-category-gradients";
 import { areaLabel, getRelativeTime, getTimeAgo } from "@/lib/utils";
 import UserAvatar from "@/components/user-avatar";
 import HeartSave from "@/components/heart-save";
+import Image from "next/image";
+import { photoUrl } from "@/modules/photo/config/photo.config";
 
 const JobCard = ({
   job,
@@ -37,6 +39,24 @@ const JobCard = ({
           viewMode === "list" ? "w-2" : "h-3"
         }`}
       />
+
+      {job.coverUrl && (
+        <div
+          className={`relative shrink-0 bg-gray-100 ${
+            viewMode === "list"
+              ? "w-24 self-stretch sm:w-44"
+              : "-mt-6 h-44 w-full"
+          }`}
+        >
+          <Image
+            unoptimized
+            fill
+            src={photoUrl(job.coverUrl, "card")}
+            alt=''
+            className='object-cover'
+          />
+        </div>
+      )}
 
       <CardContent
         className={`h-full ${viewMode === "list" ? "flex-1 w-20 p-6" : " pb-6"}`}

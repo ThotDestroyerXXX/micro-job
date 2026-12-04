@@ -22,8 +22,10 @@ import { Textarea } from "@/components/ui/textarea";
 
 export default function BasicJobInformationSection({
   form,
+  locked,
 }: Readonly<{
   form: UseFormReturn<JobFormData>;
+  locked: boolean;
 }>) {
   return (
     <section>
@@ -71,17 +73,19 @@ export default function BasicJobInformationSection({
             />
           </div>
           <div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
-            <FormField
-              control={form.control}
-              name='job_type'
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Job Type *</FormLabel>
-                  <SelectForm field={field} list={JOB_TYPES} />
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            <fieldset disabled={locked} className='contents'>
+              <FormField
+                control={form.control}
+                name='job_type'
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Job Type *</FormLabel>
+                    <SelectForm field={field} list={JOB_TYPES} />
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </fieldset>
 
             <FormField
               control={form.control}

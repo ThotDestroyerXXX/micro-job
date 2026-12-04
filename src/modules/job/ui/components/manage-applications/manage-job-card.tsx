@@ -8,6 +8,7 @@ import JobStatsGrid from "./job-stats-grid";
 import JobSkills from "./job-skills";
 import JobActionButtons from "./job-action-buttons";
 import ExpirationWarning from "./expiration-warning";
+import JobActionsDropdown from "./job-actions-dropdown";
 
 interface ManageJobCardProps {
   jobs: InferSelectModel<typeof job> & {
@@ -15,24 +16,15 @@ interface ManageJobCardProps {
     pendingCount: number;
     applicationCount: number;
   };
-  onAction?: (jobId: string, action: string) => void;
 }
 
-export default function ManageJobCard({
-  jobs,
-  onAction,
-}: Readonly<ManageJobCardProps>) {
+export default function ManageJobCard({ jobs }: Readonly<ManageJobCardProps>) {
   const statusInfo = getJobStatus(
     jobs.expires_at,
     jobs.end_date,
-    jobs.acceptedCount
+    jobs.acceptedCount,
+    jobs.is_active
   );
-
-  const handleJobAction = (jobId: string, action: string) => {
-    onAction?.(jobId, action);
-    // TODO: Implement specific job actions
-    console.log(`${action} job:`, jobId);
-  };
 
   return (
     <Card className='group hover:shadow-xl h-full transition-all duration-500 border-0 bg-white overflow-hidden p-0'>
@@ -50,8 +42,15 @@ export default function ManageJobCard({
             address={jobs.address}
             createdAt={jobs.createdAt}
             statusInfo={statusInfo}
-            jobId={jobs.id}
-            onAction={handleJobAction}
+            actions={
+              <JobActionsDropdown
+                jobId={jobs.id}
+                title={jobs.title}
+                isActive={jobs.is_active !== false}
+                hasWorkers={jobs.acceptedCount > 0}
+                pendingCount={jobs.pendingCount}
+              />
+            }
           />
 
           <JobStatsGrid jobs={jobs} />
@@ -64,7 +63,6 @@ export default function ManageJobCard({
             status={statusInfo.status}
             pendingCount={jobs.pendingCount}
             jobId={jobs.id}
-            onAction={handleJobAction}
           />
 
           <ExpirationWarning

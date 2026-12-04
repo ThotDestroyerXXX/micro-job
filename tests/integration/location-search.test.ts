@@ -8,7 +8,12 @@ import { createTestPool, removeTestData, testEmail } from "../support/db";
 
 const createCaller = createCallerFactory(appRouter);
 const callerFor = (userId: string | null) =>
-  createCaller({ userId, userRole: userId && "user", isBanned: false });
+  createCaller({
+    userId,
+    userRole: userId && "user",
+    isBanned: false,
+    emailVerified: !!userId,
+  });
 
 const owner = randomUUID();
 const accepted = randomUUID();

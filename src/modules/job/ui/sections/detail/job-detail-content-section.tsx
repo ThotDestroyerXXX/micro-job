@@ -55,6 +55,7 @@ export default function JobDetailContent({
           <JobOverview
             detailedDescription={data.job.description}
             expirationDate={data.job.expires_at}
+            isVisible={data.job.is_visible !== false}
           />
 
           <LocationDetail jobs={data.job} exactLocation={data.exactLocation} />

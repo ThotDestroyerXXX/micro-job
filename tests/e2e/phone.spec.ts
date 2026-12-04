@@ -103,6 +103,8 @@ test("filters in a slide-up panel", async () => {
 test("keeps wide content inside the screen", async () => {
   for (const url of [
     `/job/e2e-phone-${stamp}`,
+    `/job/e2e-phone-${stamp}/edit`,
+    `/job/manage-applications/e2e-phone-${stamp}`,
     "/job/create",
     "/saved",
     "/profile",
@@ -114,6 +116,25 @@ test("keeps wide content inside the screen", async () => {
     await expectNoSidewaysScroll();
     await expect(tabs()).toBeVisible();
   }
+});
+
+test("opens notifications within the screen", async () => {
+  await pool.query(
+    `insert into notification (id, user_id, type, title, body, link, created_at)
+     select 'e2e-note-' || $2::text, id, 'job_changed', 'Job updated: ' || repeat('long title ', 8), 'The employer changed the pay.', '/job', now()
+       from "user" where email = $1`,
+    [person.email, stamp]
+  );
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  const bell = page.getByRole("button", { name: "Notifications, 1 unread" });
+  await bell.click();
+  const menu = page.getByRole("menu");
+  await expect(menu.getByText("The employer changed the pay.")).toBeVisible();
+  const box = (await menu.boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  await page.keyboard.press("Escape");
 });
 
 test("reaches the account pages and signs out", async () => {

@@ -5,7 +5,8 @@ import JobDetailSidebar from "../sections/detail/job-detail-sidebar";
 export default function JobDetailView({
   id,
   userId,
-}: Readonly<{ id: string; userId: string | undefined }>) {
+  isVerified,
+}: Readonly<{ id: string; userId: string | undefined; isVerified: boolean }>) {
   return (
     <div className='min-h-screen'>
       <div className='max-w-6xl mx-auto p-6'>
@@ -14,7 +15,7 @@ export default function JobDetailView({
             <JobDetailBasicInformationCard id={id} />
             <JobDetailContentSection id={id} />
           </div>
-          <JobDetailSidebar id={id} userId={userId} />
+          <JobDetailSidebar id={id} userId={userId} isVerified={isVerified} />
         </div>
       </div>
     </div>
