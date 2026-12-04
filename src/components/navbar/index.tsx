@@ -2,14 +2,11 @@ import Link from "next/link";
 import { Button } from "../ui/button";
 import { User } from "lucide-react";
 import Search from "../search";
-import { auth } from "@/lib/auth";
-import { headers } from "next/headers";
+import { getSession } from "@/lib/session";
 import ProfileDropdown from "./profile-dropdown";
 
 export default async function Navbar() {
-  const data = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const data = await getSession();
   return (
     <nav className=' w-full p-4 bg-white shadow-md fixed top-0 left-0 right-0 z-50'>
       <div className='max-w-7xl w-full mx-auto flex items-center justify-between max-sm:justify-center gap-4'>

@@ -10,19 +10,24 @@ import {
 import { z } from "zod";
 
 const jobFields = z.object({
-  title: z.string().min(1, "Job title is required"),
+  title: z
+    .string()
+    .min(1, "Job title is required")
+    .max(120, "Job title must be at most 120 characters"),
   category: z.enum(jobCategories.enumValues, "Job category is required"),
   job_type: z.enum(jobType.enumValues, "Job type is required"),
   short_description: z
     .string()
-    .min(10, "Short description must be at least 10 characters"),
+    .min(10, "Short description must be at least 10 characters")
+    .max(200, "Short description must be at most 200 characters"),
   description: z
     .string()
-    .min(20, "Job description must be at least 20 characters"),
+    .min(20, "Job description must be at least 20 characters")
+    .max(5000, "Job description must be at most 5000 characters"),
   location_type: z.enum(locationType.enumValues, "Location type is required"),
-  address: z.string().optional(),
-  latitude: z.number().optional(),
-  longitude: z.number().optional(),
+  address: z.string().max(300, "Address is too long").optional(),
+  latitude: z.number().min(-90).max(90).optional(),
+  longitude: z.number().min(-180).max(180).optional(),
   start_date: z.date().nonoptional("Start date is required"),
   end_date: z.date().nonoptional("End date is required"),
   schedule: z
@@ -38,20 +43,30 @@ const jobFields = z.object({
           path: ["end_time"],
         })
     )
-    .nonempty("At least one schedule entry is required"),
-  required_skills: z.array(z.string().min(1, "Skill is required")),
+    .nonempty("At least one schedule entry is required")
+    .max(14, "Too many schedule entries"),
+  required_skills: z
+    .array(z.string().min(1, "Skill is required").max(50))
+    .max(20, "At most 20 skills"),
   experience_level: z.enum(
     experienceLevel.enumValues,
     "Experience level is required"
   ),
-  requirements: z.string().optional(),
-  pay_amount: z.number().min(0, "Pay amount must be a positive number"),
+  requirements: z.string().max(1000, "Requirements are too long").optional(),
+  pay_amount: z
+    .number()
+    .min(0, "Pay amount must be a positive number")
+    .max(99_999_999, "Pay amount is too large"),
   pay_type: z.enum(paymentType.enumValues, "Pay type is required"),
   preferred_payment_method: z.enum(
     preferredPaymentMethod.enumValues,
     "Preferred payment method is required"
   ),
-  workers_needed: z.number().min(1, "At least one worker is required"),
+  workers_needed: z
+    .number()
+    .int("Workers needed must be a whole number")
+    .min(1, "At least one worker is required")
+    .max(1000, "At most 1000 workers"),
   is_visible: z.boolean().default(true).nonoptional(),
   expires_at: z.date().nonoptional("Expiration date is required"),
   is_active: z.boolean().default(true).nonoptional(),
@@ -76,7 +91,7 @@ export const jobSchema = withDateRules(jobFields);
 
 // API input: the client sends the image file name instead of the file itself
 export const jobInputSchema = withDateRules(
-  jobFields.extend({ image: z.string().optional() })
+  jobFields.extend({ image: z.string().max(255).optional() })
 );
 
 export type JobFormData = z.infer<typeof jobSchema>;

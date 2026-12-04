@@ -1,11 +1,15 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import db from "@/db"; // your drizzle instance
-import { admin, emailOTP, phoneNumber, username } from "better-auth/plugins";
+import { admin, emailOTP, username } from "better-auth/plugins";
 import { sendEmail } from "@/lib/send-email";
 import { EmailTemplate } from "@/components/email-template";
 import { nextCookies } from "better-auth/next-js";
 import { ac, admin as administrator, user } from "@/lib/permission";
+
+// `input: false` means sign-up and update-user requests cannot set the field.
+// These are only changed by the server (through tRPC, or not at all).
+const readOnly = { required: false, input: false } as const;
 
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
@@ -14,49 +18,42 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
   },
+  emailVerification: {
+    // Sends the code once, when the account is created
+    sendOnSignUp: true,
+  },
+  // Enabled automatically in production
+  rateLimit: {
+    // Serverless instances do not share memory, so counters live in the database
+    storage: "database",
+    customRules: {
+      "/get-session": false,
+      "/sign-in/*": { window: 60, max: 5 },
+      "/sign-up/*": { window: 60, max: 5 },
+      "/email-otp/send-verification-otp": { window: 60, max: 3 },
+      "/email-otp/verify-email": { window: 60, max: 5 },
+    },
+  },
   user: {
     additionalFields: {
-      bio: {
-        type: "string",
-        required: false,
-      },
-      rating: {
-        type: "number",
-        required: false,
-        default: 0,
-        // Never accept a rating from sign-up or update-user requests
-        input: false,
-      },
-      location: {
-        type: "string",
-        required: false,
-      },
-      latitude: {
-        type: "number",
-        required: false,
-      },
-      longitude: {
-        type: "number",
-        required: false,
-      },
-      isAcceptingJobs: {
-        type: "boolean",
-        required: false,
-        default: true,
-      },
-      skills: {
-        type: "string[]",
-        required: false,
-      },
+      bio: { type: "string", ...readOnly },
+      rating: { type: "number", ...readOnly },
+      location: { type: "string", ...readOnly },
+      latitude: { type: "number", ...readOnly },
+      longitude: { type: "number", ...readOnly },
+      isAcceptingJobs: { type: "boolean", ...readOnly },
+      skills: { type: "string[]", ...readOnly },
+      // Phone verification is switched off; existing values are only displayed
+      phoneNumber: { type: "string", ...readOnly },
+      phoneNumberVerified: { type: "boolean", ...readOnly },
     },
   },
   plugins: [
     username(),
-    phoneNumber({
-      sendOTP: async ({ phoneNumber, code }) => {},
-    }),
     emailOTP({
       overrideDefaultEmailVerification: true,
+      // Accounts are only created through the registration form
+      disableSignUp: true,
       async sendVerificationOTP({ otp, email }) {
         await sendEmail({
           to: email,

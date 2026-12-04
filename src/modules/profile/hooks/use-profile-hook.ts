@@ -9,7 +9,6 @@ import {
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useCallback, useState } from "react";
-import { sendPhoneVerificationOTP, verifyPhoneOTP } from "@/lib/server-auth";
 
 export function useChangeAcceptingJobs({
   setLoading,
@@ -63,7 +62,6 @@ export function useUpdateUserAvailability({
   });
 
   const updateUserAvailability = (availability: {
-    userId: string;
     dayOfWeek: (typeof dayEnum.enumValues)[number];
     isBusy: boolean;
   }) => {
@@ -231,62 +229,4 @@ export function useSkillsManagement({
     handleUpdateSkillYears,
     handleNewSkillChange,
   };
-}
-
-export function usePhoneOTP(
-  phoneNumber: string,
-  setIsVerifying: (isVerifying: boolean) => void,
-  setIsOtpSent: (isSent: boolean) => void
-) {
-  const handleSend = async (
-    setOtpTimer: React.Dispatch<React.SetStateAction<number>>,
-    setCanResendOtp: (canResend: boolean) => void
-  ) => {
-    setIsVerifying(true);
-
-    try {
-      const data = await sendPhoneVerificationOTP(phoneNumber);
-
-      setIsOtpSent(true);
-      setOtpTimer(60);
-      setCanResendOtp(false);
-      const timer = setInterval(() => {
-        setOtpTimer((prev: number) => {
-          if (prev <= 1) {
-            clearInterval(timer);
-            setCanResendOtp(true);
-            return 0;
-          }
-          return prev - 1;
-        });
-      }, 1000);
-
-      return data;
-    } catch (error) {
-      // toast.error("Invalid OTP code")
-      console.error(error);
-    } finally {
-      setIsVerifying(false);
-    }
-  };
-
-  const handleVerify = async (otp: string) => {
-    setIsVerifying(true);
-
-    try {
-      const data = await verifyPhoneOTP(phoneNumber, otp);
-
-      setIsVerifying(false);
-      setIsOtpSent(false);
-
-      return data;
-    } catch (error) {
-      // toast.error("Invalid OTP code")
-      console.error(error);
-    } finally {
-      setIsVerifying(false);
-    }
-  };
-
-  return { handleSend, handleVerify };
 }

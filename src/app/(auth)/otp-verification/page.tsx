@@ -1,18 +1,13 @@
-import { HydrateClient } from "@/trpc/server";
-import transporter from "@/lib/nodemailer";
-import { sendVerificationOTP } from "@/lib/server-auth";
 import OTPVerificationView from "@/modules/auth/ui/views/otp-verification-view";
+import { requireSession } from "@/lib/session";
+import { redirect } from "next/navigation";
 
+// The code is emailed at sign-up and on request, never while rendering this page
 const Page = async () => {
-  await transporter.verify();
+  const session = await requireSession();
+  if (session.user.emailVerified) redirect("/");
 
-  await sendVerificationOTP();
-
-  return (
-    <HydrateClient>
-      <OTPVerificationView />
-    </HydrateClient>
-  );
+  return <OTPVerificationView />;
 };
 
 export default Page;

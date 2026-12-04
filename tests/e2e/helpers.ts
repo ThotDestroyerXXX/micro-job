@@ -42,12 +42,15 @@ export async function register(page: Page, pool: Pool, user: TestUser) {
 
   const input = page.locator("input[data-input-otp]");
   await input.waitFor();
-  // The code is stored while the page renders; wait for it to appear
+  // The code is created during sign-up
   await expect
     .poll(() => latestEmailOtp(pool, user.email).catch(() => null))
     .not.toBeNull();
-  await page.waitForLoadState("networkidle");
-  await input.fill(await latestEmailOtp(pool, user.email));
+  const code = await latestEmailOtp(pool, user.email);
+  // Opening the page again must not send another code
+  await page.reload({ waitUntil: "networkidle" });
+  expect(await latestEmailOtp(pool, user.email)).toBe(code);
+  await input.fill(code);
   await page.getByRole("button", { name: "Verify OTP" }).click();
   await page.waitForURL((url) => url.pathname === "/");
 }

@@ -1,8 +1,14 @@
 import { z } from "zod";
 
 export const loginSchema = z.object({
-  username: z.string().min(3, "Username must be at least 3 characters"),
-  password: z.string().min(8, "Password must be at least 8 characters"),
+  username: z
+    .string()
+    .min(3, "Username must be at least 3 characters")
+    .max(30, "Username must be at most 30 characters"),
+  password: z
+    .string()
+    .min(8, "Password must be at least 8 characters")
+    .max(128, "Password must be at most 128 characters"),
 });
 
 export type LoginFormData = z.infer<typeof loginSchema>;
@@ -24,8 +30,8 @@ export const LOGIN_FORM_FIELDS = [
 
 export const registerSchema = loginSchema
   .extend({
-    firstName: z.string().min(1, "First name is required"),
-    lastName: z.string().min(1, "Last name is required"),
+    firstName: z.string().min(1, "First name is required").max(50),
+    lastName: z.string().min(1, "Last name is required").max(50),
     email: z.email("Invalid email address"),
     confirmPassword: z.string(),
   })

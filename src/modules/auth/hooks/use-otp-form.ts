@@ -1,36 +1,44 @@
 import { authClient } from "@/lib/auth-client";
-import { verifyOTP } from "@/lib/server-auth";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { redirect, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import z from "zod";
+import { authErrorMessage } from "../lib/auth-error";
+
+const otpSchema = z.object({
+  pin: z.string().min(6, "PIN must be at least 6 characters long"),
+});
 
 export function useOTPForm() {
   const router = useRouter();
-  const FormSchema = z.object({
-    pin: z.string().min(6, "PIN must be at least 6 characters long"),
-  });
 
-  const form = useForm<z.infer<typeof FormSchema>>({
-    resolver: zodResolver(FormSchema),
+  const form = useForm<z.infer<typeof otpSchema>>({
+    resolver: zodResolver(otpSchema),
     defaultValues: {
       pin: "",
     },
   });
-  async function onSubmit(data: z.infer<typeof FormSchema>) {
-    const email = (await authClient.getSession()).data?.user.email;
-    if (!email) {
-      redirect("/register");
+
+  async function onSubmit(data: z.infer<typeof otpSchema>) {
+    const { data: session } = await authClient.getSession();
+    if (!session) {
+      router.push("/login");
+      return;
     }
-    const response = await verifyOTP(email, data.pin);
-    if (response.status) {
-      router.push("/");
-      toast.success("OTP verified successfully!");
-      // Redirect or perform further actions after successful verification
-    } else {
-      toast.error("Failed to verify OTP");
+
+    const { error } = await authClient.emailOtp.verifyEmail({
+      email: session.user.email,
+      otp: data.pin,
+    });
+
+    if (error) {
+      toast.error("Failed to verify OTP: " + authErrorMessage(error));
+      return;
     }
+    toast.success("OTP verified successfully!");
+    router.push("/");
+    router.refresh();
   }
 
   return {

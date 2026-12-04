@@ -1,6 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { Pool } from "pg";
-import { createTestPool, removeTestData } from "../support/db";
+import {
+  createTestPool,
+  latestEmailOtp,
+  removeTestData,
+  resetRateLimits,
+} from "../support/db";
 import { login, makeUser, newPage, pickNextMonth15, register } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
@@ -28,6 +33,7 @@ async function applicationStatus() {
 test.beforeAll(async ({ browser }) => {
   pool = createTestPool();
   await removeTestData(pool, "e2e");
+  await resetRateLimits(pool);
   employerPage = await newPage(browser, pageErrors);
   workerPage = await newPage(browser, pageErrors);
 });
@@ -35,6 +41,7 @@ test.beforeAll(async ({ browser }) => {
 test.afterAll(async () => {
   await employerPage?.context().close();
   await workerPage?.context().close();
+  await resetRateLimits(pool);
   await pool.end();
 });
 
@@ -117,12 +124,74 @@ test("blocks a non-owner from deciding an application", async () => {
   expect(await applicationStatus()).toBe("applied");
 });
 
-test("blocks users from setting their own rating", async ({ baseURL }) => {
-  const response = await workerPage.request.post("/api/auth/update-user", {
-    data: { rating: 5 },
-    headers: { origin: baseURL! },
-  });
-  expect(response.status()).toBe(400);
+test("blocks users from writing protected profile fields", async ({
+  baseURL,
+}) => {
+  for (const data of [
+    { rating: 5 },
+    { bio: "set directly" },
+    { phoneNumberVerified: true },
+  ]) {
+    const response = await workerPage.request.post("/api/auth/update-user", {
+      data,
+      headers: { origin: baseURL! },
+    });
+    expect(response.status(), JSON.stringify(data)).toBe(400);
+  }
+});
+
+test("lets guests browse, and asks them to log in to act", async ({
+  browser,
+}) => {
+  const page = await newPage(browser, pageErrors);
+  await page.goto("/job");
+  await expect(page.getByText(jobTitle).first()).toBeVisible();
+
+  const response = await page.goto(`/job/${jobId}`);
+  expect(response!.status()).toBe(200);
+  expect(response!.headers()["x-frame-options"]).toBe("DENY");
+  await expect(page.getByRole("link", { name: "Log in to apply" })).toBeVisible();
+  const html = await page.content();
+  expect(html).not.toContain(employer.email);
+
+  await page.getByRole("heading", { name: jobTitle }).waitFor();
+  await page.waitForLoadState("networkidle");
+  await page.locator("button:has(svg.lucide-heart)").first().click();
+  await page.waitForURL("**/login");
+  await page.context().close();
+});
+
+test("sends guests from private pages to the login page", async ({
+  browser,
+}) => {
+  const page = await newPage(browser, pageErrors);
+  for (const url of [
+    "/dashboard",
+    "/profile",
+    "/job/create",
+    "/job/manage-applications",
+    "/otp-verification",
+  ]) {
+    await page.goto(url);
+    expect(new URL(page.url()).pathname, url).toBe("/login");
+  }
+  await page.context().close();
+});
+
+test("emails a new code when an unverified user asks to verify", async () => {
+  await pool.query('update "user" set email_verified = false where email = $1', [
+    employer.email,
+  ]);
+  await employerPage.goto("/profile");
+  await employerPage
+    .getByRole("button", { name: "Verify", exact: true })
+    .click();
+  await employerPage.waitForURL("**/otp-verification");
+  await employerPage
+    .locator("input[data-input-otp]")
+    .fill(await latestEmailOtp(pool, employer.email));
+  await employerPage.getByRole("button", { name: "Verify OTP" }).click();
+  await employerPage.waitForURL((url) => url.pathname === "/");
 });
 
 test("lets the owner accept the application", async () => {
@@ -157,4 +226,27 @@ test("signs out through the navbar menu", async () => {
     .first()
     .click();
   await page.waitForURL("**/login");
+});
+
+test("shows login errors and limits repeated attempts", async ({ browser }) => {
+  await resetRateLimits(pool);
+  const page = await newPage(browser, pageErrors);
+  await page.goto("/login");
+  await page.getByLabel("Username").fill(worker.username);
+  await page.getByLabel("Password").fill("not-the-password");
+  const submit = page.getByRole("button", { name: "Login", exact: true }).last();
+
+  await submit.click();
+  await expect(
+    page.getByText(/invalid username or password/i).first()
+  ).toBeVisible();
+
+  const limited = page.getByText(/too many attempts/i).first();
+  for (let attempt = 0; attempt < 6 && !(await limited.isVisible()); attempt++) {
+    await expect(submit).toBeEnabled();
+    await submit.click();
+    await page.waitForTimeout(700);
+  }
+  await expect(limited).toBeVisible();
+  await page.context().close();
 });

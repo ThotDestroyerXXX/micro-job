@@ -1,19 +1,20 @@
-import db from "@/db";
-import { user } from "@/db/schema";
-import { auth } from "@/lib/auth";
+import { getSession } from "@/lib/session";
 import { initTRPC, TRPCError } from "@trpc/server";
-import { eq } from "drizzle-orm";
-import { headers } from "next/headers";
 import { cache } from "react";
 import superjson from "superjson";
+
+function isBanned(user?: { banned?: boolean | null; banExpires?: Date | null }) {
+  if (!user?.banned) return false;
+  return !user.banExpires || new Date(user.banExpires) > new Date();
+}
+
 export const createTRPCContext = cache(async () => {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const session = await getSession();
 
   return {
     userId: session?.user.id ?? null,
     userRole: session?.user.role ?? null,
+    isBanned: isBanned(session?.user),
   };
 });
 
@@ -43,24 +44,12 @@ export const protectedProcedure = t.procedure.use(async function isAuthed(
       message: "You must be logged in to access this resource.",
     });
   }
-
-  const [users] = await db
-    .select()
-    .from(user)
-    .where(eq(user.id, ctx.userId))
-    .limit(1);
-
-  if (!users) {
+  if (ctx.isBanned) {
     throw new TRPCError({
-      code: "UNAUTHORIZED",
-      message: "You must be logged in to access this resource.",
+      code: "FORBIDDEN",
+      message: "This account has been suspended.",
     });
   }
 
-  return opts.next({
-    ctx: {
-      ...ctx,
-      users,
-    },
-  });
+  return opts.next({ ctx: { ...ctx, userId: ctx.userId } });
 });

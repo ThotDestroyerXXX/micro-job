@@ -1,4 +1,7 @@
+"use client";
 import { Heart } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { authClient } from "@/lib/auth-client";
 import { Button } from "./ui/button";
 import {
   useToggleSaveJob,
@@ -16,6 +19,8 @@ export default function HeartSave({
 }>) {
   const { toggleSaveJob } = useToggleSaveJob();
   const { toggle } = useToggleSaveJobForDetail(jobId);
+  const { data: session, isPending } = authClient.useSession();
+  const router = useRouter();
   return (
     <Button
       variant='ghost'
@@ -23,6 +28,7 @@ export default function HeartSave({
       onClick={(e) => {
         e.stopPropagation();
         e.preventDefault();
+        if (!session && !isPending) return router.push("/login");
         if (isDetail) return toggle();
         toggleSaveJob(jobId);
       }}

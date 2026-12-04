@@ -5,15 +5,18 @@ import { Button } from "@/components/ui/button";
 import { job } from "@/db/schema";
 import ReasonModal from "./reason-modal";
 import { InferSelectModel } from "drizzle-orm";
+import Link from "next/link";
 
 export default function ApplyCard({
   applicants,
   jobs,
   isApplied,
+  isLoggedIn,
 }: Readonly<{
   applicants: number;
   jobs: InferSelectModel<typeof job>;
   isApplied: boolean;
+  isLoggedIn: boolean;
 }>) {
   return (
     <Card className='border-0 shadow-lg bg-white py-6'>
@@ -26,7 +29,14 @@ export default function ApplyCard({
             {jobs.pay_type === "Hourly" ? "per hour" : "total budget"}
           </div>
         </div>
-        {isApplied ? (
+        {!isLoggedIn ? (
+          <Button
+            asChild
+            className='w-full h-12 text-lg font-semibold bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 shadow-lg mb-4'
+          >
+            <Link href='/login'>Log in to apply</Link>
+          </Button>
+        ) : isApplied ? (
           <Button
             disabled
             className='w-full h-12 text-lg font-semibold bg-gray-600 cursor-not-allowed mb-4'

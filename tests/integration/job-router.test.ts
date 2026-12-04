@@ -7,7 +7,7 @@ import { createTestPool, removeTestData, testEmail } from "../support/db";
 
 const createCaller = createCallerFactory(appRouter);
 const callerFor = (userId: string) =>
-  createCaller({ userId, userRole: "user" });
+  createCaller({ userId, userRole: "user", isBanned: false });
 
 const owner = randomUUID();
 const worker = randomUUID();

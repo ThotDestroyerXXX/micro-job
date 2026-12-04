@@ -11,6 +11,7 @@ import {
   time,
   unique,
   index,
+  bigint,
 } from "drizzle-orm/pg-core";
 
 export const dayEnum = pgEnum("day", [
@@ -154,6 +155,14 @@ export const verification = pgTable("verification", {
   updatedAt: timestamp("updated_at").$defaultFn(
     () => /* @__PURE__ */ new Date()
   ),
+});
+
+// Used by Better Auth to count requests; the export name must stay `rateLimit`
+export const rateLimit = pgTable("rate_limit", {
+  id: text("id").primaryKey(),
+  key: text("key").notNull().unique(),
+  count: integer("count").notNull(),
+  lastRequest: bigint("last_request", { mode: "number" }).notNull(),
 });
 
 export const user_availability = pgTable("user_availability", {

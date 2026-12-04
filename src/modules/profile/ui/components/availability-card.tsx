@@ -3,18 +3,15 @@ import { dayEnum } from "@/db/schema";
 import { Suspense, useMemo } from "react";
 import { useUpdateUserAvailability } from "../../hooks/use-profile-hook";
 import { trpc } from "@/trpc/client";
-import { Session } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { ErrorBoundary } from "react-error-boundary";
 import NotFound from "@/components/not-found";
 import AvailabilityCardSkeleton from "./availability-card-skeleton";
 
 export default function AvailabilityCardSuspense({
-  user,
   loading,
   setLoading,
 }: Readonly<{
-  user: Session["user"];
   loading: boolean;
   setLoading: (loading: boolean) => void;
 }>) {
@@ -22,7 +19,6 @@ export default function AvailabilityCardSuspense({
     <Suspense fallback={<AvailabilityCardSkeleton />}>
       <ErrorBoundary fallback={<NotFound message='Internal Server Error' />}>
         <AvailabilityCard
-          user={user}
           setLoading={setLoading}
           loading={loading}
         />
@@ -32,17 +28,13 @@ export default function AvailabilityCardSuspense({
 }
 
 function AvailabilityCard({
-  user,
   loading,
   setLoading,
 }: Readonly<{
-  user: Session["user"];
   loading: boolean;
   setLoading: (loading: boolean) => void;
 }>) {
-  const [data] = trpc.profile.getUserAvailability.useSuspenseQuery({
-    userId: user.id,
-  });
+  const [data] = trpc.profile.getUserAvailability.useSuspenseQuery();
   const availabilityMap = useMemo(() => {
     const map = new Map();
     data?.forEach((day) => {
@@ -72,7 +64,6 @@ function AvailabilityCard({
               }`}
               onClick={() => {
                 updateUserAvailability({
-                  userId: user.id,
                   dayOfWeek: dayName,
                   isBusy: dayData ? !dayData.isBusy : false,
                 });

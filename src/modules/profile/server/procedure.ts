@@ -1,13 +1,13 @@
-import {
-  baseProcedure,
-  createTRPCRouter,
-  protectedProcedure,
-} from "@/trpc/init";
+import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
 import { z } from "zod";
 import db from "@/db";
 import { dayEnum, user, user_availability } from "@/db/schema";
 import { and, eq } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
+import {
+  profileInputSchema,
+  userSkillsSchema,
+} from "../config/profile.config";
 
 export const profileRouter = createTRPCRouter({
   changeAccepting: protectedProcedure
@@ -17,21 +17,13 @@ export const profileRouter = createTRPCRouter({
       })
     )
     .mutation(async ({ input, ctx }) => {
-      const { isAcceptingJobs } = input;
-      const userId = ctx.userId;
-
-      if (!userId) {
-        throw new Error("User is not authenticated.");
-      }
-
       await db
         .update(user)
-        .set({ isAcceptingJobs })
-        .where(eq(user.id, userId))
-        .execute();
+        .set({ isAcceptingJobs: input.isAcceptingJobs })
+        .where(eq(user.id, ctx.userId));
     }),
 
-  updateUserAvailability: baseProcedure
+  updateUserAvailability: protectedProcedure
     .input(
       z.object({
         dayOfWeek: z.enum(dayEnum.enumValues),
@@ -40,118 +32,51 @@ export const profileRouter = createTRPCRouter({
     )
     .mutation(async ({ input, ctx }) => {
       const { dayOfWeek, isBusy } = input;
-      const userId = ctx.userId;
-      if (!userId) {
-        throw new Error("User is not authenticated.");
-      }
-      const existingAvailability = await db
-        .select()
-        .from(user_availability)
-        .where(
-          and(
-            eq(user_availability.userId, userId),
-            eq(user_availability.day_of_week, dayOfWeek)
-          )
-        )
-        .execute();
+      const ownDay = and(
+        eq(user_availability.userId, ctx.userId),
+        eq(user_availability.day_of_week, dayOfWeek)
+      );
 
-      if (existingAvailability.length > 0) {
-        // Update existing availability
-        await db
-          .update(user_availability)
-          .set({ isBusy })
-          .where(
-            and(
-              eq(user_availability.userId, userId),
-              eq(user_availability.day_of_week, dayOfWeek)
-            )
-          )
-          .execute();
-      } else {
-        // Create new availability
-        await db
-          .insert(user_availability)
-          .values({
-            id: randomUUID(),
-            userId,
-            day_of_week: dayOfWeek,
-            isBusy: isBusy,
-          })
-          .execute();
+      const updated = await db
+        .update(user_availability)
+        .set({ isBusy })
+        .where(ownDay)
+        .returning({ id: user_availability.id });
+
+      if (updated.length === 0) {
+        await db.insert(user_availability).values({
+          id: randomUUID(),
+          userId: ctx.userId,
+          day_of_week: dayOfWeek,
+          isBusy,
+        });
       }
     }),
 
-  getUserAvailability: protectedProcedure
-    .input(z.object({ userId: z.string() }))
-    .query(async ({ input }) => {
-      const { userId } = input;
-      const availability = await db
-        .select()
-        .from(user_availability)
-        .where(eq(user_availability.userId, userId))
-        .execute();
-      return availability;
-    }),
+  /** The signed-in user's own weekly availability. */
+  getUserAvailability: protectedProcedure.query(async ({ ctx }) => {
+    return db
+      .select()
+      .from(user_availability)
+      .where(eq(user_availability.userId, ctx.userId));
+  }),
 
   updateUserProfile: protectedProcedure
-    .input(
-      z.object({
-        name: z.string(),
-        username: z.string(),
-        bio: z.string().optional(),
-        location: z.string().optional(),
-      })
-    )
+    .input(profileInputSchema)
     .mutation(async ({ input, ctx }) => {
       const { name, bio, location, username } = input;
-
-      const userId = ctx.userId;
-      if (!userId) {
-        throw new Error("User is not authenticated.");
-      }
-
       await db
         .update(user)
         .set({ name, bio, location, username })
-        .where(eq(user.id, userId))
-        .execute();
+        .where(eq(user.id, ctx.userId));
     }),
 
   updateUserSkills: protectedProcedure
-    .input(
-      z.object({
-        skills: z.array(z.object({ name: z.string(), years: z.number() })),
-      })
-    )
+    .input(userSkillsSchema)
     .mutation(async ({ input, ctx }) => {
-      const { skills } = input;
-      const userId = ctx.userId;
-
-      if (!userId) {
-        throw new Error("User is not authenticated.");
-      }
-
       await db
         .update(user)
-        .set({ skills })
-        .where(eq(user.id, userId))
-        .execute();
-    }),
-
-  getOne: baseProcedure
-    .input(z.object({ userId: z.string() }))
-    .query(async ({ input }) => {
-      const { userId } = input;
-      const userData = await db
-        .select()
-        .from(user)
-        .where(eq(user.id, userId))
-        .execute();
-
-      if (userData.length === 0) {
-        throw new Error("User not found");
-      }
-
-      return userData[0];
+        .set({ skills: input.skills })
+        .where(eq(user.id, ctx.userId));
     }),
 });

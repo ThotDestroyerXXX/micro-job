@@ -2,8 +2,7 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Shield, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import UserAvatar from "@/components/user-avatar";
-import { InferSelectModel } from "drizzle-orm";
-import { user } from "@/db/schema";
+import type { PublicUser } from "@/db/selects";
 import { formatDateShort } from "@/lib/utils";
 
 export default function EmployerCard({
@@ -11,7 +10,7 @@ export default function EmployerCard({
   jobsCompleted,
   jobsPosted,
 }: Readonly<{
-  users: InferSelectModel<typeof user>;
+  users: PublicUser;
   jobsCompleted: number;
   jobsPosted: number;
 }>) {
@@ -28,7 +27,7 @@ export default function EmployerCard({
               <h3 className='font-semibold text-gray-900 break-all'>
                 {users.name}
               </h3>
-              {users.emailVerified && users.phoneNumberVerified && (
+              {users.isVerified && (
                 <Shield className='h-4 w-4 text-blue-500' />
               )}
             </div>

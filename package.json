@@ -14,7 +14,10 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:unit": "vitest run tests/unit",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "db:generate": "drizzle-kit generate",
+    "db:baseline": "tsx scripts/db.ts baseline",
+    "db:migrate": "tsx scripts/db.ts migrate"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.10",

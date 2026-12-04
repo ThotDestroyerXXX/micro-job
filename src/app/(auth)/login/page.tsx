@@ -1,12 +1,11 @@
 import LoginView from "@/modules/auth/ui/views/login-view";
-import { HydrateClient } from "@/trpc/server";
+import { getSession } from "@/lib/session";
+import { redirect } from "next/navigation";
 
-const Page = () => {
-  return (
-    <HydrateClient>
-      <LoginView />
-    </HydrateClient>
-  );
+const Page = async () => {
+  if (await getSession()) redirect("/");
+
+  return <LoginView />;
 };
 
 export default Page;

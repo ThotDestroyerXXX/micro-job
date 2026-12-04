@@ -3,7 +3,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { DollarSign, Clock, MapPin, Shield, Star } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { InferSelectModel } from "drizzle-orm";
-import { job as jobTable, user } from "@/db/schema"; // Adjust the import path as needed
+import { job as jobTable } from "@/db/schema"; // Adjust the import path as needed
+import type { PublicUser } from "@/db/selects";
 
 import { getCategoryGradient } from "@/lib/job-category-gradients";
 import { addressDisplay, getRelativeTime, getTimeAgo } from "@/lib/utils";
@@ -17,7 +18,7 @@ const JobCard = ({
   isSaved,
 }: {
   job: InferSelectModel<typeof jobTable>;
-  userJob: InferSelectModel<typeof user>;
+  userJob: PublicUser;
   viewMode: "list" | "grid";
   isSaved: boolean;
 }) => {
@@ -112,7 +113,7 @@ const JobCard = ({
                     <p className='font-semibold text-gray-900 truncate'>
                       {userJob.name}
                     </p>
-                    {userJob.emailVerified && userJob.phoneNumberVerified && (
+                    {userJob.isVerified && (
                       <Shield className='h-4 w-4 text-blue-500 shrink-0' />
                     )}
                   </div>

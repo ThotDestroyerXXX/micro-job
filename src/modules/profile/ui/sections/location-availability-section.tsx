@@ -39,7 +39,6 @@ export default function LocationAvailabilitySection({
         <div>
           <h4 className='font-medium mb-2'>Weekly Availability</h4>
           <AvailabilityCardSuspense
-            user={user}
             setLoading={setLoading}
             loading={loading}
           />

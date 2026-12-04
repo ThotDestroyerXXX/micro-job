@@ -2,7 +2,7 @@ import { Session } from "@/lib/auth";
 
 /**
  * Calculate profile completion percentage based on filled fields
- * Total trackable fields: 10
+ * Total trackable fields: 9
  */
 export function calculateProfileCompletion(user: Session["user"]): number {
   if (!user) return 0;
@@ -13,11 +13,10 @@ export function calculateProfileCompletion(user: Session["user"]): number {
     user.image, // 3. Profile image
     user.bio, // 4. Bio/description
     user.location, // 5. Location
-    user.phoneNumber, // 6. Phone number
-    user.username, // 7. Username
-    user.skills && user.skills.length > 0 ? user.skills : null, // 8. Skills array
-    user.latitude, // 9. Latitude (for precise location)
-    user.longitude, // 10. Longitude (for precise location)
+    user.username, // 6. Username
+    user.skills && user.skills.length > 0 ? user.skills : null, // 7. Skills array
+    user.latitude, // 8. Latitude (for precise location)
+    user.longitude, // 9. Longitude (for precise location)
   ];
 
   // Count non-null, non-undefined, non-empty values
@@ -44,7 +43,6 @@ export function getMissingProfileFields(user: Session["user"]): string[] {
     { field: user.image, name: "Profile Photo" },
     { field: user.bio, name: "Bio" },
     { field: user.location, name: "Location" },
-    { field: user.phoneNumber, name: "Phone Number" },
     { field: user.username, name: "Username" },
     {
       field: user.skills && user.skills.length > 0 ? user.skills : null,

@@ -21,6 +21,12 @@ export async function removeTestData(pool: Pool, prefix: "e2e" | "itest") {
   ]);
 }
 
+/** Browser tests all come from one address, so counters are reset between runs. */
+export async function resetRateLimits(pool: Pool) {
+  assertSafeDatabase();
+  await pool.query("delete from rate_limit");
+}
+
 export async function latestEmailOtp(
   pool: Pool,
   email: string

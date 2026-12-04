@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { sendVerificationOTP } from "@/lib/server-auth";
+import { sendVerificationCode } from "../../lib/send-verification-code";
 import { toast } from "sonner";
 import OTPSection from "../sections/otp-section";
 import OTPVerificationSkeleton from "../components/otp-skeleton";
@@ -16,12 +16,12 @@ export default function OTPVerificationView() {
     setCanResend(false);
 
     try {
-      const result = await sendVerificationOTP();
+      const result = await sendVerificationCode();
 
-      if (result.success) {
-        toast.success("Verification code sent to your email!");
+      if (result.error) {
+        toast.error(result.error);
       } else {
-        toast.error(result.error || "Failed to send verification code");
+        toast.success("Verification code sent to your email!");
       }
     } catch (error) {
       console.error("Failed to send verification code:", error);
@@ -42,7 +42,7 @@ export default function OTPVerificationView() {
         <div className='h-screen flex flex-col items-center justify-center gap-4'>
           <h1>OTP Verification</h1>
           <p>
-            Please enter the OTP sent to your registered email or phone number.
+            Please enter the OTP sent to your email address.
           </p>
           <OTPSection />
           {canResend ? (

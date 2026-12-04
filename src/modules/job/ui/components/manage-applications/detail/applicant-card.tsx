@@ -11,7 +11,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { InferSelectModel } from "drizzle-orm";
-import { job_application, user, user_availability } from "@/db/schema";
+import { job_application, user_availability } from "@/db/schema";
+import type { Applicant } from "@/db/selects";
 import UserAvatar from "@/components/user-avatar";
 import { getApplicationStatusColor } from "@/modules/job/utils/job-status";
 import { formatDateShort, getExperienceLevel } from "@/lib/utils";
@@ -24,8 +25,11 @@ export default function ApplicantCard({
   start_date,
   end_date,
 }: Readonly<{
-  applicant: InferSelectModel<typeof user> & {
-    availability: InferSelectModel<typeof user_availability>[];
+  applicant: Applicant & {
+    availability: Pick<
+      InferSelectModel<typeof user_availability>,
+      "day_of_week" | "isBusy"
+    >[];
   };
   jobApplication: InferSelectModel<typeof job_application>;
   start_date: string | Date | null;

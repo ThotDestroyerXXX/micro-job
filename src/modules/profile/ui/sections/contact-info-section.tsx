@@ -6,9 +6,7 @@ import {
   CardContent,
 } from "@/components/ui/card";
 import { Mail, CheckCircle, Phone } from "lucide-react";
-import PhoneVerificationDialog from "../components/phone-verification-dialog";
-import { Button } from "@/components/ui/button";
-import Link from "next/link";
+import VerifyEmailButton from "../components/verify-email-button";
 
 export default function ContactInfoSection({
   email,
@@ -34,7 +32,7 @@ export default function ContactInfoSection({
       </CardHeader>
       <CardContent className='space-y-3'>
         <div className='flex items-start min-[420px]:items-center min-[420px]:gap-3 flex-col min-[420px]:flex-row'>
-          <div className='flex-row flex items-center gap-2'>
+          <div className='flex-row flex items-center gap-2 shrink-0'>
             <Mail className='h-4 w-4 text-muted-foreground shrink-0' />
             <span className='shrink-0'>{email}</span>
           </div>
@@ -49,11 +47,7 @@ export default function ContactInfoSection({
                 <span className='text-xs text-orange-600'>Unverified</span>
               </div>
               <div className='flex items-center'>
-                <Link href={"/otp-verification"}>
-                  <Button variant='outline' className='text-xs bg-transparent'>
-                    Verify
-                  </Button>
-                </Link>
+                <VerifyEmailButton />
               </div>
             </div>
           )}
@@ -72,9 +66,6 @@ export default function ContactInfoSection({
                   <div className='h-1.5 w-1.5 bg-orange-500 rounded-full' />
                 </div>
                 <span className='text-xs text-orange-600'>Unverified</span>
-              </div>
-              <div className='flex items-center'>
-                <PhoneVerificationDialog />
               </div>
             </div>
           )}

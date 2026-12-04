@@ -1,4 +1,8 @@
-import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
+import {
+  baseProcedure,
+  createTRPCRouter,
+  protectedProcedure,
+} from "@/trpc/init";
 import db from "@/db";
 import { z } from "zod";
 import {
@@ -8,12 +12,18 @@ import {
   user,
   user_availability,
 } from "@/db/schema";
+import { applicantColumns, publicUserColumns } from "@/db/selects";
 import { randomUUID } from "node:crypto";
-import { jobInputSchema } from "../config/job.config";
+import { jobApplicationSchema, jobInputSchema } from "../config/job.config";
+import { findViewableJob, hasOpenPosition, isListed } from "./access";
 import { time } from "drizzle-orm/pg-core";
-import { and, eq, count, gt, desc, lt, inArray } from "drizzle-orm";
-import { redirect } from "next/navigation";
+import { and, eq, count, gt, desc, lt, inArray, sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
+
+const idSchema = z.string().min(1).max(100);
+
+const jobNotFound = () =>
+  new TRPCError({ code: "NOT_FOUND", message: "Job not found." });
 
 export const jobRouter = createTRPCRouter({
   createJob: protectedProcedure
@@ -45,9 +55,6 @@ export const jobRouter = createTRPCRouter({
         image,
       } = input;
       const jobId = randomUUID();
-      if (!ctx.userId) {
-        throw new Error("User is not authenticated.");
-      }
       await db
         .insert(job)
         .values({
@@ -87,207 +94,144 @@ export const jobRouter = createTRPCRouter({
       return { jobId };
     }),
 
-  getAll: protectedProcedure.query(async ({ ctx }) => {
-    if (!ctx.userId) {
-      throw new Error("User is not authenticated.");
-    }
+  getAll: baseProcedure.query(async ({ ctx }) => {
+    const viewerId = ctx.userId;
 
     const jobs = await db
       .select({
         job: job,
-        user: user,
-        isSaved: job_favorite.id,
+        user: publicUserColumns,
+        savedId: job_favorite.id,
         applicationCount: count(job_application.id),
       })
       .from(job)
       .innerJoin(user, eq(job.userId, user.id))
       .leftJoin(
         job_favorite,
-        and(eq(job_favorite.jobId, job.id), eq(job_favorite.userId, ctx.userId))
+        and(
+          eq(job_favorite.jobId, job.id),
+          viewerId ? eq(job_favorite.userId, viewerId) : sql`false`
+        )
       )
       .leftJoin(job_application, eq(job_application.jobId, job.id))
-      .where(gt(job.expires_at, new Date().toISOString().split("T")[0]))
+      .where(isListed())
       .groupBy(job.id, user.id, job_favorite.id)
-      .execute();
+      .having(hasOpenPosition);
 
-    // Get user statistics for all unique users
-    const userIds = [...new Set(jobs.map((job) => job.user.id))];
-
-    const userStats = await Promise.all(
-      userIds.map(async (userId) => {
-        const [postedJobs, completedJobs] = await Promise.all([
-          db
-            .select({ count: count() })
-            .from(job)
-            .where(eq(job.userId, userId))
-            .execute(),
-          db
-            .select({ count: count() })
-            .from(job_application)
-            .where(
-              and(
-                eq(job_application.userId, userId),
-                eq(job_application.status, "completed")
-              )
-            )
-            .execute(),
-        ]);
-
-        return {
-          userId,
-          totalPostedJobs: postedJobs[0]?.count || 0,
-          totalCompletedJobs: completedJobs[0]?.count || 0,
-        };
-      })
-    );
-
-    const userStatsMap = new Map(userStats.map((stat) => [stat.userId, stat]));
-
-    return jobs.map((item) => ({
+    return jobs.map(({ savedId, ...item }) => ({
       ...item,
-      isSaved: !!item.isSaved, // Convert to boolean
-      applicationCount: item.applicationCount || 0,
-      user: {
-        ...item.user,
-        totalPostedJobs: userStatsMap.get(item.user.id)?.totalPostedJobs || 0,
-        totalCompletedJobs:
-          userStatsMap.get(item.user.id)?.totalCompletedJobs || 0,
-      },
+      isSaved: !!savedId,
     }));
   }),
 
   toogleSaveJob: protectedProcedure
-    .input(z.object({ jobId: z.string() }))
+    .input(z.object({ jobId: idSchema }))
     .mutation(async ({ input, ctx }) => {
-      if (!ctx.userId) {
-        throw new Error("User is not authenticated.");
-      }
       const { jobId } = input;
+      const ownFavorite = and(
+        eq(job_favorite.userId, ctx.userId),
+        eq(job_favorite.jobId, jobId)
+      );
 
-      // Check if the job is already saved
-      const existingFavorite = await db
-        .select()
-        .from(job_favorite)
-        .where(
-          and(
-            eq(job_favorite.userId, ctx.userId),
-            eq(job_favorite.jobId, jobId)
-          )
-        )
-        .execute();
+      const removed = await db
+        .delete(job_favorite)
+        .where(ownFavorite)
+        .returning({ id: job_favorite.id });
 
-      if (existingFavorite.length > 0) {
-        // If it exists, unsave the job
-        await db
-          .delete(job_favorite)
-          .where(
-            and(
-              eq(job_favorite.userId, ctx.userId),
-              eq(job_favorite.jobId, jobId)
-            )
-          )
-          .execute();
+      if (removed.length > 0) {
         return { jobId, message: "Job unsaved successfully" };
       }
 
+      if (!(await findViewableJob(jobId, ctx.userId))) throw jobNotFound();
+
       await db
         .insert(job_favorite)
-        .values({
-          id: randomUUID(),
-          userId: ctx.userId,
-          jobId: jobId,
-        })
-        .execute();
+        .values({ id: randomUUID(), userId: ctx.userId, jobId })
+        .onConflictDoNothing();
       return { jobId, message: "Job saved successfully" };
     }),
 
-  getOne: protectedProcedure
-    .input(z.object({ jobId: z.string() }))
+  getOne: baseProcedure
+    .input(z.object({ jobId: idSchema }))
     .query(async ({ input, ctx }) => {
-      if (!ctx.userId) {
-        redirect("/login"); // Redirect to login if user is not authenticated
-      }
       const { jobId } = input;
+      const viewerId = ctx.userId;
 
-      const isApplied = await db
-        .select()
-        .from(job_application)
-        .where(
-          and(
-            eq(job_application.jobId, jobId),
-            eq(job_application.userId, ctx.userId)
-          )
-        )
-        .execute();
+      const found = await findViewableJob(jobId, viewerId);
+      if (!found) throw jobNotFound();
 
-      // Get job details with user and saved status
-      const jobDetails = await db
-        .select({
-          job: job,
-          user: user,
-          isSaved: job_favorite.id,
-        })
-        .from(job)
-        .innerJoin(user, eq(job.userId, user.id))
-        .leftJoin(
-          job_favorite,
-          and(
-            eq(job_favorite.jobId, job.id),
-            eq(job_favorite.userId, ctx.userId)
-          )
-        )
-        .where(eq(job.id, jobId))
-        .execute();
+      const ownApplication = viewerId
+        ? db
+            .select({ id: job_application.id })
+            .from(job_application)
+            .where(
+              and(
+                eq(job_application.jobId, jobId),
+                eq(job_application.userId, viewerId)
+              )
+            )
+            .limit(1)
+        : Promise.resolve([]);
+      const ownFavorite = viewerId
+        ? db
+            .select({ id: job_favorite.id })
+            .from(job_favorite)
+            .where(
+              and(
+                eq(job_favorite.jobId, jobId),
+                eq(job_favorite.userId, viewerId)
+              )
+            )
+            .limit(1)
+        : Promise.resolve([]);
 
-      if (jobDetails.length === 0) {
-        throw new Error("Job not found");
-      }
-
-      const jobOwnerUserId = jobDetails[0].user.id;
-
-      // Get application count for this job
-      const applicationCount = await db
-        .select({ count: count() })
-        .from(job_application)
-        .where(eq(job_application.jobId, jobId))
-        .execute();
-
-      // Get total jobs posted by the job owner
-      const postedJobsCount = await db
-        .select({ count: count() })
-        .from(job)
-        .where(eq(job.userId, jobOwnerUserId))
-        .execute();
-
-      // Get total jobs completed by the job owner (as a worker)
-      const completedJobsCount = await db
-        .select({ count: count() })
-        .from(job_application)
-        .where(
-          and(
-            eq(job_application.userId, jobOwnerUserId),
-            eq(job_application.status, "completed")
-          )
-        )
-        .execute();
+      const [
+        [owner],
+        [applications],
+        [postedJobs],
+        [completedJobs],
+        applied,
+        saved,
+      ] = await Promise.all([
+        db
+          .select(publicUserColumns)
+          .from(user)
+          .where(eq(user.id, found.userId)),
+        db
+          .select({ count: count() })
+          .from(job_application)
+          .where(eq(job_application.jobId, jobId)),
+        db
+          .select({ count: count() })
+          .from(job)
+          .where(eq(job.userId, found.userId)),
+        db
+          .select({ count: count() })
+          .from(job_application)
+          .where(
+            and(
+              eq(job_application.userId, found.userId),
+              eq(job_application.status, "completed")
+            )
+          ),
+        ownApplication,
+        ownFavorite,
+      ]);
 
       return {
-        ...jobDetails[0],
-        isSaved: !!jobDetails[0].isSaved, // Convert to boolean
-        applicationCount: applicationCount[0]?.count || 0,
+        job: found,
         user: {
-          ...jobDetails[0].user,
-          totalPostedJobs: postedJobsCount[0]?.count || 0,
-          totalCompletedJobs: completedJobsCount[0]?.count || 0,
+          ...owner,
+          totalPostedJobs: postedJobs.count,
+          totalCompletedJobs: completedJobs.count,
         },
-        isApplied: isApplied.length > 0, // Convert to boolean
+        applicationCount: applications.count,
+        isSaved: saved.length > 0,
+        isApplied: applied.length > 0,
       };
     }),
 
   getOwnJobs: protectedProcedure.query(async ({ ctx }) => {
-    if (!ctx.userId) {
-      throw new Error("User is not authenticated.");
-    }
     const currentDate = new Date().toISOString().split("T")[0];
 
     // Get jobs with application counts - ONLY for jobs posted by the authenticated user
@@ -402,12 +346,9 @@ export const jobRouter = createTRPCRouter({
   }),
 
   getOwnJob: protectedProcedure
-    .input(z.object({ jobId: z.string() }))
+    .input(z.object({ jobId: idSchema }))
     .query(async ({ input, ctx }) => {
       const { jobId } = input;
-      if (!ctx.userId) {
-        throw new Error("User is not authenticated.");
-      }
 
       // Get the job details first
       const jobDetails = await db
@@ -416,17 +357,13 @@ export const jobRouter = createTRPCRouter({
         .where(and(eq(job.id, jobId), eq(job.userId, ctx.userId)))
         .execute();
 
-      if (jobDetails.length === 0) {
-        throw new Error(
-          "Job not found or you don't have permission to view it."
-        );
-      }
+      if (jobDetails.length === 0) throw jobNotFound();
 
       // Get all applications for this job with user data
       const applications = await db
         .select({
           application: job_application,
-          user: user,
+          user: applicantColumns,
         })
         .from(job_application)
         .innerJoin(user, eq(job_application.userId, user.id))
@@ -438,7 +375,10 @@ export const jobRouter = createTRPCRouter({
       const applicationsWithAvailability = await Promise.all(
         applications.map(async (app) => {
           const availability = await db
-            .select()
+            .select({
+              day_of_week: user_availability.day_of_week,
+              isBusy: user_availability.isBusy,
+            })
             .from(user_availability)
             .where(eq(user_availability.userId, app.user.id))
             .execute();
@@ -515,15 +455,14 @@ export const jobRouter = createTRPCRouter({
   applyToJob: protectedProcedure
     .input(
       z.object({
-        jobId: z.string(),
-        coverLetter: z.string().optional(),
+        jobId: idSchema,
+        coverLetter: jobApplicationSchema.shape.coverLetter,
       })
     )
     .mutation(async ({ input, ctx }) => {
       const { jobId, coverLetter } = input;
-      if (!ctx.userId) {
-        throw new Error("User is not authenticated.");
-      }
+
+      if (!(await findViewableJob(jobId, ctx.userId))) throw jobNotFound();
 
       // Check if the user has already applied to this job
       const existingApplication = await db
@@ -538,7 +477,10 @@ export const jobRouter = createTRPCRouter({
         .execute();
 
       if (existingApplication.length > 0) {
-        throw new Error("You have already applied to this job.");
+        throw new TRPCError({
+          code: "CONFLICT",
+          message: "You have already applied to this job.",
+        });
       }
 
       // Create a new application
@@ -559,14 +501,11 @@ export const jobRouter = createTRPCRouter({
   updateApplicationStatus: protectedProcedure
     .input(
       z.object({
-        applicationId: z.string(),
+        applicationId: idSchema,
         newStatus: z.enum(["accepted", "rejected"]),
       })
     )
     .mutation(async ({ input, ctx }) => {
-      if (!ctx.userId) {
-        throw new Error("User is not authenticated.");
-      }
       const { applicationId, newStatus } = input;
 
       // Only applications on jobs posted by the current user may be changed

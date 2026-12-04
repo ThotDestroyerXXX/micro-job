@@ -6,10 +6,10 @@ import {
   LoginFormData,
   loginSchema,
 } from "../config/auth-form.config";
-import { signIn, signUp } from "@/lib/server-auth";
+import { authClient } from "@/lib/auth-client";
+import { reloadAt } from "@/lib/full-reload";
 import { toast } from "sonner";
-import { getErrorMessage } from "@/lib/utils";
-import { isRedirectError } from "next/dist/client/components/redirect-error";
+import { authErrorMessage } from "../lib/auth-error";
 
 export const useRegisterForm = () => {
   const form = useForm<RegisterFormData>({
@@ -25,21 +25,20 @@ export const useRegisterForm = () => {
   });
 
   const onSubmit = async (values: RegisterFormData) => {
-    try {
-      const { firstName, lastName, username, email, password } = values;
-      await signUp({
-        name: firstName + " " + lastName,
-        username: username,
-        displayUsername: username, // Assuming displayUsername is the same as username
-        email: email,
-        password,
-      });
-    } catch (error) {
-      // Don't show error if it's a redirect
-      if (!isRedirectError(error)) {
-        toast.error("Registration failed: " + getErrorMessage(error));
-      }
+    const { firstName, lastName, username, email, password } = values;
+    const { error } = await authClient.signUp.email({
+      name: firstName + " " + lastName,
+      username,
+      displayUsername: username,
+      email,
+      password,
+    });
+
+    if (error) {
+      toast.error("Registration failed: " + authErrorMessage(error));
+      return;
     }
+    reloadAt("/otp-verification");
   };
 
   return {
@@ -58,19 +57,18 @@ export const useLoginForm = () => {
     },
   });
 
-  const onSubmit = async (values: LoginFormData) => {
-    try {
-      const { username, password } = values;
-      await signIn({
-        username,
-        password,
-      });
-    } catch (error) {
-      // Don't show error if it's a redirect
-      if (!isRedirectError(error)) {
-        toast.error("Login failed: " + getErrorMessage(error));
-      }
+  const onSubmit = async ({ username, password }: LoginFormData) => {
+    const { error } = await authClient.signIn.username({
+      username,
+      password,
+      rememberMe: true,
+    });
+
+    if (error) {
+      toast.error("Login failed: " + authErrorMessage(error));
+      return;
     }
+    reloadAt("/");
   };
 
   return {
