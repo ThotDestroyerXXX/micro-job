@@ -112,50 +112,62 @@ export const user = pgTable("user", {
   skills: jsonb("skills").$type<{ name: string; years: number }[]>(),
 });
 
-export const session = pgTable("session", {
-  id: text("id").primaryKey(),
-  expiresAt: timestamp("expires_at").notNull(),
-  token: text("token").notNull().unique(),
-  createdAt: timestamp("created_at").notNull(),
-  updatedAt: timestamp("updated_at").notNull(),
-  ipAddress: text("ip_address"),
-  userAgent: text("user_agent"),
-  userId: text("user_id")
-    .notNull()
-    .references(() => user.id, { onDelete: "cascade" }),
-  impersonatedBy: text("impersonated_by"),
-});
+export const session = pgTable(
+  "session",
+  {
+    id: text("id").primaryKey(),
+    expiresAt: timestamp("expires_at").notNull(),
+    token: text("token").notNull().unique(),
+    createdAt: timestamp("created_at").notNull(),
+    updatedAt: timestamp("updated_at").notNull(),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    impersonatedBy: text("impersonated_by"),
+  },
+  (table) => [index("session_user_id_idx").on(table.userId)]
+);
 
-export const account = pgTable("account", {
-  id: text("id").primaryKey(),
-  accountId: text("account_id").notNull(),
-  providerId: text("provider_id").notNull(),
-  userId: text("user_id")
-    .notNull()
-    .references(() => user.id, { onDelete: "cascade" }),
-  accessToken: text("access_token"),
-  refreshToken: text("refresh_token"),
-  idToken: text("id_token"),
-  accessTokenExpiresAt: timestamp("access_token_expires_at"),
-  refreshTokenExpiresAt: timestamp("refresh_token_expires_at"),
-  scope: text("scope"),
-  password: text("password"),
-  createdAt: timestamp("created_at").notNull(),
-  updatedAt: timestamp("updated_at").notNull(),
-});
+export const account = pgTable(
+  "account",
+  {
+    id: text("id").primaryKey(),
+    accountId: text("account_id").notNull(),
+    providerId: text("provider_id").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    accessToken: text("access_token"),
+    refreshToken: text("refresh_token"),
+    idToken: text("id_token"),
+    accessTokenExpiresAt: timestamp("access_token_expires_at"),
+    refreshTokenExpiresAt: timestamp("refresh_token_expires_at"),
+    scope: text("scope"),
+    password: text("password"),
+    createdAt: timestamp("created_at").notNull(),
+    updatedAt: timestamp("updated_at").notNull(),
+  },
+  (table) => [index("account_user_id_idx").on(table.userId)]
+);
 
-export const verification = pgTable("verification", {
-  id: text("id").primaryKey(),
-  identifier: text("identifier").notNull(),
-  value: text("value").notNull(),
-  expiresAt: timestamp("expires_at").notNull(),
-  createdAt: timestamp("created_at").$defaultFn(
-    () => /* @__PURE__ */ new Date()
-  ),
-  updatedAt: timestamp("updated_at").$defaultFn(
-    () => /* @__PURE__ */ new Date()
-  ),
-});
+export const verification = pgTable(
+  "verification",
+  {
+    id: text("id").primaryKey(),
+    identifier: text("identifier").notNull(),
+    value: text("value").notNull(),
+    expiresAt: timestamp("expires_at").notNull(),
+    createdAt: timestamp("created_at").$defaultFn(
+      () => /* @__PURE__ */ new Date()
+    ),
+    updatedAt: timestamp("updated_at").$defaultFn(
+      () => /* @__PURE__ */ new Date()
+    ),
+  },
+  (table) => [index("verification_identifier_idx").on(table.identifier)]
+);
 
 // Used by Better Auth to count requests; the export name must stay `rateLimit`
 export const rateLimit = pgTable("rate_limit", {
@@ -184,48 +196,57 @@ export const user_availability = pgTable(
   (table) => [unique().on(table.userId, table.day_of_week)]
 );
 
-export const job = pgTable("job", {
-  id: text("id").primaryKey(),
-  userId: text("user_id")
-    .notNull()
-    .references(() => user.id, { onDelete: "cascade" }),
-  title: text("title"),
-  category: jobCategories("category"),
-  job_type: jobType("job_type"),
-  short_description: text("short_description"),
-  description: text("description"),
-  location_type: locationType("location_type"),
-  address: text("address"),
-  latitude: decimal("latitude", { precision: 10, scale: 6 }),
-  longitude: decimal("longitude", { precision: 10, scale: 6 }),
-  start_date: date("start_date"),
-  end_date: date("end_date"),
-  schedule: jsonb("schedule").$type<
-    {
-      day: (typeof dayEnum.enumValues)[number];
-      startTime: typeof time & { precision: 4 };
-      endTime: typeof time & { precision: 4 };
-    }[]
-  >(),
-  required_skills: jsonb("required_skills").$type<string[]>(),
-  experience_level: experienceLevel("experience_level"),
-  requirements: text("requirements"),
-  pay_amount: decimal("pay_amount", { precision: 10, scale: 2 }),
-  pay_type: paymentType("pay_type"),
-  preferred_payment_method: preferredPaymentMethod("preferred_payment_method"),
-  workers_needed: integer("workers_needed").default(1),
-  is_visible: boolean("is_visible").default(true),
-  expires_at: date("expires_at"),
-  is_active: boolean("is_active").default(true),
-  image: text("image"),
+export const job = pgTable(
+  "job",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    title: text("title"),
+    category: jobCategories("category"),
+    job_type: jobType("job_type"),
+    short_description: text("short_description"),
+    description: text("description"),
+    location_type: locationType("location_type"),
+    address: text("address"),
+    latitude: decimal("latitude", { precision: 10, scale: 6 }),
+    longitude: decimal("longitude", { precision: 10, scale: 6 }),
+    start_date: date("start_date"),
+    end_date: date("end_date"),
+    schedule: jsonb("schedule").$type<
+      {
+        day: (typeof dayEnum.enumValues)[number];
+        startTime: typeof time & { precision: 4 };
+        endTime: typeof time & { precision: 4 };
+      }[]
+    >(),
+    required_skills: jsonb("required_skills").$type<string[]>(),
+    experience_level: experienceLevel("experience_level"),
+    requirements: text("requirements"),
+    pay_amount: decimal("pay_amount", { precision: 10, scale: 2 }),
+    pay_type: paymentType("pay_type"),
+    preferred_payment_method: preferredPaymentMethod("preferred_payment_method"),
+    workers_needed: integer("workers_needed").default(1),
+    is_visible: boolean("is_visible").default(true),
+    expires_at: date("expires_at"),
+    is_active: boolean("is_active").default(true),
+    image: text("image"),
 
-  createdAt: timestamp("created_at").$defaultFn(
-    () => /* @__PURE__ */ new Date()
-  ),
-  updatedAt: timestamp("updated_at").$defaultFn(
-    () => /* @__PURE__ */ new Date()
-  ),
-});
+    createdAt: timestamp("created_at").$defaultFn(
+      () => /* @__PURE__ */ new Date()
+    ),
+    updatedAt: timestamp("updated_at").$defaultFn(
+      () => /* @__PURE__ */ new Date()
+    ),
+  },
+  (table) => [
+    index("job_user_id_idx").on(table.userId),
+    index("job_expires_at_idx").on(table.expires_at),
+    index("job_created_at_idx").on(table.createdAt),
+    index("job_category_idx").on(table.category),
+  ]
+);
 
 export const job_application = pgTable(
   "job_application",
@@ -259,7 +280,11 @@ export const job_application = pgTable(
       () => /* @__PURE__ */ new Date()
     ),
   },
-  (table) => [unique().on(table.jobId, table.userId)]
+  (table) => [
+    unique().on(table.jobId, table.userId),
+    index("job_application_user_status_idx").on(table.userId, table.status),
+    index("job_application_job_status_idx").on(table.jobId, table.status),
+  ]
 );
 
 export const job_favorite = pgTable(
@@ -281,7 +306,6 @@ export const job_favorite = pgTable(
   },
   (table) => [
     unique().on(table.userId, table.jobId),
-    index("job_favorite_user_id_idx").on(table.userId),
     index("job_favorite_job_id_idx").on(table.jobId),
   ]
 );

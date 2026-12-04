@@ -23,9 +23,20 @@ import {
 } from "./access";
 import { decideApplication, submitApplication } from "./applications";
 import { FILLED_STATUSES, getClosedReason } from "../utils/application-rules";
+import { jobListSchema } from "../config/job-list.config";
 import { currentDay } from "@/lib/dates";
 import { time } from "drizzle-orm/pg-core";
-import { and, eq, count, gte, desc, lt, inArray, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gte,
+  inArray,
+  lte,
+  sql,
+} from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 
 const idSchema = z.string().min(1).max(100);
@@ -102,34 +113,59 @@ export const jobRouter = createTRPCRouter({
       return { jobId };
     }),
 
-  getAll: baseProcedure.query(async ({ ctx }) => {
+  getAll: baseProcedure.input(jobListSchema).query(async ({ input, ctx }) => {
+    const { category, jobType, locationType, minPay, maxPay, sort, limit } =
+      input;
+    const offset = input.cursor ?? 0;
     const viewerId = ctx.userId;
 
-    const jobs = await db
-      .select({
-        job: job,
-        user: publicUserColumns,
-        savedId: job_favorite.id,
-        applicationCount: count(job_application.id),
-      })
-      .from(job)
-      .innerJoin(user, eq(job.userId, user.id))
-      .leftJoin(
-        job_favorite,
-        and(
-          eq(job_favorite.jobId, job.id),
-          viewerId ? eq(job_favorite.userId, viewerId) : sql`false`
-        )
-      )
-      .leftJoin(job_application, eq(job_application.jobId, job.id))
-      .where(isListed())
-      .groupBy(job.id, user.id, job_favorite.id)
-      .having(hasOpenPosition);
+    const matches = and(
+      isListed(),
+      hasOpenPosition,
+      category && eq(job.category, category),
+      jobType && eq(job.job_type, jobType),
+      locationType && eq(job.location_type, locationType),
+      minPay !== undefined ? gte(job.pay_amount, String(minPay)) : undefined,
+      maxPay !== undefined ? lte(job.pay_amount, String(maxPay)) : undefined
+    );
 
-    return jobs.map(({ savedId, ...item }) => ({
-      ...item,
-      isSaved: !!savedId,
-    }));
+    // "nearest" needs a location for the visitor, so it lists newest first
+    const order = {
+      newest: desc(job.createdAt),
+      nearest: desc(job.createdAt),
+      "highest-pay": sql`${job.pay_amount} desc nulls last`,
+      deadline: asc(job.expires_at),
+    }[sort];
+
+    const [rows, [{ total }]] = await Promise.all([
+      db
+        .select({ job: job, user: publicUserColumns, savedId: job_favorite.id })
+        .from(job)
+        .innerJoin(user, eq(job.userId, user.id))
+        .leftJoin(
+          job_favorite,
+          and(
+            eq(job_favorite.jobId, job.id),
+            viewerId ? eq(job_favorite.userId, viewerId) : sql`false`
+          )
+        )
+        .where(matches)
+        // The id keeps the order stable from one page to the next
+        .orderBy(order, asc(job.id))
+        .limit(limit)
+        .offset(offset),
+      db.select({ total: count() }).from(job).where(matches),
+    ]);
+
+    const nextOffset = offset + rows.length;
+    return {
+      items: rows.map(({ savedId, ...item }) => ({
+        ...item,
+        isSaved: !!savedId,
+      })),
+      total,
+      nextCursor: rows.length > 0 && nextOffset < total ? nextOffset : null,
+    };
   }),
 
   toogleSaveJob: protectedProcedure
@@ -147,7 +183,7 @@ export const jobRouter = createTRPCRouter({
         .returning({ id: job_favorite.id });
 
       if (removed.length > 0) {
-        return { jobId, message: "Job unsaved successfully" };
+        return { jobId, saved: false, message: "Job unsaved successfully" };
       }
 
       if (!(await findViewableJob(jobId, ctx.userId))) throw jobNotFound();
@@ -156,7 +192,7 @@ export const jobRouter = createTRPCRouter({
         .insert(job_favorite)
         .values({ id: randomUUID(), userId: ctx.userId, jobId })
         .onConflictDoNothing();
-      return { jobId, message: "Job saved successfully" };
+      return { jobId, saved: true, message: "Job saved successfully" };
     }),
 
   getOne: baseProcedure
@@ -168,189 +204,91 @@ export const jobRouter = createTRPCRouter({
       const found = await findViewableJob(jobId, viewerId);
       if (!found) throw jobNotFound();
 
-      const ownApplication = viewerId
-        ? db
-            .select({ id: job_application.id })
-            .from(job_application)
-            .where(
-              and(
-                eq(job_application.jobId, jobId),
-                eq(job_application.userId, viewerId)
-              )
+      // Whether the viewer has a row in a table that links users to jobs
+      const viewerHas = (table: typeof job_application | typeof job_favorite) =>
+        viewerId
+          ? db.$count(
+              table,
+              and(eq(table.jobId, jobId), eq(table.userId, viewerId))
             )
-            .limit(1)
-        : Promise.resolve([]);
-      const ownFavorite = viewerId
-        ? db
-            .select({ id: job_favorite.id })
-            .from(job_favorite)
-            .where(
-              and(
-                eq(job_favorite.jobId, jobId),
-                eq(job_favorite.userId, viewerId)
-              )
-            )
-            .limit(1)
-        : Promise.resolve([]);
+          : sql<number>`0`;
 
-      const [
-        [owner],
-        [applications],
-        [postedJobs],
-        [completedJobs],
-        applied,
-        saved,
-      ] = await Promise.all([
+      const [[details], filledPositions] = await Promise.all([
         db
-          .select(publicUserColumns)
+          .select({
+            owner: publicUserColumns,
+            applicationCount: db.$count(
+              job_application,
+              eq(job_application.jobId, jobId)
+            ),
+            totalPostedJobs: db.$count(job, eq(job.userId, found.userId)),
+            totalCompletedJobs: db.$count(
+              job_application,
+              and(
+                eq(job_application.userId, found.userId),
+                eq(job_application.status, "completed")
+              )
+            ),
+            applied: viewerHas(job_application),
+            saved: viewerHas(job_favorite),
+          })
           .from(user)
           .where(eq(user.id, found.userId)),
-        db
-          .select({ count: count() })
-          .from(job_application)
-          .where(eq(job_application.jobId, jobId)),
-        db
-          .select({ count: count() })
-          .from(job)
-          .where(eq(job.userId, found.userId)),
-        db
-          .select({ count: count() })
-          .from(job_application)
-          .where(
-            and(
-              eq(job_application.userId, found.userId),
-              eq(job_application.status, "completed")
-            )
-          ),
-        ownApplication,
-        ownFavorite,
+        countFilledPositions(jobId),
       ]);
-      const filledPositions = await countFilledPositions(jobId);
 
       return {
         job: found,
         user: {
-          ...owner,
-          totalPostedJobs: postedJobs.count,
-          totalCompletedJobs: completedJobs.count,
+          ...details.owner,
+          totalPostedJobs: details.totalPostedJobs,
+          totalCompletedJobs: details.totalCompletedJobs,
         },
-        applicationCount: applications.count,
-        isSaved: saved.length > 0,
-        isApplied: applied.length > 0,
+        applicationCount: details.applicationCount,
+        isSaved: Number(details.saved) > 0,
+        isApplied: Number(details.applied) > 0,
         closedReason: getClosedReason(found, filledPositions),
       };
     }),
 
   getOwnJobs: protectedProcedure.query(async ({ ctx }) => {
-    const today = currentDay();
+    const countStatus = (...statuses: string[]) =>
+      sql<number>`count(*) filter (where ${job_application.status} in (${sql.join(
+        statuses.map((status) => sql`${status}`),
+        sql`, `
+      )}))`.mapWith(Number);
 
-    // Get jobs with application counts - ONLY for jobs posted by the authenticated user
-    const jobs = await db
+    const rows = await db
       .select({
         job: job,
         applicationCount: count(job_application.id),
+        acceptedCount: countStatus(...FILLED_STATUSES),
+        pendingCount: countStatus("applied"),
       })
       .from(job)
       .leftJoin(job_application, eq(job_application.jobId, job.id))
-      .where(eq(job.userId, ctx.userId)) // Filter by user's own jobs
+      .where(eq(job.userId, ctx.userId))
       .groupBy(job.id)
-      .orderBy(desc(job.createdAt))
-      .execute();
+      .orderBy(desc(job.createdAt));
 
-    // For each job, get accepted and pending counts
-    const jobsWithCounts = await Promise.all(
-      jobs.map(async (jobItem) => {
-        const [acceptedCount, pendingCount] = await Promise.all([
-          // Count positions that are taken
-          db
-            .select({ count: count() })
-            .from(job_application)
-            .where(
-              and(
-                eq(job_application.jobId, jobItem.job.id),
-                inArray(job_application.status, [...FILLED_STATUSES])
-              )
-            )
-            .execute(),
+    const jobs = rows.map(({ job: ownJob, ...counts }) => ({
+      ...ownJob,
+      ...counts,
+    }));
 
-          // Count pending applications (status = "applied")
-          db
-            .select({ count: count() })
-            .from(job_application)
-            .where(
-              and(
-                eq(job_application.jobId, jobItem.job.id),
-                eq(job_application.status, "applied")
-              )
-            )
-            .execute(),
-        ]);
-
-        return {
-          ...jobItem.job,
-          applicationCount: jobItem.applicationCount || 0,
-          acceptedCount: acceptedCount[0]?.count || 0,
-          pendingCount: pendingCount[0]?.count || 0,
-        };
-      })
-    );
-
-    // Get summary statistics in parallel
-    const [
-      totalJobsCount,
-      activeJobsCount,
-      expiredJobsCount,
-      totalApplicantsCount,
-      pendingReviewCount,
-    ] = await Promise.all([
-      // Total jobs posted
-      db
-        .select({ count: count() })
-        .from(job)
-        .where(eq(job.userId, ctx.userId))
-        .execute(),
-
-      // Active jobs count
-      db
-        .select({ count: count() })
-        .from(job)
-        .where(and(eq(job.userId, ctx.userId), gte(job.expires_at, today)))
-        .execute(),
-
-      // Expired jobs count
-      db
-        .select({ count: count() })
-        .from(job)
-        .where(and(eq(job.userId, ctx.userId), lt(job.expires_at, today)))
-        .execute(),
-
-      // Total applicants across all jobs
-      db
-        .select({ count: count() })
-        .from(job_application)
-        .innerJoin(job, eq(job.id, job_application.jobId))
-        .where(eq(job.userId, ctx.userId))
-        .execute(),
-
-      // Pending applications (status = "applied")
-      db
-        .select({ count: count() })
-        .from(job_application)
-        .innerJoin(job, eq(job.id, job_application.jobId))
-        .where(
-          and(eq(job.userId, ctx.userId), eq(job_application.status, "applied"))
-        )
-        .execute(),
-    ]);
+    // The summary is derived from the same rows, without further queries
+    const today = currentDay();
+    const sum = (pick: (row: (typeof jobs)[number]) => number) =>
+      jobs.reduce((total, row) => total + pick(row), 0);
 
     return {
-      jobs: jobsWithCounts,
+      jobs,
       summary: {
-        totalJobs: totalJobsCount[0]?.count || 0,
-        activeJobs: activeJobsCount[0]?.count || 0,
-        expiredJobs: expiredJobsCount[0]?.count || 0,
-        totalApplicants: totalApplicantsCount[0]?.count || 0,
-        pendingReview: pendingReviewCount[0]?.count || 0,
+        totalJobs: jobs.length,
+        activeJobs: sum((row) => Number(!!row.expires_at && row.expires_at >= today)),
+        expiredJobs: sum((row) => Number(!!row.expires_at && row.expires_at < today)),
+        totalApplicants: sum((row) => row.applicationCount),
+        pendingReview: sum((row) => row.pendingCount),
       },
     };
   }),
@@ -378,30 +316,30 @@ export const jobRouter = createTRPCRouter({
         .from(job_application)
         .innerJoin(user, eq(job_application.userId, user.id))
         .where(eq(job_application.jobId, jobId))
-        .orderBy(desc(job_application.created_at))
-        .execute();
+        .orderBy(desc(job_application.created_at));
 
-      // Get user availability for each applicant
-      const applicationsWithAvailability = await Promise.all(
-        applications.map(async (app) => {
-          const availability = await db
+      const applicantIds = applications.map((item) => item.user.id);
+      const availability = applicantIds.length
+        ? await db
             .select({
+              userId: user_availability.userId,
               day_of_week: user_availability.day_of_week,
               isBusy: user_availability.isBusy,
             })
             .from(user_availability)
-            .where(eq(user_availability.userId, app.user.id))
-            .execute();
+            .where(inArray(user_availability.userId, applicantIds))
+        : [];
+      const availabilityByUser = Map.groupBy(availability, (row) => row.userId);
 
-          return {
-            ...app,
-            user: {
-              ...app.user,
-              availability: availability,
-            },
-          };
-        })
-      );
+      const applicationsWithAvailability = applications.map((item) => ({
+        ...item,
+        user: {
+          ...item.user,
+          availability: (availabilityByUser.get(item.user.id) ?? []).map(
+            ({ day_of_week, isBusy }) => ({ day_of_week, isBusy })
+          ),
+        },
+      }));
 
       const countWith = (...statuses: string[]) =>
         applications.filter((item) =>

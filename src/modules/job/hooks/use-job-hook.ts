@@ -15,6 +15,10 @@ import {
   preferredPaymentMethod,
 } from "@/db/schema";
 import { trpc } from "@/trpc/client";
+import type { AppRouter } from "@/trpc/routers/_app";
+import { InfiniteData, useQueryClient } from "@tanstack/react-query";
+import { getQueryKey } from "@trpc/react-query";
+import type { inferRouterOutputs } from "@trpc/server";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { addDays, startOfToday } from "date-fns";
@@ -91,154 +95,59 @@ export function useJobForm() {
   };
 }
 
+type JobPage = inferRouterOutputs<AppRouter>["job"]["getAll"];
+
 export function useToggleSaveJob() {
   const utils = trpc.useUtils();
+  const queryClient = useQueryClient();
 
-  const { mutateAsync } = trpc.job.toogleSaveJob.useMutation({
+  /** Updates the job in every cached list page and in its detail view. */
+  const setSaved = (jobId: string, next: (current: boolean) => boolean) => {
+    queryClient.setQueriesData<InfiniteData<JobPage>>(
+      { queryKey: getQueryKey(trpc.job.getAll) },
+      (old) =>
+        old && {
+          ...old,
+          pages: old.pages.map((page) => ({
+            ...page,
+            items: page.items.map((item) =>
+              item.job.id === jobId
+                ? { ...item, isSaved: next(item.isSaved) }
+                : item
+            ),
+          })),
+        }
+    );
+    utils.job.getOne.setData(
+      { jobId },
+      (old) => old && { ...old, isSaved: next(old.isSaved) }
+    );
+  };
+
+  const { mutate, isPending } = trpc.job.toogleSaveJob.useMutation({
+    // Show the change at once; the server's answer settles it
     onMutate: async ({ jobId }) => {
-      // Cancel any outgoing refetches for both queries
-      await utils.job.getAll.cancel();
-      await utils.job.getOne.cancel();
-
-      // Snapshot the previous values
-      const previousJobs = utils.job.getAll.getData();
-      const previousJob = utils.job.getOne.getData({ jobId });
-
-      // Optimistically update the getAll cache
-      utils.job.getAll.setData(undefined, (old) => {
-        if (!old) return old;
-
-        return old.map((item) => {
-          if (item.job.id === jobId) {
-            return {
-              ...item,
-              isSaved: !item.isSaved, // Toggle the saved state
-            };
-          }
-          return item;
-        });
-      });
-
-      // Optimistically update the getOne cache
-      utils.job.getOne.setData({ jobId }, (old) => {
-        if (!old) return old;
-
-        return {
-          ...old,
-          isSaved: !old.isSaved, // Toggle the saved state
-        };
-      });
-
-      return { previousJobs, previousJob };
+      await Promise.all([
+        utils.job.getAll.cancel(),
+        utils.job.getOne.cancel({ jobId }),
+      ]);
+      setSaved(jobId, (current) => !current);
     },
-    onSuccess: async (data) => {
-      toast.success(data.message);
+    onSuccess: ({ jobId, saved, message }) => {
+      setSaved(jobId, () => saved);
+      toast.success(message);
     },
-    onError: (error, variables, context) => {
-      // Rollback on error
-      if (context?.previousJobs) {
-        utils.job.getAll.setData(undefined, context.previousJobs);
-      }
-      if (context?.previousJob) {
-        utils.job.getOne.setData(
-          { jobId: variables.jobId },
-          context.previousJob
-        );
-      }
+    onError: async (error, { jobId }) => {
       console.error("Failed to save job:", error);
       toast.error("Failed to save job");
-    },
-    onSettled: () => {
-      // Always refetch to ensure server state is in sync
-      utils.job.invalidate();
+      await Promise.all([
+        utils.job.getAll.invalidate(),
+        utils.job.getOne.invalidate({ jobId }),
+      ]);
     },
   });
 
-  const toggleSaveJob = async (jobId: string) => {
-    try {
-      await mutateAsync({ jobId });
-    } catch (error) {
-      console.error("Error saving job:", error);
-    }
-  };
-
-  return { toggleSaveJob };
-}
-
-// Alternative hook for when you know the specific jobId (useful for job detail pages)
-export function useToggleSaveJobForDetail(jobId: string) {
-  const utils = trpc.useUtils();
-
-  const { mutateAsync, isPending } = trpc.job.toogleSaveJob.useMutation({
-    onMutate: async () => {
-      // Cancel any outgoing refetches for both queries
-      await utils.job.getAll.cancel();
-      await utils.job.getOne.cancel();
-
-      // Snapshot the previous values
-      const previousJobs = utils.job.getAll.getData();
-      const previousJob = utils.job.getOne.getData({ jobId });
-
-      // Optimistically update the getAll cache
-      utils.job.getAll.setData(undefined, (old) => {
-        if (!old) return old;
-
-        return old.map((item) => {
-          if (item.job.id === jobId) {
-            return {
-              ...item,
-              isSaved: !item.isSaved,
-            };
-          }
-          return item;
-        });
-      });
-
-      // Optimistically update the getOne cache
-      utils.job.getOne.setData({ jobId }, (old) => {
-        if (!old) return old;
-
-        return {
-          ...old,
-          isSaved: !old.isSaved,
-        };
-      });
-
-      return { previousJobs, previousJob };
-    },
-    onSuccess: async (data) => {
-      toast.success(data.message);
-    },
-    onError: (error, variables, context) => {
-      // Rollback on error
-      if (context?.previousJobs) {
-        utils.job.getAll.setData(undefined, context.previousJobs);
-      }
-      if (context?.previousJob) {
-        utils.job.getOne.setData({ jobId }, context.previousJob);
-      }
-      console.error("Failed to save job:", error);
-      toast.error("Failed to save job");
-    },
-    onSettled: () => {
-      // Always refetch to ensure server state is in sync
-      utils.job.invalidate();
-    },
-  });
-
-  const toggle = async () => {
-    if (!jobId) {
-      console.error("JobId is required");
-      return;
-    }
-    try {
-      await mutateAsync({ jobId });
-    } catch (error) {
-      console.error("Error saving job:", error);
-    }
-  };
-
-  return { toggle, isPending };
+  return { toggle: (jobId: string) => mutate({ jobId }), isPending };
 }
 
 export const useSubmitApplicationForm = () => {

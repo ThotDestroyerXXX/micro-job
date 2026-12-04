@@ -83,7 +83,7 @@ const JobCard = ({
                 </div>
               </div>
 
-              <HeartSave jobId={job.id} isSaved={isSaved} isDetail={true} />
+              <HeartSave jobId={job.id} isSaved={isSaved} />
             </div>
 
             {/* Location & Time */}

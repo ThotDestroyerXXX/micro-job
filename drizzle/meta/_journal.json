@@ -22,6 +22,13 @@
       "when": 1796364131563,
       "tag": "0002_unique_keys",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796365302216,
+      "tag": "0003_indexes",
+      "breakpoints": true
     }
   ]
 }

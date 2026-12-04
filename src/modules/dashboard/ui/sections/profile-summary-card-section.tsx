@@ -33,7 +33,7 @@ export default function ProfileSummaryCard({
             <div className='flex items-center sm:space-x-4 sm:flex-row text-center sm:text-start flex-col'>
               <Avatar className='h-16 w-16 border-2 border-white/20'>
                 <AvatarImage
-                  src={user.image ?? "/images/auth-image.jpg"}
+                  src={user.image ?? "/images/avatar-fallback.webp"}
                   alt={user.name}
                 />
                 <AvatarFallback className='bg-white/20 text-white'>

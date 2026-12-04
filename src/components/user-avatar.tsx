@@ -16,7 +16,7 @@ export default function UserAvatar({
       {...props}
     >
       <AvatarImage
-        src={image ?? "/images/auth-image.jpg"}
+        src={image ?? "/images/avatar-fallback.webp"}
         alt={alt}
         className='shrink-0 object-cover'
       />

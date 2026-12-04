@@ -18,11 +18,12 @@ const filledList = sql.join(
   sql`, `
 );
 
-/**
- * For queries grouped by job and joined to its applications: true while fewer
- * workers have been accepted than the job needs.
- */
-export const hasOpenPosition = sql`count(${job_application.id}) filter (where ${job_application.status} in (${filledList})) < coalesce(${job.workers_needed}, 1)`;
+/** True while fewer workers have been accepted than the job needs. */
+export const hasOpenPosition = sql`(
+  select count(*) from ${job_application}
+   where ${job_application.jobId} = ${job.id}
+     and ${job_application.status} in (${filledList})
+) < coalesce(${job.workers_needed}, 1)`;
 
 /** How many of a job's positions are taken. Accepts a transaction. */
 export async function countFilledPositions(

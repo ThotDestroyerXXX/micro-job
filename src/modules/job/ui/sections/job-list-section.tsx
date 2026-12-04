@@ -1,5 +1,6 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
+import { useDebounce } from "use-debounce";
 import JobSort from "../components/job-sort";
 import ViewModeToggle from "../components/view-mode-toogle";
 import { trpc } from "@/trpc/client";
@@ -9,110 +10,65 @@ import { Button } from "@/components/ui/button";
 import JobCard from "../components/job-card";
 import JobFilter from "../components/job-filter";
 import Link from "next/link";
-import { PAY_FILTER_MAX } from "@/constant";
+import {
+  DEFAULT_JOB_FILTERS,
+  JobListFilters,
+  JobSort as SortOption,
+  toJobListInput,
+} from "../../config/job-list.config";
 
 export default function JobList() {
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
-  const [sortBy, setSortBy] = useState("newest");
-  const [selectedCategory, setSelectedCategory] = useState("All Categories");
-  const [selectedJobType, setSelectedJobType] = useState("All Types");
-  const [selectedLocation, setSelectedLocation] = useState("All Locations");
-  const [payRange, setPayRange] = useState<[number, number]>([
-    0,
-    PAY_FILTER_MAX,
-  ]);
+  const [filters, setFilters] = useState(DEFAULT_JOB_FILTERS);
+  const change =
+    <K extends keyof JobListFilters>(key: K) =>
+    (value: JobListFilters[K]) =>
+      setFilters((current) => ({ ...current, [key]: value }));
 
-  const [data] = trpc.job.getAll.useSuspenseQuery();
+  // Wait for the slider to settle before asking the server
+  const [payRange] = useDebounce(filters.payRange, 300);
+  const input = useMemo(
+    () => toJobListInput({ ...filters, payRange }),
+    [filters, payRange]
+  );
+  // The previous results stay on screen while new ones load
+  const shownInput = useDeferredValue(input);
+  const [data, query] = trpc.job.getAll.useSuspenseInfiniteQuery(shownInput, {
+    getNextPageParam: (lastPage) => lastPage.nextCursor,
+  });
 
-  const filteredJobs = useMemo(() => {
-    const filtered = data.filter((job) => {
-      // Category filter
-      if (
-        selectedCategory !== "All Categories" &&
-        job.job.category !== selectedCategory
-      ) {
-        return false;
-      }
-
-      // Job type filter
-      if (
-        selectedJobType !== "All Types" &&
-        job.job.job_type !== selectedJobType
-      ) {
-        return false;
-      }
-
-      // Location filter
-      if (
-        selectedLocation !== "All Locations" &&
-        job.job.location_type !== selectedLocation
-      ) {
-        return false;
-      }
-
-      // Pay range filter
-      const payAmount = Number(job.job.pay_amount ?? 0);
-      const belowMaximum =
-        payRange[1] >= PAY_FILTER_MAX || payAmount <= payRange[1];
-      if (payAmount < payRange[0] || !belowMaximum) {
-        return false;
-      }
-
-      return true;
-    });
-
-    // Sort jobs
-    switch (sortBy) {
-      case "newest":
-        filtered.sort(
-          (a, b) =>
-            new Date(b.job.createdAt ?? 0).getTime() -
-            new Date(a.job.createdAt ?? 0).getTime()
-        );
-        break;
-      case "highest-pay":
-        filtered.sort((a, b) => {
-          return Number(b.job.pay_amount ?? 0) - Number(a.job.pay_amount ?? 0);
-        });
-        break;
-      case "deadline":
-        filtered.sort(
-          (a, b) =>
-            new Date(a.job.expires_at ?? "").getTime() -
-            new Date(b.job.expires_at ?? "").getTime()
-        );
-        break;
-    }
-
-    return filtered;
-  }, [
-    data,
-    sortBy,
-    selectedCategory,
-    selectedJobType,
-    selectedLocation,
-    payRange,
-  ]);
+  // A job posted while browsing can shift one onto two pages
+  const jobs = [
+    ...new Map(
+      data.pages.flatMap((page) => page.items).map((item) => [item.job.id, item])
+    ).values(),
+  ];
+  const total = data.pages[data.pages.length - 1].total;
 
   return (
     <>
       <div className='flex items-center justify-between gap-4 mb-8'>
-        <JobSort setSortBy={setSortBy} sortBy={sortBy} />
+        <JobSort
+          setSortBy={(value) => change("sort")(value as SortOption)}
+          sortBy={filters.sort}
+        />
         <ViewModeToggle viewMode={viewMode} setViewMode={setViewMode} />
       </div>
       <div className='flex gap-8'>
         <JobFilter
-          selectedCategory={selectedCategory}
-          setSelectedCategory={setSelectedCategory}
-          selectedJobType={selectedJobType}
-          setSelectedJobType={setSelectedJobType}
-          selectedLocation={selectedLocation}
-          setSelectedLocation={setSelectedLocation}
-          payRange={payRange}
-          setPayRange={setPayRange}
+          selectedCategory={filters.category}
+          setSelectedCategory={change("category")}
+          selectedJobType={filters.jobType}
+          setSelectedJobType={change("jobType")}
+          selectedLocation={filters.locationType}
+          setSelectedLocation={change("locationType")}
+          payRange={filters.payRange}
+          setPayRange={change("payRange")}
         />
-        <div className='flex-1'>
-          {filteredJobs.length === 0 ? (
+        <div
+          className={`flex-1 transition-opacity ${input === shownInput ? "" : "opacity-60"}`}
+        >
+          {jobs.length === 0 ? (
             <Card className='p-16 text-center shadow-lg border-0 bg-white'>
               <div className='text-gray-400'>
                 <Search className='h-16 w-16 mx-auto mb-6 opacity-50' />
@@ -129,7 +85,7 @@ export default function JobList() {
             <div
               className={`space-y-6 ${viewMode === "grid" ? "grid grid-cols-1 xl:grid-cols-2 gap-8" : "flex flex-col w-full"}`}
             >
-              {filteredJobs.map((job) => (
+              {jobs.map((job) => (
                 <Link key={job.job.id} href={`/job/${job.job.id}`}>
                   <JobCard
                     job={job.job}
@@ -142,19 +98,24 @@ export default function JobList() {
             </div>
           )}
 
-          {/* Load More Button */}
-          {filteredJobs.length > 0 && (
+          {jobs.length > 0 && (
             <div className='mt-12 text-center'>
-              <Button
-                size='lg'
-                variant='outline'
-                className='bg-white shadow-lg hover:shadow-xl transition-shadow'
-              >
-                Load More Opportunities
-                <ChevronDown className='h-4 w-4 ml-2' />
-              </Button>
+              {query.hasNextPage && (
+                <Button
+                  size='lg'
+                  variant='outline'
+                  className='bg-white shadow-lg hover:shadow-xl transition-shadow'
+                  onClick={() => query.fetchNextPage()}
+                  disabled={query.isFetchingNextPage}
+                >
+                  {query.isFetchingNextPage
+                    ? "Loading..."
+                    : "Load More Opportunities"}
+                  <ChevronDown className='h-4 w-4 ml-2' />
+                </Button>
+              )}
               <p className='text-sm text-gray-500 mt-3'>
-                Showing {filteredJobs.length} of 500+ available jobs
+                Showing {jobs.length} of {total} available jobs
               </p>
             </div>
           )}

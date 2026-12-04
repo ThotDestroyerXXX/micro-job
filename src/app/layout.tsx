@@ -5,7 +5,6 @@ import { Toaster } from "@/components/ui/sonner";
 
 import { TRPCProvider } from "@/trpc/client";
 import localFont from "next/font/local";
-import { ReactScan } from "@/components/react-scan";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -15,10 +14,14 @@ const geistSans = Geist({
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+  // Rarely used, so only downloaded when a page needs it
+  preload: false,
 });
 
+// The logo font, applied with the `font-baumans` class
 const baumans = localFont({
   src: "./fonts/Baumans-Regular.ttf",
+  variable: "--font-baumans-file",
 });
 
 export const metadata: Metadata = {
@@ -32,11 +35,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang='en'>
-      <ReactScan />
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} ${baumans.className} antialiased bg-gray-50`}
-      >
+    <html
+      lang='en'
+      className={`${geistSans.variable} ${geistMono.variable} ${baumans.variable}`}
+    >
+      <body className='font-sans antialiased bg-gray-50'>
         <TRPCProvider>
           <div className='w-full max-w-7xl mx-auto'>{children}</div>
           <Toaster richColors expand={true} visibleToasts={6} />

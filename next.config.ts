@@ -11,6 +11,11 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  images: {
+    // AVIF is considerably smaller than WebP for photographs
+    formats: ["image/avif", "image/webp"],
+    qualities: [60, 75],
+  },
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];
   },

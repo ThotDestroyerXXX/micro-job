@@ -3,34 +3,32 @@ import { Heart } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { Button } from "./ui/button";
-import {
-  useToggleSaveJob,
-  useToggleSaveJobForDetail,
-} from "@/modules/job/hooks/use-job-hook";
+import { useToggleSaveJob } from "@/modules/job/hooks/use-job-hook";
 
 export default function HeartSave({
   jobId,
   isSaved,
-  isDetail = false,
 }: Readonly<{
   jobId: string;
   isSaved: boolean;
-  isDetail?: boolean;
 }>) {
-  const { toggleSaveJob } = useToggleSaveJob();
-  const { toggle } = useToggleSaveJobForDetail(jobId);
-  const { data: session, isPending } = authClient.useSession();
+  const { toggle, isPending } = useToggleSaveJob();
+  const { data: session, isPending: isLoadingSession } =
+    authClient.useSession();
   const router = useRouter();
   return (
     <Button
       variant='ghost'
       size='sm'
+      aria-label={isSaved ? "Remove from saved jobs" : "Save job"}
+      aria-pressed={isSaved}
+      disabled={isPending}
       onClick={(e) => {
+        // The heart sits inside the card's link
         e.stopPropagation();
         e.preventDefault();
-        if (!session && !isPending) return router.push("/login");
-        if (isDetail) return toggle();
-        toggleSaveJob(jobId);
+        if (!session && !isLoadingSession) return router.push("/login");
+        toggle(jobId);
       }}
       className='p-2 hover:bg-red-50 shrink-0 transition-colors'
     >

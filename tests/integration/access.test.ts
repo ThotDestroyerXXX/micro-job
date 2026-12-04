@@ -10,6 +10,19 @@ const callerFor = (userId: string | null, isBanned = false) =>
   createCaller({ userId, userRole: userId ? "user" : null, isBanned });
 const guest = () => callerFor(null);
 
+/** Every page of the public list. */
+async function listAll(caller: ReturnType<typeof callerFor>) {
+  const first = await caller.job.getAll({ limit: 50 });
+  const items = [...first.items];
+  let cursor = first.nextCursor;
+  while (cursor !== null) {
+    const page = await caller.job.getAll({ limit: 50, cursor });
+    items.push(...page.items);
+    cursor = page.nextCursor;
+  }
+  return items;
+}
+
 const PUBLIC_USER_KEYS = [
   "bio",
   "createdAt",
@@ -89,7 +102,7 @@ afterAll(async () => {
 describe("public browsing", () => {
   it("lists only open, visible, unfilled jobs", async () => {
     for (const caller of [guest(), callerFor(owner)]) {
-      const listed = (await caller.job.getAll()).map((item) => item.job.id);
+      const listed = (await listAll(caller)).map((item) => item.job.id);
       expect(listed).toContain(jobs.open);
       for (const id of [jobs.hidden, jobs.expired, jobs.inactive, jobs.full]) {
         expect(listed).not.toContain(id);
@@ -98,7 +111,7 @@ describe("public browsing", () => {
   });
 
   it("never exposes private user data", async () => {
-    const list = await guest().job.getAll();
+    const list = await listAll(guest());
     const mine = list.filter((item) => item.job.id === jobs.open);
     const detail = await guest().job.getOne({ jobId: jobs.open });
     const applicants = await callerFor(owner).job.getOwnJob({

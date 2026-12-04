@@ -118,6 +118,56 @@ test("explains what is missing from an incomplete job", async () => {
   ).toBeVisible();
 });
 
+test("loads the job list one page at a time", async () => {
+  await pool.query(
+    `insert into job (id, user_id, title, category, job_type, location_type, pay_amount, pay_type, schedule, start_date, end_date, workers_needed, is_visible, is_active, expires_at, created_at)
+     select 'e2e-more-' || $2 || i, id, 'E2E filler ' || i, 'Other', 'One-time', 'remote', 5, 'Hourly',
+            '[{"day":"Monday","startTime":"09:00","endTime":"10:00"}]', current_date + 3, current_date + 3, 1, true, true, current_date + 30, now() - interval '1 day' - (i || ' minutes')::interval
+       from "user", generate_series(1, 14) i where email = $1`,
+    [employer.email, stamp]
+  );
+
+  const page = workerPage;
+  await page.goto("/job");
+  await expect(page.getByText(/^Showing 12 of \d+ available jobs$/)).toBeVisible();
+  const cards = page.locator('a[href^="/job/"] [data-slot="card"]');
+  await expect(cards).toHaveCount(12);
+
+  await page.getByRole("button", { name: "Load More Opportunities" }).click();
+  await expect(cards).not.toHaveCount(12);
+  await expect(page.getByText("E2E filler 14", { exact: true })).toBeVisible();
+
+  await pool.query("delete from job where id like 'e2e-more-%'");
+});
+
+test("remembers a saved job", async () => {
+  const page = workerPage;
+  await page.goto(`/job/${jobId}`);
+  const save = page.getByRole("button", { name: "Save job" });
+  const saved = page.getByRole("button", { name: "Remove from saved jobs" });
+  await page.waitForLoadState("networkidle");
+  await save.click();
+  await expect(page.getByText("Job saved successfully")).toBeVisible();
+  await expect(saved).toBeEnabled();
+
+  // Both the list and the detail page show it after a reload
+  await page.goto("/job");
+  await expect(saved).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await saved.click();
+  await expect(page.getByText("Job unsaved successfully")).toBeVisible();
+  await page.reload();
+  await expect(save).toBeVisible();
+});
+
+test("shows a not-found page for jobs that do not exist", async () => {
+  for (const url of ["/job/no-such-job", "/job/manage-applications/no-such-job"]) {
+    const response = await workerPage.goto(url);
+    expect(response!.status(), url).toBe(404);
+    await expect(workerPage.getByText("We could not find that page.")).toBeVisible();
+  }
+});
+
 test("filters the job list by location", async () => {
   const page = workerPage;
   await page.goto("/job");
