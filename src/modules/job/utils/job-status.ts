@@ -50,6 +50,10 @@ export function getJobStatus(
   };
 }
 
+export function isWithinDays(date: string | Date, days: number): boolean {
+  return new Date(date).getTime() - Date.now() < days * 24 * 60 * 60 * 1000;
+}
+
 export function getStatusIcon(status: JobStatus) {
   switch (status) {
     case "active":

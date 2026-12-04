@@ -5,7 +5,7 @@ import {
   Head,
   Html,
   Tailwind,
-} from "@react-email/components";
+} from "react-email";
 
 export const Layout = ({
   children,

@@ -8,7 +8,7 @@ import {
   user,
   user_availability,
 } from "@/db/schema";
-import { v4 as uuidv4 } from "uuid";
+import { randomUUID } from "node:crypto";
 import { jobInputSchema } from "../config/job.config";
 import { time } from "drizzle-orm/pg-core";
 import { and, eq, count, gt, desc, lt, inArray } from "drizzle-orm";
@@ -44,7 +44,7 @@ export const jobRouter = createTRPCRouter({
         is_active,
         image,
       } = input;
-      const jobId = uuidv4();
+      const jobId = randomUUID();
       if (!ctx.userId) {
         throw new Error("User is not authenticated.");
       }
@@ -193,7 +193,7 @@ export const jobRouter = createTRPCRouter({
       await db
         .insert(job_favorite)
         .values({
-          id: uuidv4(),
+          id: randomUUID(),
           userId: ctx.userId,
           jobId: jobId,
         })
@@ -545,7 +545,7 @@ export const jobRouter = createTRPCRouter({
       await db
         .insert(job_application)
         .values({
-          id: uuidv4(),
+          id: randomUUID(),
           userId: ctx.userId,
           jobId: jobId,
           application_reason: coverLetter,

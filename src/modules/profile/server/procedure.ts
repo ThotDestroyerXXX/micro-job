@@ -7,7 +7,7 @@ import { z } from "zod";
 import db from "@/db";
 import { dayEnum, user, user_availability } from "@/db/schema";
 import { and, eq } from "drizzle-orm";
-import { v4 as uuidv4 } from "uuid";
+import { randomUUID } from "node:crypto";
 
 export const profileRouter = createTRPCRouter({
   changeAccepting: protectedProcedure
@@ -72,7 +72,7 @@ export const profileRouter = createTRPCRouter({
         await db
           .insert(user_availability)
           .values({
-            id: uuidv4(),
+            id: randomUUID(),
             userId,
             day_of_week: dayOfWeek,
             isBusy: isBusy,

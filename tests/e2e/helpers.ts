@@ -1,0 +1,73 @@
+import { expect, type Browser, type Page } from "@playwright/test";
+import type { Pool } from "pg";
+import { latestEmailOtp, testEmail } from "../support/db";
+
+export const PASSWORD = "E2e-password-123";
+
+export interface TestUser {
+  username: string;
+  email: string;
+}
+
+export function makeUser(role: string, stamp: string): TestUser {
+  return {
+    username: `e2e${role}${stamp}`,
+    email: testEmail("e2e", `${role}-${stamp}`),
+  };
+}
+
+/** A page in its own browser context that records uncaught page errors. */
+export async function newPage(
+  browser: Browser,
+  errors: string[]
+): Promise<Page> {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  page.on("pageerror", (error) =>
+    errors.push(`${page.url()}: ${error.message}`)
+  );
+  return page;
+}
+
+export async function register(page: Page, pool: Pool, user: TestUser) {
+  await page.goto("/register");
+  await page.getByLabel("First Name").fill("End");
+  await page.getByLabel("Last Name").fill("Tester");
+  await page.getByLabel("Email").fill(user.email);
+  await page.getByLabel("Username").fill(user.username);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByLabel("Confirm Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Register" }).click();
+  await page.waitForURL("**/otp-verification");
+
+  const input = page.locator("input[data-input-otp]");
+  await input.waitFor();
+  // The code is stored while the page renders; wait for it to appear
+  await expect
+    .poll(() => latestEmailOtp(pool, user.email).catch(() => null))
+    .not.toBeNull();
+  await page.waitForLoadState("networkidle");
+  await input.fill(await latestEmailOtp(pool, user.email));
+  await page.getByRole("button", { name: "Verify OTP" }).click();
+  await page.waitForURL((url) => url.pathname === "/");
+}
+
+export async function login(page: Page, user: TestUser) {
+  await page.goto("/login");
+  await page.getByLabel("Username").fill(user.username);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Login", exact: true }).last().click();
+  await page.waitForURL((url) => url.pathname === "/");
+}
+
+/** Picks the 15th of next month in the currently open calendar popover. */
+export async function pickNextMonth15(page: Page, label: string) {
+  await page.getByLabel(label).click();
+  await page.getByRole("button", { name: /next month/i }).click();
+  await page
+    .getByRole("gridcell")
+    .getByRole("button")
+    .filter({ hasText: /^15$/ })
+    .click();
+  await page.keyboard.press("Escape");
+}

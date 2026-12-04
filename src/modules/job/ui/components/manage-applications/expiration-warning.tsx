@@ -1,6 +1,7 @@
 import { AlertCircle } from "lucide-react";
 import { formatDateShort } from "@/lib/utils";
 import { EXPIRATION_WARNING_DAYS } from "../../../constants/job-card-constants";
+import { isWithinDays } from "../../../utils/job-status";
 
 interface ExpirationWarningProps {
   expiresAt: string | null;
@@ -15,13 +16,7 @@ export default function ExpirationWarning({
     return null;
   }
 
-  const expirationTime = new Date(expiresAt).getTime();
-  const currentTime = Date.now();
-  const warningThreshold = EXPIRATION_WARNING_DAYS * 24 * 60 * 60 * 1000;
-
-  const shouldShowWarning = expirationTime - currentTime < warningThreshold;
-
-  if (!shouldShowWarning) {
+  if (!isWithinDays(expiresAt, EXPIRATION_WARNING_DAYS)) {
     return null;
   }
 

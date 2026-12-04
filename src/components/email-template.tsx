@@ -1,4 +1,4 @@
-import { Button, Heading, Section, Text } from "@react-email/components";
+import { Button, Heading, Section, Text } from "react-email";
 import { Layout } from "@/components/email-layout";
 
 export const component = (otp: string) => (
