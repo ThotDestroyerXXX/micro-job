@@ -38,17 +38,15 @@ export default function LocationAvailabilitySection({
 
         <div>
           <h4 className='font-medium mb-2'>Weekly Availability</h4>
-          <AvailabilityCardSuspense
-            setLoading={setLoading}
-            loading={loading}
-          />
+          <AvailabilityCardSuspense setLoading={setLoading} loading={loading} />
         </div>
 
         <div className='flex items-center justify-between gap-3'>
           <div>
             <h4 className='font-medium'>Accepting New Jobs</h4>
             <p className='text-sm text-muted-foreground'>
-              Toggle your availability status
+              When off, employers see it on your applications and profile, and
+              no jobs are recommended to you. You can still apply.
             </p>
           </div>
           <Switch

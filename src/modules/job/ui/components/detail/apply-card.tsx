@@ -4,7 +4,8 @@ import type { PublicJob } from "@/db/selects";
 import ReasonModal from "./reason-modal";
 import VerifyEmailButton from "@/modules/profile/ui/components/verify-email-button";
 import Link from "next/link";
-import { MessageCircle } from "lucide-react";
+import { CalendarCheck, MessageCircle } from "lucide-react";
+import { Fit, fitCount } from "../../../utils/availability";
 import { CLOSED_LABELS, ClosedReason } from "../../../utils/application-rules";
 
 /** What the viewer's own application is called once it is sent. */
@@ -18,11 +19,39 @@ const SENT_LABELS: Record<string, string> = {
 
 const BIG = "w-full h-12 text-lg font-semibold mb-4";
 
+function AvailabilityNote({
+  hasAvailability,
+  fit,
+}: Readonly<{ hasAvailability: boolean; fit: Fit | null }>) {
+  if (!hasAvailability) {
+    return (
+      <p className='mb-4 text-sm text-gray-600'>
+        <Link href='/profile' className='text-blue-600'>
+          Set your free days
+        </Link>{" "}
+        to see whether this job fits them.
+      </p>
+    );
+  }
+  if (!fit) return null;
+  return (
+    <p
+      className={`mb-4 flex items-center gap-2 rounded-lg p-3 text-sm ${
+        fit.fits ? "bg-green-50 text-green-800" : "bg-amber-50 text-amber-900"
+      }`}
+    >
+      <CalendarCheck className='h-4 w-4 shrink-0' />
+      {fit.fits ? "Fits your free days" : `You are free ${fitCount(fit)}`}
+    </p>
+  );
+}
+
 export default function ApplyCard({
   applicants,
   jobs,
   applicationStatus,
   applicationId,
+  viewer,
   isLoggedIn,
   isVerified,
   closedReason,
@@ -34,6 +63,12 @@ export default function ApplyCard({
   /** The viewer's own application, if they ever sent one */
   applicationStatus: string | null;
   applicationId: string | null;
+  /** Known for signed-in visitors only */
+  viewer: {
+    acceptingJobs: boolean;
+    hasAvailability: boolean;
+    fit: Fit | null;
+  } | null;
   isLoggedIn: boolean;
 }>) {
   const withdrawn = applicationStatus === "withdrawn";
@@ -84,6 +119,7 @@ export default function ApplyCard({
       <ReasonModal
         jobs={jobs}
         label={withdrawn ? "Apply Again" : "Apply Now"}
+        acceptingJobs={viewer?.acceptingJobs !== false}
       />
     );
   };
@@ -100,6 +136,7 @@ export default function ApplyCard({
           </div>
         </div>
         {action()}
+        {viewer && <AvailabilityNote {...viewer} />}
 
         <div className='space-y-3 text-sm'>
           <div className='flex items-center justify-between'>

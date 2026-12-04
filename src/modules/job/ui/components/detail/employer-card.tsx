@@ -1,5 +1,4 @@
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Shield } from "lucide-react";
 import Link from "next/link";
 import Rating from "@/components/rating";
 import { Button } from "@/components/ui/button";
@@ -32,9 +31,6 @@ export default function EmployerCard({
               <h3 className='font-semibold text-gray-900 break-all'>
                 {employer.name}
               </h3>
-              {employer.isVerified && (
-                <Shield className='h-4 w-4 text-blue-500' />
-              )}
             </div>
             <div className='mt-1 text-sm'>
               <Rating

@@ -159,12 +159,15 @@ describe("saving and recommendations", () => {
 
   it("rank open jobs by matching skills, ignoring letter case", async () => {
     const data = await callerFor(viewer).dashboard.getDashboardData();
-    expect(data.recommendedJobs).toHaveLength(3);
-    expect(data.recommendedJobs[0]).toMatchObject({
+    expect(data.recommended.jobs).toHaveLength(3);
+    expect(data.recommended.jobs[0]).toMatchObject({
       job: { id: jobIds[7] },
-      match_score: 1,
-      match_percent: 50,
+      matchPercent: 50,
     });
+    // The viewer has applied to the first job, so it is not suggested
+    expect(data.recommended.jobs.map((item) => item.job.id)).not.toContain(
+      jobIds[0]
+    );
     expect(data.upcomingJobs).toHaveLength(1);
     expect(data.recentActivity).toHaveLength(1);
   });

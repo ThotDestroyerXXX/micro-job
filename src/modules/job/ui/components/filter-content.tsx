@@ -1,5 +1,7 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
+import { MY_LEVELS } from "../../utils/availability";
 import {
   Select,
   SelectTrigger,
@@ -16,9 +18,13 @@ import {
   JobListFilters,
 } from "../../config/job-list.config";
 
+/** Whether the visitor can filter by the days they are free. */
+export type AvailabilityState = "guest" | "unset" | "set";
+
 export interface FilterProps {
   filters: JobListFilters;
   onChange: (changes: Partial<JobListFilters>) => void;
+  availability: AvailabilityState;
 }
 
 const SELECTS = [
@@ -40,9 +46,17 @@ const SELECTS = [
     all: DEFAULT_JOB_FILTERS.locationType,
     options: LOCATION_TYPES,
   },
+  {
+    key: "level",
+    label: "Your Experience",
+    all: DEFAULT_JOB_FILTERS.level,
+    options: MY_LEVELS,
+  },
 ] as const;
 
-function PayRange({ filters, onChange }: Readonly<FilterProps>) {
+type ChangeProps = Pick<FilterProps, "filters" | "onChange">;
+
+function PayRange({ filters, onChange }: Readonly<ChangeProps>) {
   // Follows the thumb while dragging; the search runs when it is released
   const [dragged, setDragged] = useState<[number, number] | null>(null);
   const [min, max] = dragged ?? filters.payRange;
@@ -78,12 +92,15 @@ function PayRange({ filters, onChange }: Readonly<FilterProps>) {
 export default function FilterContent({
   filters,
   onChange,
+  availability,
 }: Readonly<FilterProps>) {
   const clearFilters = () =>
     onChange({
       category: DEFAULT_JOB_FILTERS.category,
       jobType: DEFAULT_JOB_FILTERS.jobType,
       locationType: DEFAULT_JOB_FILTERS.locationType,
+      level: DEFAULT_JOB_FILTERS.level,
+      fitsMe: false,
       payRange: DEFAULT_JOB_FILTERS.payRange,
     });
 
@@ -112,6 +129,25 @@ export default function FilterContent({
       ))}
 
       <PayRange filters={filters} onChange={onChange} />
+
+      {availability === "set" && (
+        <label className='flex items-center gap-2 text-sm'>
+          <input
+            type='checkbox'
+            checked={filters.fitsMe}
+            onChange={(event) => onChange({ fitsMe: event.target.checked })}
+          />
+          Fits my availability
+        </label>
+      )}
+      {availability === "unset" && (
+        <p className='text-sm text-gray-600'>
+          <Link href='/profile' className='text-blue-600'>
+            Set your free days
+          </Link>{" "}
+          to see only jobs that fit them.
+        </p>
+      )}
 
       <Button
         onClick={clearFilters}

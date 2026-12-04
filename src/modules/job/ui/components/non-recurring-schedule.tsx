@@ -15,8 +15,6 @@ import {
   UseFieldArrayAppend,
 } from "react-hook-form";
 import { JobFormData } from "../../config/job.config";
-import { DAYS } from "@/db/enums";
-import SelectForm from "@/components/select-form";
 
 interface NonRecurringScheduleProps {
   form: UseFormReturn<JobFormData>;
@@ -52,10 +50,11 @@ export function NonRecurringSchedule({
         </Button>
       )}
 
-      {fields.map((field, index) => (
+      {/* One set of working hours; the weekday follows from the dates */}
+      {fields.slice(0, 1).map((field, index) => (
         <div key={field.id} className='border rounded-lg p-4'>
           <div className='flex items-center justify-between mb-3'>
-            <Label className='text-sm font-medium'>Time Slot {index + 1}</Label>
+            <Label className='text-sm font-medium'>Working Hours</Label>
             <Button
               type='button'
               onClick={() => remove(index)}
@@ -66,19 +65,7 @@ export function NonRecurringSchedule({
             </Button>
           </div>
 
-          <div className='grid grid-cols-3 gap-4 max-sm:grid-cols-1'>
-            <FormField
-              control={form.control}
-              name={`schedule.${index}.day` as const}
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Day</FormLabel>
-                  <SelectForm field={field} list={DAYS} />
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
+          <div className='grid grid-cols-2 gap-4 max-sm:grid-cols-1'>
             <FormField
               control={form.control}
               name={`schedule.${index}.start_time` as const}

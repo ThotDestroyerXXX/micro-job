@@ -23,6 +23,13 @@ import UserAvatar from "@/components/user-avatar";
 import { getApplicationStatusColor } from "@/modules/job/utils/job-status";
 import { formatDateShort, getExperienceLevel } from "@/lib/utils";
 import ApplicantDetailModal from "./applicant-detail-modal";
+import type { Day } from "@/db/enums";
+import { CalendarCheck } from "lucide-react";
+import {
+  availabilityFit,
+  describeFit,
+  jobDays,
+} from "@/modules/job/utils/availability";
 import { useHandleApplicationStatusChange } from "@/modules/job/hooks/use-job-hook";
 
 export default function ApplicantCard({
@@ -35,6 +42,8 @@ export default function ApplicantCard({
   contact: Contact | null;
   engagement: Engagement;
   job: {
+    job_type: string | null;
+    schedule: { day: Day }[] | null;
     start_date: string | null;
     end_date: string | null;
     pay_type: string | null;
@@ -55,6 +64,7 @@ export default function ApplicantCard({
     job.end_date ?? "",
     !!jobApplication.completion_requested_at
   );
+  const fit = availabilityFit(jobDays(job), applicant.availability);
   return (
     <Card className='hover:shadow-lg transition-all duration-300 border-0 bg-white w-full'>
       <CardContent>
@@ -115,6 +125,19 @@ export default function ApplicantCard({
 
             {/* Stats Row */}
             <div className='flex flex-wrap items-center gap-x-6 gap-y-2 mb-4 text-sm'>
+              <div
+                className={`flex items-center gap-1 ${
+                  fit?.fits ? "text-green-700" : "text-gray-600"
+                }`}
+              >
+                <CalendarCheck className='h-4 w-4' />
+                <span>{describeFit(fit)}</span>
+              </div>
+              {applicant.isAcceptingJobs === false && (
+                <Badge className='border-0 bg-amber-100 text-amber-900'>
+                  Not taking new work
+                </Badge>
+              )}
               <div className='flex items-center gap-1 text-gray-600'>
                 <Briefcase className='h-4 w-4' />
                 <span>
@@ -195,6 +218,7 @@ export default function ApplicantCard({
               <ApplicantDetailModal
                 applicant={applicant}
                 jobApplication={jobApplication}
+                fit={fit}
               />
             </div>
           </div>

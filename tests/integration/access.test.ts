@@ -34,7 +34,6 @@ const PUBLIC_USER_KEYS = [
   "employerRating",
   "id",
   "image",
-  "isVerified",
   "location",
   "name",
   "rating",
@@ -131,6 +130,7 @@ describe("public browsing", () => {
         "availability",
         "cancelledCount",
         "completedCount",
+        "isAcceptingJobs",
         "reviewCount",
         "skills",
       ].sort()

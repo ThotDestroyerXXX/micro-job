@@ -148,15 +148,6 @@ export default function BasicInfoSection({
                         Email Verified
                       </Badge>
                     )}
-                    {user.phoneNumberVerified && (
-                      <Badge
-                        variant='outline'
-                        className='text-green-600 border-green-200'
-                      >
-                        <CheckCircle className='h-3 w-3 mr-1' />
-                        Phone Verified
-                      </Badge>
-                    )}
                   </div>
                 </div>
               </div>

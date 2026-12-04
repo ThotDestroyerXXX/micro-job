@@ -1,6 +1,6 @@
 "use client";
 import { Card, CardContent } from "@/components/ui/card";
-import { DollarSign, Clock, MapPin, Shield } from "lucide-react";
+import { DollarSign, Clock, MapPin } from "lucide-react";
 import Rating from "@/components/rating";
 import { Badge } from "@/components/ui/badge";
 import type { PublicJob, PublicUser } from "@/db/selects";
@@ -140,9 +140,6 @@ const JobCard = ({
                     <p className='font-semibold text-gray-900 truncate'>
                       {userJob.name}
                     </p>
-                    {userJob.isVerified && (
-                      <Shield className='h-4 w-4 text-blue-500 shrink-0' />
-                    )}
                   </div>
                   <div className='flex items-center gap-3 text-xs text-gray-600'>
                     <Rating value={userJob.employerRating} />

@@ -23,15 +23,18 @@ export interface JobTerms {
   longitude: number | null;
 }
 
-// Times may or may not carry seconds
-const slots = (schedule: ScheduleSlot[]) =>
-  schedule
+// Times may or may not carry seconds. Only a recurring job's weekdays are the
+// employer's choice: otherwise the day follows from the dates
+const slots = ({ job_type, schedule }: JobTerms) => {
+  const recurring = job_type === "Recurring";
+  return (recurring ? schedule : schedule.slice(0, 1))
     .map(
       (slot) =>
-        `${slot.day} ${slot.start_time.slice(0, 5)}-${slot.end_time.slice(0, 5)}`
+        `${recurring ? slot.day : ""} ${slot.start_time.slice(0, 5)}-${slot.end_time.slice(0, 5)}`
     )
     .sort()
     .join();
+};
 
 const PARTS: [string, (terms: JobTerms) => unknown][] = [
   [
@@ -39,7 +42,7 @@ const PARTS: [string, (terms: JobTerms) => unknown][] = [
     (t) => [t.pay_amount, t.pay_type, t.preferred_payment_method].join("|"),
   ],
   ["dates", (t) => [t.start_date, t.end_date].join("|")],
-  ["schedule", (t) => [t.job_type, slots(t.schedule)].join("|")],
+  ["schedule", (t) => [t.job_type, slots(t)].join("|")],
   [
     "location",
     (t) =>

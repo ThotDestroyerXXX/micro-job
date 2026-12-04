@@ -12,13 +12,7 @@ export const DAYS = [
   "Sunday",
 ] as const;
 
-export const JOB_TYPES = [
-  "One-time",
-  "Recurring",
-  "Hourly",
-  "Fixed Price",
-  "Project-based",
-] as const;
+export const JOB_TYPES = ["One-time", "Recurring", "Project-based"] as const;
 
 export const LOCATION_TYPES = ["remote", "on-site", "hybrid"] as const;
 
@@ -40,7 +34,6 @@ export const PAYMENT_METHODS = [
   "Bank Transfer",
   "PayPal",
   "Digital Wallet",
-  "Platform Wallet",
 ] as const;
 
 export const JOB_CATEGORIES = [

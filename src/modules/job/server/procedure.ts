@@ -39,6 +39,8 @@ import {
 } from "./access";
 import { contactsFor } from "@/modules/chat/server/contacts";
 import { searchJobs } from "./search";
+import { availabilityOf } from "./availability";
+import { availabilityFit, jobDays } from "../utils/availability";
 import { decideApplication, submitApplication } from "./applications";
 import { FILLED_STATUSES, getClosedReason } from "../utils/application-rules";
 import { jobListSchema } from "../config/job-list.config";
@@ -60,6 +62,25 @@ const idSchema = z.string().min(1).max(100);
 
 const jobNotFound = () =>
   new TRPCError({ code: "NOT_FOUND", message: "Job not found." });
+
+/** Whether a worker is taking work, and how this job suits their free days. */
+async function describeViewer(
+  viewerId: string,
+  found: Parameters<typeof jobDays>[0]
+) {
+  const [marked, [person]] = await Promise.all([
+    availabilityOf(viewerId),
+    db
+      .select({ accepting: user.isAcceptingJobs })
+      .from(user)
+      .where(eq(user.id, viewerId)),
+  ]);
+  return {
+    acceptingJobs: person?.accepting !== false,
+    hasAvailability: marked.length > 0,
+    fit: availabilityFit(jobDays(found), marked),
+  };
+}
 
 export const jobRouter = createTRPCRouter({
   createJob: verifiedProcedure
@@ -191,7 +212,7 @@ export const jobRouter = createTRPCRouter({
           )
         : sql<number>`0`;
 
-      const [[details], filledPositions, exactLocation, photos, [own]] =
+      const [[details], filledPositions, exactLocation, photos, [own], viewer] =
         await Promise.all([
           db
             .select({
@@ -231,6 +252,7 @@ export const jobRouter = createTRPCRouter({
                   )
                 )
             : Promise.resolve([]),
+          viewerId && !isOwner ? describeViewer(viewerId, found) : null,
         ]);
 
       return {
@@ -247,6 +269,8 @@ export const jobRouter = createTRPCRouter({
         /** The viewer's own application, if they ever sent one */
         applicationStatus: own?.status ?? null,
         applicationId: own?.id ?? null,
+        /** What the viewer, as a possible worker, should know */
+        viewer,
         /** Set while a moderator keeps the job from the public */
         moderation: found.hidden_at
           ? {

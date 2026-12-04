@@ -84,16 +84,13 @@ export const publicUserColumns = {
   rating: reputationColumns.rating,
   employerRating: reputationColumns.employerRating,
   createdAt: user.createdAt,
-  isVerified:
-    sql<boolean>`(${user.emailVerified} and coalesce(${user.phoneNumberVerified}, false))`.as(
-      "is_verified"
-    ),
 };
 
 /** What a job owner sees about someone who applied to their job. */
 export const applicantColumns = {
   ...publicUserColumns,
   skills: user.skills,
+  isAcceptingJobs: user.isAcceptingJobs,
   reviewCount: tally(readableReview("employer_rating"), asWorker).as(
     "worker_reviews"
   ),
@@ -189,7 +186,6 @@ export type PublicUser = Pick<
 > & {
   rating: number | null;
   employerRating: number | null;
-  isVerified: boolean;
 };
 
 /** How much someone has done in one of the two roles. */
@@ -199,7 +195,9 @@ export interface RoleRecord {
   cancelledCount: number;
 }
 
-export type Applicant = PublicUser & Pick<UserRow, "skills"> & RoleRecord;
+export type Applicant = PublicUser &
+  Pick<UserRow, "skills" | "isAcceptingJobs"> &
+  RoleRecord;
 
 export type PublicJob = Omit<
   typeof job.$inferSelect,

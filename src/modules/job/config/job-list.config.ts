@@ -1,5 +1,6 @@
 import { JOB_TYPES, LOCATION_TYPES, JOB_CATEGORIES } from "@/db/enums";
 import { PAY_FILTER_MAX } from "@/constant";
+import { MY_LEVELS, MyLevel } from "../utils/availability";
 import {
   DEFAULT_RADIUS,
   DistanceUnit,
@@ -27,6 +28,10 @@ export const jobListSchema = z.object({
   locationType: z.enum(LOCATION_TYPES).optional(),
   minPay: z.number().min(0).optional(),
   maxPay: z.number().min(0).optional(),
+  /** The searcher's experience: jobs asking more are left out */
+  level: z.enum(MY_LEVELS).optional(),
+  /** Only jobs on days the signed-in searcher is free */
+  fitsMe: z.boolean().optional(),
   /** Where the visitor is looking from */
   latitude: z.number().min(-90).max(90).optional(),
   longitude: z.number().min(-180).max(180).optional(),
@@ -59,6 +64,8 @@ export interface JobListFilters {
   category: string;
   jobType: string;
   locationType: string;
+  level: string;
+  fitsMe: boolean;
   payRange: [number, number];
   /** Null until the visitor picks an order */
   sort: JobSort | null;
@@ -74,6 +81,8 @@ export const DEFAULT_JOB_FILTERS: JobListFilters = {
   category: "All Categories",
   jobType: "All Types",
   locationType: "All Locations",
+  level: "Any Experience",
+  fitsMe: false,
   payRange: [0, PAY_FILTER_MAX],
   sort: null,
 };
@@ -119,6 +128,8 @@ export function toJobListInput(filters: JobListFilters, unit: DistanceUnit) {
       filters.locationType,
       DEFAULT_JOB_FILTERS.locationType
     ),
+    level: chosen<MyLevel>(filters.level, DEFAULT_JOB_FILTERS.level),
+    fitsMe: filters.fitsMe ? true : undefined,
     minPay: minPay > 0 ? minPay : undefined,
     // The top of the slider means there is no upper limit
     maxPay: maxPay < PAY_FILTER_MAX ? maxPay : undefined,
@@ -166,6 +177,8 @@ export function parseJobFilters(params: Params): JobListFilters {
     jobType: oneOf(params.get("type"), JOB_TYPES) ?? defaults.jobType,
     locationType:
       oneOf(params.get("work"), LOCATION_TYPES) ?? defaults.locationType,
+    level: oneOf(params.get("level"), MY_LEVELS) ?? defaults.level,
+    fitsMe: params.get("fits") === "1",
     payRange: [
       numberIn(params.get("min"), 0, PAY_FILTER_MAX) ?? 0,
       numberIn(params.get("max"), 0, PAY_FILTER_MAX) ?? PAY_FILTER_MAX,
@@ -194,6 +207,8 @@ export function jobSearchHref(changes: Partial<JobListFilters> = {}) {
   set("category", filters.category, DEFAULT_JOB_FILTERS.category);
   set("type", filters.jobType, DEFAULT_JOB_FILTERS.jobType);
   set("work", filters.locationType, DEFAULT_JOB_FILTERS.locationType);
+  set("level", filters.level, DEFAULT_JOB_FILTERS.level);
+  if (filters.fitsMe) set("fits", 1);
   set("min", filters.payRange[0], 0);
   set("max", filters.payRange[1], PAY_FILTER_MAX);
   set("sort", filters.sort ?? "");

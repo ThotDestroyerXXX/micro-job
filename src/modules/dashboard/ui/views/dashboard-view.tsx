@@ -1,4 +1,5 @@
 import { Session } from "@/lib/auth";
+import type { DistanceUnit } from "@/lib/geo";
 import type { Reputation } from "@/modules/application/server/queries";
 import DashboardHeader from "../sections/dashboard-header-section";
 import ProfileSummaryCard from "../sections/profile-summary-card-section";
@@ -10,9 +11,11 @@ import RecommendedJob from "../sections/recommended-job-section";
 export default function DashboardView({
   user,
   reputation,
+  unit,
 }: Readonly<{
   user: Session["user"];
   reputation: Reputation;
+  unit: DistanceUnit;
 }>) {
   return (
     <div className='min-h-screen'>
@@ -22,7 +25,7 @@ export default function DashboardView({
         <QuickAction />
         <div className='grid grid-cols-1 lg:grid-cols-2 gap-8'>
           <RecentActivity />
-          <RecommendedJob />
+          <RecommendedJob unit={unit} />
         </div>
         <UpcomingJob />
       </div>

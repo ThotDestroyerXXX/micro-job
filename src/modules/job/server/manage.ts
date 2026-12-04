@@ -16,6 +16,7 @@ import {
   resolveJobPhotos,
 } from "@/modules/photo/server/photos";
 import type { jobInputSchema, JobUpdate } from "../config/job.config";
+import { weekdayOf } from "../utils/availability";
 import { changedTerms, JobTerms } from "../utils/job-terms";
 import { countFilledPositions, isNotDeleted } from "./access";
 import {
@@ -43,6 +44,16 @@ const notFound = () =>
 const conflict = (message: string) =>
   new TRPCError({ code: "CONFLICT", message });
 
+/**
+ * A recurring job keeps its weekly slots. Any other job has one set of working
+ * hours, on the weekday it starts, so that the two can never disagree.
+ */
+function keptSlots({ job_type, schedule, start_date }: Terms) {
+  if (job_type === "Recurring") return schedule;
+  const day = weekdayOf(start_date);
+  return schedule.slice(0, 1).map((slot) => ({ ...slot, day }));
+}
+
 /** Terms as they are stored. */
 function termColumns(terms: Terms) {
   // Remote work happens nowhere in particular
@@ -56,7 +67,7 @@ function termColumns(terms: Terms) {
     longitude: place?.longitude?.toString() ?? null,
     start_date: terms.start_date,
     end_date: terms.end_date,
-    schedule: terms.schedule.map((slot) => ({
+    schedule: keptSlots(terms).map((slot) => ({
       day: slot.day,
       startTime: slot.start_time as unknown as typeof time & { precision: 4 },
       endTime: slot.end_time as unknown as typeof time & { precision: 4 },

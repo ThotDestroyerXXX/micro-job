@@ -14,6 +14,34 @@ import { ErrorBoundary } from "react-error-boundary";
 import { useTRPC } from "@/trpc/client";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { formatDateShort } from "@/lib/utils";
+import Link from "next/link";
+import { getApplicationStatusColor } from "@/modules/job/utils/job-status";
+
+// How accepted work stands, in the words of this list
+const STATE_LABELS: Record<string, string> = {
+  accepted: "Starts later",
+  "in progress": "In progress",
+  "awaiting confirmation": "Awaiting confirmation",
+  "work ended": "Needs to be marked done",
+};
+
+function WorkState({
+  start,
+  end,
+  requested,
+}: Readonly<{ start: string | null; end: string | null; requested: boolean }>) {
+  const state = getApplicationStatusColor(
+    "accepted",
+    start ?? "",
+    end ?? "",
+    requested
+  );
+  return (
+    <Badge className={`${state.color} rounded-full border-0`}>
+      {STATE_LABELS[state.status]}
+    </Badge>
+  );
+}
 
 function UpcomingJobSkeleton() {
   return (
@@ -36,7 +64,7 @@ export default function UpcomingJob() {
           <Calendar className='h-5 w-5 text-blue-600' />
           Upcoming Jobs
         </CardTitle>
-        <CardDescription>Your confirmed and pending jobs</CardDescription>
+        <CardDescription>Work you were accepted for</CardDescription>
       </CardHeader>
       <CardContent>
         <Suspense fallback={<UpcomingJobSkeleton />}>
@@ -62,9 +90,10 @@ function UpcomingJobSuspense() {
       {upcomingJobs.length > 0 ? (
         <div className='space-y-3'>
           {upcomingJobs.map((job) => (
-            <div
+            <Link
+              href='/applications'
               key={job.job_application.id}
-              className='flex items-center justify-between p-4 bg-gray-50 rounded-lg sm:flex-row flex-col'
+              className='flex items-center justify-between gap-2 p-4 bg-gray-50 rounded-lg sm:flex-row flex-col hover:bg-gray-100'
             >
               <div className='flex items-center space-x-4 min-w-0 max-w-full'>
                 <div className='w-10 h-10 shrink-0 bg-blue-100 rounded-full flex items-center justify-center'>
@@ -83,17 +112,12 @@ function UpcomingJobSuspense() {
                 </p>
                 <p className='text-sm text-green-600'>$ {job.job.pay_amount}</p>
               </div>
-              <Badge
-                variant={
-                  job.job_application.status === "accepted"
-                    ? "default"
-                    : "secondary"
-                }
-                className='rounded-full'
-              >
-                {job.job_application.status}
-              </Badge>
-            </div>
+              <WorkState
+                start={job.job.start_date}
+                end={job.job.end_date}
+                requested={!!job.job_application.completion_requested_at}
+              />
+            </Link>
           ))}
         </div>
       ) : (

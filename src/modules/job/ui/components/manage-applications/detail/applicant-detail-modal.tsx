@@ -18,13 +18,17 @@ import Rating from "@/components/rating";
 import Link from "next/link";
 import ContactButtons from "@/modules/chat/ui/contact-buttons";
 import { getExperienceLevel } from "@/lib/utils";
+import { describeFit, Fit } from "@/modules/job/utils/availability";
 import { useState } from "react";
 import { useHandleApplicationStatusChange } from "@/modules/job/hooks/use-job-hook";
 
 export default function ApplicantDetailModal({
   applicant,
   jobApplication,
+  fit,
 }: Readonly<{
+  /** How the job's days compare with the applicant's free days */
+  fit: Fit | null;
   applicant: Applicant & {
     availability: Pick<
       InferSelectModel<typeof user_availability>,
@@ -151,7 +155,16 @@ export default function ApplicantDetailModal({
                 <CardTitle>Quick Stats</CardTitle>
               </CardHeader>
               <CardContent className='space-y-4'>
+                {applicant.isAcceptingJobs === false && (
+                  <Badge className='border-0 bg-amber-100 text-amber-900'>
+                    Not taking new work
+                  </Badge>
+                )}
                 <div className='grid grid-cols-2 gap-3 text-sm'>
+                  <div className='col-span-2'>
+                    <div className='text-gray-600'>This job</div>
+                    <div className='font-medium'>{describeFit(fit)}</div>
+                  </div>
                   <div>
                     <div className='text-gray-600'>Experience</div>
                     <div className='font-medium'>

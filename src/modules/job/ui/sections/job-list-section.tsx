@@ -9,6 +9,7 @@ import { Search, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import JobCard from "../components/job-card";
 import JobFilter, { JobFilterSheet } from "../components/job-filter";
+import type { AvailabilityState } from "../components/filter-content";
 import SearchBar from "../components/search-bar";
 import Link from "next/link";
 import type { DistanceUnit } from "@/lib/geo";
@@ -22,7 +23,8 @@ import { useJobFilters } from "../../hooks/use-job-filters";
 
 export default function JobList({
   initialUnit,
-}: Readonly<{ initialUnit: DistanceUnit }>) {
+  availability,
+}: Readonly<{ initialUnit: DistanceUnit; availability: AvailabilityState }>) {
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [unit, setUnit] = useDistanceUnit(initialUnit);
   const [filters, change] = useJobFilters();
@@ -66,12 +68,20 @@ export default function JobList({
       <div className='flex items-center justify-between gap-4 mb-8'>
         <div className='flex gap-2'>
           <JobSort filters={filters} onSort={(sort) => change({ sort })} />
-          <JobFilterSheet filters={filters} onChange={change} />
+          <JobFilterSheet
+            filters={filters}
+            onChange={change}
+            availability={availability}
+          />
         </div>
         <ViewModeToggle viewMode={viewMode} setViewMode={setViewMode} />
       </div>
       <div className='flex gap-8'>
-        <JobFilter filters={filters} onChange={change} />
+        <JobFilter
+          filters={filters}
+          onChange={change}
+          availability={availability}
+        />
         <div
           className={`flex-1 min-w-0 transition-opacity ${input === shownInput ? "" : "opacity-60"}`}
         >

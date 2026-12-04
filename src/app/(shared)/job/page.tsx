@@ -1,3 +1,4 @@
+import { getSession } from "@/lib/session";
 import {
   jobListPaging,
   parseJobFilters,
@@ -6,6 +7,15 @@ import {
 import JobView from "@/modules/job/ui/views/job-view";
 import { getDistanceUnit } from "@/modules/location/server/unit";
 import { getQueryClient, HydrateClient, trpc } from "@/trpc/server";
+
+/** Whether this visitor can filter by the days they are free. */
+async function availabilityState() {
+  if (!(await getSession())) return "guest";
+  const marked = await getQueryClient().fetchQuery(
+    trpc.profile.getUserAvailability.queryOptions()
+  );
+  return marked.length > 0 ? "set" : "unset";
+}
 
 export default async function Page({
   searchParams,
@@ -20,6 +30,7 @@ export default async function Page({
     },
   });
   const unit = await getDistanceUnit();
+  const availability = await availabilityState();
 
   void getQueryClient().prefetchInfiniteQuery(
     trpc.job.getAll.infiniteQueryOptions(
@@ -29,7 +40,7 @@ export default async function Page({
   );
   return (
     <HydrateClient>
-      <JobView unit={unit} />
+      <JobView unit={unit} availability={availability} />
     </HydrateClient>
   );
 }

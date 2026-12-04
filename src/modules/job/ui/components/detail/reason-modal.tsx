@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { useState } from "react";
+import Link from "next/link";
 import type { PublicJob } from "@/db/selects";
 import { areaLabel } from "@/lib/utils";
 import {
@@ -34,9 +35,11 @@ import { Textarea } from "@/components/ui/textarea";
 export default function ReasonModal({
   jobs,
   label,
+  acceptingJobs,
 }: Readonly<{
   jobs: PublicJob;
   label: string;
+  acceptingJobs: boolean;
 }>) {
   const [showApplicationModal, setShowApplicationModal] = useState(false);
   const { form, onSubmit, isLoading } = useSubmitApplicationForm();
@@ -63,6 +66,19 @@ export default function ReasonModal({
             onSubmit={form.handleSubmit((values) => onSubmit(values, jobs.id))}
           >
             <div className='space-y-6 py-4'>
+              {!acceptingJobs && (
+                <p
+                  role='note'
+                  className='rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900'
+                >
+                  You have &ldquo;Accepting New Jobs&rdquo; switched off.
+                  Employers will see that. You can still apply, or{" "}
+                  <Link href='/profile' className='underline'>
+                    switch it back on
+                  </Link>
+                  .
+                </p>
+              )}
               {/* Job Summary */}
               <div className='p-4 bg-blue-50 rounded-lg border border-blue-200'>
                 <div className='flex items-center gap-3 mb-2'>

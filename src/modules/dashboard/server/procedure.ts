@@ -1,4 +1,7 @@
 import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
+import { availabilityOf, fitsDays } from "@/modules/job/server/availability";
+import { kilometresFrom } from "@/modules/job/server/search";
+import { freeDays } from "@/modules/job/utils/availability";
 import db from "@/db";
 import { job, job_application, user } from "@/db/schema";
 import { publicJobColumns, sharedApplicationColumns } from "@/db/selects";
@@ -8,19 +11,45 @@ import {
   isListed,
   isNotDeleted,
 } from "@/modules/job/server/access";
-import { and, asc, desc, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ne, notExists, or, sql } from "drizzle-orm";
 
 const normalize = (skill: string) => skill.trim().toLowerCase();
 
-/** The three open jobs whose required skills overlap most with the user's. */
+/** How far from the profile's place a recommended job may be. */
+const NEARBY_KM = 50;
+const RECOMMENDED = 3;
+
+/**
+ * Open jobs the user has not applied to: near the place on their profile (or
+ * remote), the best skill matches first, then those on their free days, then
+ * the closest. When few share a skill, the nearest or newest fill the list.
+ */
 async function getRecommendedJobs(userId: string) {
   const [profile] = await db
-    .select({ skills: user.skills })
+    .select({
+      skills: user.skills,
+      latitude: user.latitude,
+      longitude: user.longitude,
+      accepting: user.isAcceptingJobs,
+    })
     .from(user)
     .where(eq(user.id, userId));
-  const userSkills = (profile?.skills ?? []).map((s) => normalize(s.name));
+  if (profile?.accepting === false) return { paused: true, jobs: [] };
 
-  // Scored by the database, so only the three winners are transferred
+  const userSkills = (profile?.skills ?? []).map((s) => normalize(s.name));
+  const free = freeDays(await availabilityOf(userId));
+  const near =
+    profile?.latitude != null && profile.longitude != null
+      ? {
+          latitude: Number(profile.latitude),
+          longitude: Number(profile.longitude),
+        }
+      : null;
+  const distance = near
+    ? kilometresFrom(near)
+    : sql<number | null>`null::float8`;
+
+  // Scored by the database, so only the winners are transferred
   const matchScore = userSkills.length
     ? sql<number>`(
         select count(*) from jsonb_array_elements_text(
@@ -34,27 +63,57 @@ async function getRecommendedJobs(userId: string) {
       )`
     : sql<number>`0`;
 
+  const applied = db
+    .select({ one: sql`1` })
+    .from(job_application)
+    .where(
+      and(eq(job_application.jobId, job.id), eq(job_application.userId, userId))
+    );
+
   const rows = await db
     .select({
       job: publicJobColumns,
       employer: user.name,
-      match_score: matchScore.mapWith(Number).as("match_score"),
+      score: matchScore.mapWith(Number).as("match_score"),
+      distanceKm: distance.mapWith(Number).as("distance_km"),
     })
     .from(job)
     .innerJoin(user, eq(user.id, job.userId))
-    .where(and(isListed(), hasOpenPosition, ne(job.userId, userId)))
-    .orderBy(sql`match_score desc`, desc(job.createdAt))
-    .limit(3);
+    .where(
+      and(
+        isListed(),
+        hasOpenPosition,
+        ne(job.userId, userId),
+        notExists(applied),
+        near
+          ? or(
+              eq(job.location_type, "remote"),
+              sql`${distance} <= ${NEARBY_KM}`
+            )
+          : undefined
+      )
+    )
+    .orderBy(
+      ...[
+        sql`match_score desc`,
+        free.length > 0 ? sql`${fitsDays(free)} desc` : null,
+        near ? sql`distance_km asc nulls last` : null,
+        desc(job.createdAt),
+      ].filter((order) => order !== null)
+    )
+    .limit(RECOMMENDED);
 
-  return rows.map((row) => {
-    const required = row.job.required_skills?.length ?? 0;
-    return {
-      ...row,
-      match_percent: required
-        ? Math.round((row.match_score / required) * 100)
-        : 0,
-    };
-  });
+  return {
+    paused: false,
+    jobs: rows.map(({ score, ...row }) => {
+      const required = row.job.required_skills?.length ?? 0;
+      return {
+        ...row,
+        /** Null when no skill is shared */
+        matchPercent: score > 0 ? Math.round((score / required) * 100) : null,
+      };
+    }),
+  };
 }
 
 const applicationColumns = {
@@ -77,7 +136,7 @@ export const dashboardRouter = createTRPCRouter({
     const { userId } = ctx;
     await settleCompletions({ userId });
 
-    const [recentActivity, recommendedJobs, upcomingJobs] = await Promise.all([
+    const [recentActivity, recommended, upcomingJobs] = await Promise.all([
       applications()
         .where(and(eq(job_application.userId, userId), isNotDeleted()))
         .orderBy(desc(job_application.applied_at))
@@ -88,13 +147,14 @@ export const dashboardRouter = createTRPCRouter({
           and(
             eq(job_application.userId, userId),
             isNotDeleted(),
-            inArray(job_application.status, ["applied", "accepted"])
+            // Accepted work that is not completed, the soonest first
+            eq(job_application.status, "accepted")
           )
         )
-        .orderBy(asc(job_application.applied_at))
+        .orderBy(asc(job.start_date), asc(job_application.applied_at))
         .limit(10),
     ]);
 
-    return { recentActivity, recommendedJobs, upcomingJobs };
+    return { recentActivity, recommended, upcomingJobs };
   }),
 });

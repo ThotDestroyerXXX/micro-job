@@ -10,12 +10,17 @@ import {
   or,
   sql,
   SQL,
+  inArray,
+  isNull,
 } from "drizzle-orm";
 import db from "@/db";
 import { job, job_favorite, jobSearchDocument, user } from "@/db/schema";
 import { publicJobColumns, publicUserColumns } from "@/db/selects";
 import { Coordinates, roundCoordinate } from "@/lib/geo";
+import type { Day } from "@/db/enums";
 import type { JobListInput } from "../config/job-list.config";
+import { freeDays, levelsUpTo } from "../utils/availability";
+import { availabilityOf, fitsDays } from "./availability";
 import { hasOpenPosition, isListed } from "./access";
 
 type Executor = Pick<typeof db, "select">;
@@ -53,7 +58,7 @@ function relevance(query: string) {
  * Kilometres from a point to the job (haversine). Uses rounded coordinates, so
  * repeated searches cannot be used to pin down an exact address.
  */
-function kilometresFrom(near: Coordinates) {
+export function kilometresFrom(near: Coordinates) {
   const latitude = roundCoordinate(near.latitude);
   const longitude = roundCoordinate(near.longitude);
   const jobLatitude = sql`round(${job.latitude}, 2)::float8`;
@@ -72,7 +77,9 @@ function kilometresFrom(near: Coordinates) {
 async function runSearch(
   executor: Executor,
   input: JobListInput,
-  viewerId: string | null
+  viewerId: string | null,
+  /** Set when only jobs fitting these free days are wanted */
+  free: Day[] | null
 ) {
   const { q, category, jobType, locationType, minPay, maxPay, limit } = input;
   const near =
@@ -117,7 +124,14 @@ async function runSearch(
     locationType && eq(job.location_type, locationType),
     minPay !== undefined ? gte(job.pay_amount, String(minPay)) : undefined,
     maxPay !== undefined ? lte(job.pay_amount, String(maxPay)) : undefined,
-    byDistance
+    byDistance,
+    // A job asking for no particular level suits everyone
+    input.level &&
+      or(
+        isNull(job.experience_level),
+        inArray(job.experience_level, levelsUpTo(input.level))
+      ),
+    free ? fitsDays(free) : undefined
   );
 
   const order = {
@@ -168,8 +182,11 @@ async function runSearch(
 }
 
 /** The public job list: filtering, searching, sorting and paging. */
-export function searchJobs(input: JobListInput, viewerId: string | null) {
-  if (!input.q) return runSearch(db, input, viewerId);
+export async function searchJobs(input: JobListInput, viewerId: string | null) {
+  // Ignored for guests and for people who never said when they are free
+  const rows = input.fitsMe && viewerId ? await availabilityOf(viewerId) : [];
+  const free = rows.length > 0 ? freeDays(rows) : null;
+  if (!input.q) return runSearch(db, input, viewerId, free);
 
   // The typo threshold applies to this transaction only
   return db.transaction(async (tx) => {
@@ -178,6 +195,6 @@ export function searchJobs(input: JobListInput, viewerId: string | null) {
         `set local pg_trgm.word_similarity_threshold = ${SIMILARITY_THRESHOLD}`
       )
     );
-    return runSearch(tx, input, viewerId);
+    return runSearch(tx, input, viewerId, free);
   });
 }

@@ -1,5 +1,6 @@
 import { devices, expect, test, type Page } from "@playwright/test";
 import type { Pool } from "pg";
+import { DAYS } from "../../src/db/enums";
 import { createTestPool, removeTestData, resetRateLimits } from "../support/db";
 import { makeUser, newPage, register } from "./helpers";
 
@@ -98,6 +99,60 @@ test("filters in a slide-up panel", async () => {
   await expect(panel).toBeHidden();
   await page.waitForURL("**work=remote**");
   await expect(page.getByRole("heading", { name: title })).toBeHidden();
+});
+
+test("fits jobs to free days on a phone", async () => {
+  const other = `e2e-phonefit-${stamp}`;
+  await pool.query(
+    `insert into "user" (id, name, email, email_verified, is_accepting_jobs, created_at, updated_at)
+     values ($1, 'Fitting Tester', $2, true, false, now(), now())`,
+    [other, `${other}@example.com`]
+  );
+  for (const day of DAYS) {
+    await pool.query(
+      `insert into user_availability (id, user_id, day_of_week, is_busy)
+       select $1, id, $3, false from "user" where email = $2`,
+      [`${other}-${day}`, person.email, day]
+    );
+  }
+  await pool.query(
+    `insert into job (id, user_id, title, location_type, job_type, pay_amount, pay_type, schedule, start_date, end_date, workers_needed, is_visible, is_active, expires_at, created_at)
+     values ($1, $1, $2, 'remote', 'One-time', 15, 'Hourly', '[]', current_date + 3, current_date + 4, 1, true, true, current_date + 30, now())`,
+    [other, `${other} job`]
+  );
+  await pool.query(
+    `insert into job_application (id, job_id, user_id, status, applied_at, created_at)
+     values ($1, $2, $3, 'applied', now(), now())`,
+    [`${other}-app`, `e2e-phone-${stamp}`, other]
+  );
+
+  await page.goto("/job");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Filters" }).click();
+  const panel = page.getByRole("dialog");
+  await expect(
+    panel.getByRole("combobox", { name: "Your Experience" })
+  ).toBeVisible();
+  await panel.getByLabel("Fits my availability").check();
+  await panel.getByRole("button", { name: "Close" }).click();
+  await page.waitForURL("**fits=1**");
+  await expectNoSidewaysScroll();
+
+  await page.goto(`/job/${other}`);
+  await expect(page.getByText("Fits your free days")).toBeVisible();
+  await expectNoSidewaysScroll();
+
+  await page.goto(`/job/manage-applications/e2e-phone-${stamp}`);
+  await expect(page.getByText("Availability not given")).toBeVisible();
+  await expect(page.getByText("Not taking new work")).toBeVisible();
+  await expectNoSidewaysScroll();
+
+  await page.goto("/dashboard");
+  await expect(
+    page.getByRole("heading", { name: /Good (morning|afternoon|evening)/ })
+  ).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await expectNoSidewaysScroll();
 });
 
 test("shows work in progress and earnings on a phone", async () => {
