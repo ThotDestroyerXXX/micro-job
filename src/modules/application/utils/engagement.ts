@@ -2,7 +2,7 @@
  * The rules of an application after it is sent: finishing, cancelling and
  * reviewing. No database here, so the server and the tests share one truth.
  */
-import type { Party } from "@/db/enums";
+import type { CancelledBy, Party } from "@/db/enums";
 import type { CompletionInput } from "../config/application.config";
 
 /** Days to answer a completion request before it stands by itself. */
@@ -66,12 +66,14 @@ export interface EngagementRecord {
   completion_amount: string | null;
   dispute_reason: string | null;
   completed_at: Date | null;
-  cancelled_by: Party | null;
+  cancelled_by: CancelledBy | null;
   cancel_reason: string | null;
   employer_rating: number | null;
   employer_review: string | null;
   worker_rating: number | null;
   worker_review: string | null;
+  employer_review_removed_at: Date | null;
+  worker_review_removed_at: Date | null;
   payment_received_at: Date | null;
 }
 
@@ -89,20 +91,28 @@ const number = (value: string | null) =>
 /** The two reviews of finished work, as far as one side may know them. */
 function describeReviews(record: EngagementRecord, viewer: Party, now: Date) {
   if (record.status !== "completed" || !record.completed_at) return null;
-  const byEmployer = review(record.employer_rating, record.employer_review);
-  const byWorker = review(record.worker_rating, record.worker_review);
+  const byEmployer = {
+    written: review(record.employer_rating, record.employer_review),
+    removed: !!record.employer_review_removed_at,
+  };
+  const byWorker = {
+    written: review(record.worker_rating, record.worker_review),
+    removed: !!record.worker_review_removed_at,
+  };
   const [mine, theirs] =
     viewer === "employer" ? [byEmployer, byWorker] : [byWorker, byEmployer];
   const closesAt = reviewsCloseAt(record.completed_at);
   const open = now < closesAt;
-  const revealed = !open || (!!mine && !!theirs);
+  const revealed = !open || (!!mine.written && !!theirs.written);
   return {
     closesAt,
-    canWrite: open && !mine,
-    mine,
-    theirs: revealed ? theirs : null,
+    // A removed review was still written: there is no second one
+    canWrite: open && !mine.written,
+    mine: mine.removed ? null : mine.written,
+    mineRemoved: mine.removed,
+    theirs: revealed && !theirs.removed ? theirs.written : null,
     /** The other side has written, but it cannot be read yet */
-    theirsHidden: !revealed && !!theirs,
+    theirsHidden: !revealed && !!theirs.written && !theirs.removed,
   };
 }
 
@@ -142,6 +152,7 @@ export function describeEngagement(
       status === "cancelled"
         ? {
             mine: record.cancelled_by === viewer,
+            byModerator: record.cancelled_by === "platform",
             reason: record.cancel_reason ?? "",
           }
         : null,

@@ -35,7 +35,12 @@ export async function rejectPending(
 ) {
   const rejected = await tx
     .update(job_application)
-    .set({ status: "rejected", auto_rejected: auto, updated_at: new Date() })
+    .set({
+      status: "rejected",
+      auto_rejected: auto,
+      rejected_at: new Date(),
+      updated_at: new Date(),
+    })
     .where(
       and(
         eq(job_application.jobId, jobId),
@@ -50,7 +55,12 @@ export async function rejectPending(
 export async function restoreAutoRejected(tx: Transaction, jobId: string) {
   const restored = await tx
     .update(job_application)
-    .set({ status: "applied", auto_rejected: false, updated_at: new Date() })
+    .set({
+      status: "applied",
+      auto_rejected: false,
+      rejected_at: null,
+      updated_at: new Date(),
+    })
     .where(
       and(
         eq(job_application.jobId, jobId),
@@ -101,8 +111,14 @@ export async function submitApplication({
     if (existing && existing.status !== "withdrawn") {
       throw conflict("You have already applied to this job.");
     }
-    // Hidden jobs are not revealed to people who have not applied
-    if (target.is_visible === false) throw notFound("Job not found.");
+    const [owner] = await tx
+      .select({ banned: user.banned })
+      .from(user)
+      .where(eq(user.id, target.userId));
+    // Private and removed jobs are not revealed to people who have not applied
+    if (target.is_visible === false || target.hidden_at || owner.banned) {
+      throw notFound("Job not found.");
+    }
 
     const closed = getClosedReason(
       target,
@@ -114,6 +130,7 @@ export async function submitApplication({
       application_reason: coverLetter,
       status: "applied" as const,
       applied_at: new Date(),
+      rejected_at: null,
     };
     if (existing) {
       // A withdrawn application is sent again
@@ -173,6 +190,12 @@ export async function decideApplication({
       throw conflict("This application has already been decided.");
     }
 
+    if (decision === "accepted" && target.hidden_at) {
+      throw conflict(
+        "A moderator has hidden this job, so nobody can be accepted until it is restored."
+      );
+    }
+
     const now = new Date();
     const needed = target.workers_needed ?? 1;
     const filled = await countFilledPositions(owned.jobId, tx);
@@ -185,6 +208,7 @@ export async function decideApplication({
       .set({
         status: decision,
         accepted_at: decision === "accepted" ? now : null,
+        rejected_at: decision === "rejected" ? now : null,
         updated_at: now,
       })
       .where(eq(job_application.id, applicationId));

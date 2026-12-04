@@ -9,6 +9,9 @@
  *   pnpm db:usernames [--prod] [--apply]
  *                              lowercase old usernames (dry run without --apply)
  *
+ *   pnpm admin:grant <email> [--prod] [--revoke]
+ *                              give or take away the administrator role
+ *
  * `--prod` reads DATABASE_URL from `.env.prod` instead of `.env`.
  */
 import { readFileSync } from "node:fs";
@@ -162,10 +165,12 @@ async function findDuplicates(pool: Pool): Promise<string[]> {
   );
   return [
     ...applications.rows.map(
-      (r) => `job_application: job ${r.job_id}, user ${r.user_id} (${r.count} rows)`
+      (r) =>
+        `job_application: job ${r.job_id}, user ${r.user_id} (${r.count} rows)`
     ),
     ...availability.rows.map(
-      (r) => `user_availability: user ${r.user_id}, ${r.day_of_week} (${r.count} rows)`
+      (r) =>
+        `user_availability: user ${r.user_id}, ${r.day_of_week} (${r.count} rows)`
     ),
   ];
 }
@@ -202,7 +207,9 @@ async function lowercaseUsernames(pool: Pool, apply: boolean) {
       continue;
     }
     const [row] = group;
-    console.log(`${apply ? "Renaming" : "Would rename"} ${row.username} -> ${lower}`);
+    console.log(
+      `${apply ? "Renaming" : "Would rename"} ${row.username} -> ${lower}`
+    );
     if (apply) {
       await pool.query(
         'update "user" set username = $1, display_username = coalesce(display_username, $2) where id = $3',
@@ -215,9 +222,26 @@ async function lowercaseUsernames(pool: Pool, apply: boolean) {
   else if (!apply) console.log("Dry run. Add --apply to make these changes.");
 }
 
+async function setAdmin(pool: Pool, email: string, revoke: boolean) {
+  const { rows } = await pool.query(
+    `update "user" set role = $2, updated_at = now()
+      where lower(email) = lower($1) and ($2 = 'user' or banned is not true)
+      returning name`,
+    [email, revoke ? "user" : "admin"]
+  );
+  if (rows.length === 0) {
+    throw new Error("No account with that email that can be changed.");
+  }
+  console.log(
+    `${rows[0].name} is ${revoke ? "no longer" : "now"} an administrator.`
+  );
+}
+
 async function applyMigrations(pool: Pool) {
   if ((await hasTables(pool)) && !(await isBaselineApplied(pool))) {
-    throw new Error("This database has no history. Run `pnpm db:baseline` first.");
+    throw new Error(
+      "This database has no history. Run `pnpm db:baseline` first."
+    );
   }
   await check(pool);
   await migrate(drizzle(pool), { migrationsFolder: MIGRATIONS });
@@ -240,10 +264,16 @@ async function main() {
     if (command === "baseline") await baseline(pool);
     else if (command === "migrate") await applyMigrations(pool);
     else if (command === "check") await check(pool);
-    else if (command === "usernames") {
+    else if (command === "admin") {
+      const email = flags.find((flag) => !flag.startsWith("--"));
+      if (!email) throw new Error("Usage: pnpm admin:grant <email> [--prod]");
+      await setAdmin(pool, email, flags.includes("--revoke"));
+    } else if (command === "usernames") {
       await lowercaseUsernames(pool, flags.includes("--apply"));
     } else {
-      throw new Error("Usage: db.ts <baseline|migrate|check|usernames> [--prod]");
+      throw new Error(
+        "Usage: db.ts <baseline|migrate|check|usernames|admin> [--prod]"
+      );
     }
   } finally {
     await pool.end();

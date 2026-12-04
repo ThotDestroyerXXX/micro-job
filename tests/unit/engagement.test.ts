@@ -25,6 +25,8 @@ const record: EngagementRecord = {
   employer_review: null,
   worker_rating: null,
   worker_review: null,
+  employer_review_removed_at: null,
+  worker_review_removed_at: null,
   payment_received_at: null,
 };
 

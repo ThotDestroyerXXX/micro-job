@@ -12,7 +12,10 @@ export default async function Page({
   const { id } = await params;
   const session = await getSession();
   // Checked before anything is streamed, so a missing job returns a real 404
-  if (!(await findViewableJob(id, session?.user.id ?? null))) notFound();
+  const viewer = session?.user;
+  if (!(await findViewableJob(id, viewer?.id ?? null, viewer?.role))) {
+    notFound();
+  }
 
   void getQueryClient().prefetchQuery(
     trpc.job.getOne.queryOptions({ jobId: id })

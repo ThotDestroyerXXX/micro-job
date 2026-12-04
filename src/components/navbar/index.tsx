@@ -5,12 +5,17 @@ import Search from "../search";
 import { getSession } from "@/lib/session";
 import ProfileDropdown from "./profile-dropdown";
 import BottomNav from "./bottom-nav";
+import MessagesLink from "@/modules/chat/ui/messages-link";
 import NotificationBell from "@/modules/notification/ui/notification-bell";
 
 export default async function Navbar() {
   const data = await getSession();
   const user = data?.user
-    ? { name: data.user.name, image: data.user.image }
+    ? {
+        name: data.user.name,
+        image: data.user.image,
+        isAdmin: data.user.role === "admin",
+      }
     : null;
 
   return (
@@ -21,10 +26,15 @@ export default async function Navbar() {
             MicroJob
           </Link>
           <Search />
-          {user && <NotificationBell />}
+          {user && (
+            <div className='flex shrink-0 items-center gap-1'>
+              <MessagesLink />
+              <NotificationBell />
+            </div>
+          )}
           <div className='max-sm:hidden shrink-0'>
             {user ? (
-              <ProfileDropdown image={user.image} />
+              <ProfileDropdown image={user.image} isAdmin={user.isAdmin} />
             ) : (
               <Button asChild size='lg'>
                 <Link href='/login'>

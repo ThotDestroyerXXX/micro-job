@@ -1,3 +1,7 @@
+import { adminRouter } from "@/modules/admin/server/procedure";
+import { chatRouter } from "@/modules/chat/server/procedure";
+import { reportRouter } from "@/modules/report/server/procedure";
+import { userRouter } from "@/modules/user/server/procedure";
 import { applicationRouter } from "@/modules/application/server/procedure";
 import { jobRouter } from "@/modules/job/server/procedure";
 import { createTRPCRouter } from "../init";
@@ -8,6 +12,10 @@ import { photoRouter } from "@/modules/photo/server/procedure";
 import { locationRouter } from "@/modules/location/server/procedure";
 
 export const appRouter = createTRPCRouter({
+  admin: adminRouter,
+  chat: chatRouter,
+  report: reportRouter,
+  user: userRouter,
   application: applicationRouter,
   profile: profileRouter,
   job: jobRouter,

@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { FormFieldWrapper } from "../components/form-field-wrapper";
@@ -31,6 +32,12 @@ export default function LoginForm() {
                 type={field.type}
               />
             ))}
+            <Link
+              href='/forgot-password'
+              className='justify-self-end text-sm text-blue-600'
+            >
+              Forgot password?
+            </Link>
             <Button
               type='submit'
               className='w-full col-span-2'

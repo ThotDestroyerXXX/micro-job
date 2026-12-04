@@ -1,0 +1,235 @@
+import { randomUUID } from "node:crypto";
+import { TRPCError } from "@trpc/server";
+import { and, count, desc, eq, inArray, isNull, ne, or } from "drizzle-orm";
+import db from "@/db";
+import { job, job_application, message, notification, user } from "@/db/schema";
+import { withinLimit } from "@/db/usage-limit";
+import { isNotDeleted } from "@/modules/job/server/access";
+import { notify } from "@/modules/notification/server/notify";
+import { chatState } from "../utils/chat-window";
+import { contactsFor } from "./contacts";
+
+const MESSAGES_PER_MINUTE = 30;
+const HISTORY = 200;
+
+const threadLink = (applicationId: string) => `/messages/${applicationId}`;
+
+/** Applications the user is one side of, on jobs that still exist. */
+const mine = (userId: string) =>
+  and(
+    or(eq(job_application.userId, userId), eq(job.userId, userId)),
+    isNotDeleted()
+  );
+
+/** A conversation, if the user is one of its two sides. */
+async function findThread(applicationId: string, userId: string) {
+  const [found] = await db
+    .select({
+      record: job_application,
+      jobTitle: job.title,
+      ownerId: job.userId,
+    })
+    .from(job_application)
+    .innerJoin(job, eq(job.id, job_application.jobId))
+    .where(and(eq(job_application.id, applicationId), mine(userId)));
+  if (!found) {
+    throw new TRPCError({
+      code: "NOT_FOUND",
+      message: "Conversation not found.",
+    });
+  }
+  const isWorker = found.record.userId === userId;
+  const otherId = isWorker ? found.ownerId : found.record.userId;
+  const [other] = await db
+    .select({
+      id: user.id,
+      name: user.name,
+      image: user.image,
+      banned: user.banned,
+    })
+    .from(user)
+    .where(eq(user.id, otherId));
+
+  return {
+    ...found,
+    role: isWorker ? ("worker" as const) : ("employer" as const),
+    other: { id: other.id, name: other.name, image: other.image },
+    state: chatState(found.record, { suspended: !!other.banned }),
+  };
+}
+
+async function markRead(applicationId: string, userId: string, from: string) {
+  const seen = await db
+    .update(message)
+    .set({ readAt: new Date() })
+    .where(
+      and(
+        eq(message.applicationId, applicationId),
+        eq(message.senderId, from),
+        isNull(message.readAt)
+      )
+    )
+    .returning({ id: message.id });
+  if (seen.length === 0) return;
+  // The bell's entry for this conversation has done its job
+  await db
+    .update(notification)
+    .set({ readAt: new Date() })
+    .where(
+      and(
+        eq(notification.userId, userId),
+        eq(notification.type, "message_received"),
+        eq(notification.link, threadLink(applicationId)),
+        isNull(notification.readAt)
+      )
+    );
+}
+
+/** The conversation as one side sees it. Opening it reads what is new. */
+export async function getConversation(applicationId: string, userId: string) {
+  const thread = await findThread(applicationId, userId);
+  await markRead(applicationId, userId, thread.other.id);
+
+  const [latest, contacts] = await Promise.all([
+    db
+      .select()
+      .from(message)
+      .where(eq(message.applicationId, applicationId))
+      .orderBy(desc(message.createdAt))
+      .limit(HISTORY),
+    contactsFor([{ record: thread.record, otherId: thread.other.id }]),
+  ]);
+
+  return {
+    applicationId,
+    job: { id: thread.record.jobId, title: thread.jobTitle },
+    status: thread.record.status,
+    role: thread.role,
+    other: thread.other,
+    state: thread.state,
+    contact: contacts.get(applicationId) ?? null,
+    messages: latest.reverse().map((item) => ({
+      id: item.id,
+      mine: item.senderId === userId,
+      body: item.body,
+      sentAt: item.createdAt,
+      seen: !!item.readAt,
+    })),
+  };
+}
+
+export async function sendMessage(
+  applicationId: string,
+  userId: string,
+  body: string
+) {
+  const thread = await findThread(applicationId, userId);
+  if (!thread.state.canWrite) {
+    throw new TRPCError({
+      code: "CONFLICT",
+      message: "This conversation is closed.",
+    });
+  }
+  const allowed = await withinLimit(`message:${userId}`, {
+    max: MESSAGES_PER_MINUTE,
+    windowMs: 60_000,
+  });
+  if (!allowed) {
+    throw new TRPCError({
+      code: "TOO_MANY_REQUESTS",
+      message: "You are sending messages very quickly. Wait a moment.",
+    });
+  }
+
+  await db
+    .insert(message)
+    .values({ id: randomUUID(), applicationId, senderId: userId, body });
+
+  // One entry per conversation until it is read, however much is written
+  const waiting = await db.$count(
+    notification,
+    and(
+      eq(notification.userId, thread.other.id),
+      eq(notification.type, "message_received"),
+      eq(notification.link, threadLink(applicationId)),
+      isNull(notification.readAt)
+    )
+  );
+  if (waiting > 0) return;
+  const [sender] = await db
+    .select({ name: user.name })
+    .from(user)
+    .where(eq(user.id, userId));
+  await notify([
+    {
+      userId: thread.other.id,
+      type: "message_received",
+      title: `New message: ${thread.jobTitle ?? "a job"}`,
+      body: `${sender.name} wrote to you.`,
+      link: threadLink(applicationId),
+    },
+  ]);
+}
+
+const unreadBy = (userId: string) =>
+  and(mine(userId), ne(message.senderId, userId), isNull(message.readAt));
+
+export async function countUnread(userId: string) {
+  const [result] = await db
+    .select({ unread: count() })
+    .from(message)
+    .innerJoin(job_application, eq(job_application.id, message.applicationId))
+    .innerJoin(job, eq(job.id, job_application.jobId))
+    .where(unreadBy(userId));
+  return result.unread;
+}
+
+/** Every conversation with something in it, the latest first. */
+export async function listConversations(userId: string) {
+  const latest = await db
+    .selectDistinctOn([message.applicationId], {
+      applicationId: message.applicationId,
+      body: message.body,
+      sentAt: message.createdAt,
+      senderId: message.senderId,
+      workerId: job_application.userId,
+      ownerId: job.userId,
+      jobTitle: job.title,
+    })
+    .from(message)
+    .innerJoin(job_application, eq(job_application.id, message.applicationId))
+    .innerJoin(job, eq(job.id, job_application.jobId))
+    .where(mine(userId))
+    .orderBy(message.applicationId, desc(message.createdAt));
+  if (latest.length === 0) return [];
+
+  const otherOf = (item: (typeof latest)[number]) =>
+    item.workerId === userId ? item.ownerId : item.workerId;
+  const [people, unread] = await Promise.all([
+    db
+      .select({ id: user.id, name: user.name, image: user.image })
+      .from(user)
+      .where(inArray(user.id, latest.map(otherOf))),
+    db
+      .select({ applicationId: message.applicationId, unread: count() })
+      .from(message)
+      .innerJoin(job_application, eq(job_application.id, message.applicationId))
+      .innerJoin(job, eq(job.id, job_application.jobId))
+      .where(unreadBy(userId))
+      .groupBy(message.applicationId),
+  ]);
+  const byId = new Map(people.map((person) => [person.id, person]));
+  const counts = new Map(unread.map((row) => [row.applicationId, row.unread]));
+
+  return latest
+    .sort((a, b) => b.sentAt.getTime() - a.sentAt.getTime())
+    .map((item) => ({
+      applicationId: item.applicationId,
+      jobTitle: item.jobTitle,
+      other: byId.get(otherOf(item))!,
+      preview: item.body.slice(0, 140),
+      mine: item.senderId === userId,
+      sentAt: item.sentAt,
+      unread: counts.get(item.applicationId) ?? 0,
+    }));
+}

@@ -104,3 +104,10 @@ export const reviewVisible = (job: JobRef, to: Recipient) =>
     title: `A review of you is ready: ${name(job)}`,
     body: "You can read it now.",
   });
+
+export const reviewRemoved = (job: JobRef, author: Recipient) =>
+  about(job, author, {
+    type: "review_removed",
+    title: `Your review was removed: ${name(job)}`,
+    body: "A moderator removed the review you wrote. It cannot be replaced.",
+  });

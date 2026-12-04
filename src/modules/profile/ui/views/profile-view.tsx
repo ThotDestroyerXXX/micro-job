@@ -4,6 +4,7 @@ import BasicInfoSection from "../sections/basic-info-section";
 import RatingReviewsSection from "../sections/rating-reviews-section";
 import SkillSection from "../sections/skill-section";
 import ContactInfoSection from "../sections/contact-info-section";
+import PasswordSection from "../sections/password-section";
 import LocationAvailabilitySection from "../sections/location-availability-section";
 
 export default function ProfileView({
@@ -23,10 +24,10 @@ export default function ProfileView({
         <LocationAvailabilitySection user={user} />
         <ContactInfoSection
           email={user.email}
-          phone={user.phoneNumber ?? "No Phone Number"}
+          phone={user.phoneNumber ?? null}
           emailVerified={user.emailVerified ?? false}
-          phoneVerified={user.phoneNumberVerified ?? false}
         />
+        <PasswordSection />
       </div>
     </div>
   );

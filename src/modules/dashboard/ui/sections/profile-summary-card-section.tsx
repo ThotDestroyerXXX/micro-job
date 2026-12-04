@@ -99,15 +99,14 @@ export default function ProfileSummaryCard({
                 />
               </div>
               {profileCompletion < 100 && (
-                <Link href={"/profile"}>
-                  <Button
-                    variant='secondary'
-                    size='sm'
-                    className='mt-3 bg-white/20 text-white hover:bg-white/30 border-0'
-                  >
-                    Complete Profile
-                  </Button>
-                </Link>
+                <Button
+                  asChild
+                  variant='secondary'
+                  size='sm'
+                  className='mt-3 bg-white/20 text-white hover:bg-white/30 border-0'
+                >
+                  <Link href='/profile'>Complete Profile</Link>
+                </Button>
               )}
             </div>
           </div>

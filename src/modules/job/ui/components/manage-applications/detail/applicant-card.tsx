@@ -1,5 +1,9 @@
 import { Card, CardContent } from "@/components/ui/card";
+import Link from "next/link";
+import ContactButtons from "@/modules/chat/ui/contact-buttons";
+import type { Contact } from "@/modules/chat/config/chat.config";
 import {
+  User,
   Briefcase,
   MapPin,
   GraduationCap,
@@ -25,8 +29,10 @@ export default function ApplicantCard({
   applicant,
   jobApplication,
   engagement,
+  contact,
   job,
 }: Readonly<{
+  contact: Contact | null;
   engagement: Engagement;
   job: {
     start_date: string | null;
@@ -141,6 +147,19 @@ export default function ApplicantCard({
                 />
               </div>
             )}
+
+            <div className='mb-4 flex flex-wrap gap-2'>
+              <ContactButtons
+                applicationId={jobApplication.id}
+                contact={contact}
+              />
+              <Button asChild size='sm' variant='outline'>
+                <Link href={`/users/${applicant.id}`}>
+                  <User />
+                  View Profile
+                </Link>
+              </Button>
+            </div>
 
             {/* Action Buttons */}
             <div className='flex items-center gap-3 flex-wrap'>

@@ -35,15 +35,16 @@ export const applicationAccepted = (
 export const applicationRejected = (
   job: JobRef,
   userId: string,
-  reason: "declined" | "filled"
+  reason: "declined" | "filled" | "unavailable"
 ): NotificationEvent => ({
   userId,
   type: "application_rejected",
   title: `Application not accepted: ${name(job)}`,
-  body:
-    reason === "filled"
-      ? "All positions for this job have been filled."
-      : "The employer did not accept your application.",
+  body: {
+    declined: "The employer did not accept your application.",
+    filled: "All positions for this job have been filled.",
+    unavailable: "This job is no longer available.",
+  }[reason],
   link: jobPage(job),
 });
 
@@ -79,4 +80,29 @@ export const jobRemoved = (job: JobRef, userId: string): NotificationEvent => ({
   body: "The employer removed this job, so your application was closed.",
   // The job's own page is gone
   link: "/job",
+});
+
+/** A suspended worker's pending application disappears. */
+export const applicationClosed = (job: JobRef): NotificationEvent => ({
+  userId: job.userId,
+  type: "application_closed",
+  title: `Application closed: ${name(job)}`,
+  body: "An applicant's account was suspended, so the application was closed.",
+  link: `/job/manage-applications/${job.id}`,
+});
+
+export const jobHidden = (job: JobRef, reason: string): NotificationEvent => ({
+  userId: job.userId,
+  type: "job_hidden",
+  title: `Job hidden by a moderator: ${name(job)}`,
+  body: `The public cannot see it for now. Reason: ${reason}`,
+  link: jobPage(job),
+});
+
+export const jobRestored = (job: JobRef): NotificationEvent => ({
+  userId: job.userId,
+  type: "job_restored",
+  title: `Job restored: ${name(job)}`,
+  body: "A moderator made it public again.",
+  link: jobPage(job),
 });

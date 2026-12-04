@@ -4,6 +4,7 @@ import type { PublicJob } from "@/db/selects";
 import ReasonModal from "./reason-modal";
 import VerifyEmailButton from "@/modules/profile/ui/components/verify-email-button";
 import Link from "next/link";
+import { MessageCircle } from "lucide-react";
 import { CLOSED_LABELS, ClosedReason } from "../../../utils/application-rules";
 
 /** What the viewer's own application is called once it is sent. */
@@ -21,6 +22,7 @@ export default function ApplyCard({
   applicants,
   jobs,
   applicationStatus,
+  applicationId,
   isLoggedIn,
   isVerified,
   closedReason,
@@ -31,6 +33,7 @@ export default function ApplyCard({
   jobs: PublicJob;
   /** The viewer's own application, if they ever sent one */
   applicationStatus: string | null;
+  applicationId: string | null;
   isLoggedIn: boolean;
 }>) {
   const withdrawn = applicationStatus === "withdrawn";
@@ -42,6 +45,12 @@ export default function ApplyCard({
         <>
           <Button disabled className={`${BIG} bg-gray-600 mb-2`}>
             {SENT_LABELS[sent] ?? "Already Applied"}
+          </Button>
+          <Button asChild variant='outline' className='w-full mb-2'>
+            <Link href={`/messages/${applicationId}`}>
+              <MessageCircle />
+              Message
+            </Link>
           </Button>
           <Button asChild variant='link' className='w-full mb-4'>
             <Link href='/applications'>Manage in My Applications</Link>

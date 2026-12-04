@@ -19,7 +19,8 @@
     "db:baseline": "tsx scripts/db.ts baseline",
     "db:migrate": "tsx scripts/db.ts migrate",
     "db:check": "tsx scripts/db.ts check",
-    "db:usernames": "tsx scripts/db.ts usernames"
+    "db:usernames": "tsx scripts/db.ts usernames",
+    "admin:grant": "tsx scripts/db.ts admin"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.10",

@@ -15,7 +15,9 @@ import {
 } from "drizzle-orm/pg-core";
 import { sql, type SQLWrapper } from "drizzle-orm";
 import {
+  AdminAction,
   APPLICATION_STATUSES,
+  CancelledBy,
   DAYS,
   EXPERIENCE_LEVELS,
   JOB_CATEGORIES,
@@ -25,6 +27,9 @@ import {
   Party,
   PAYMENT_METHODS,
   PAYMENT_TYPES,
+  ReportReason,
+  ReportStatus,
+  ReportTarget,
 } from "./enums";
 
 export const dayEnum = pgEnum("day", DAYS);
@@ -65,7 +70,8 @@ export const user = pgTable("user", {
     .notNull(),
   username: text("username").unique(),
   displayUsername: text("display_username"),
-  phoneNumber: text("phone_number").unique(),
+  /** Optional and unverified, so two people may enter the same one */
+  phoneNumber: text("phone_number"),
   phoneNumberVerified: boolean("phone_number_verified"),
   role: text("role"),
   banned: boolean("banned"),
@@ -228,6 +234,9 @@ export const job = pgTable(
     image: text("image"),
     /** Deleted jobs are hidden from everyone, but kept */
     deleted_at: timestamp("deleted_at"),
+    /** Set while a moderator keeps the job from the public */
+    hidden_at: timestamp("hidden_at"),
+    hidden_reason: text("hidden_reason"),
 
     createdAt: timestamp("created_at").$defaultFn(
       () => /* @__PURE__ */ new Date()
@@ -268,9 +277,10 @@ export const job_application = pgTable(
     accepted_at: timestamp("accepted_at"),
     /** Not used: whether work has started follows from the job's dates */
     started_at: timestamp("started_at"),
+    rejected_at: timestamp("rejected_at"),
     withdrawn_at: timestamp("withdrawn_at"),
     cancelled_at: timestamp("cancelled_at"),
-    cancelled_by: text("cancelled_by").$type<Party>(),
+    cancelled_by: text("cancelled_by").$type<CancelledBy>(),
     cancel_reason: text("cancel_reason"),
     /** One side says the work is done and waits for the other */
     completion_requested_by: text("completion_requested_by").$type<Party>(),
@@ -289,10 +299,13 @@ export const job_application = pgTable(
     employer_rating: integer("employer_rating"),
     employer_review: text("employer_review"),
     employer_reviewed_at: timestamp("employer_reviewed_at"),
+    /** A moderator removed this review. It cannot be written again */
+    employer_review_removed_at: timestamp("employer_review_removed_at"),
     /** Given BY the worker, about the employer */
     worker_rating: integer("worker_rating"),
     worker_review: text("worker_review"),
     worker_reviewed_at: timestamp("worker_reviewed_at"),
+    worker_review_removed_at: timestamp("worker_review_removed_at"),
     /** Set once the people concerned were told the reviews can be read */
     reviews_announced_at: timestamp("reviews_announced_at"),
     /** Not used */
@@ -381,4 +394,86 @@ export const job_favorite = pgTable(
     unique().on(table.userId, table.jobId),
     index("job_favorite_job_id_idx").on(table.jobId),
   ]
+);
+
+/** The chat between the two sides of an application. */
+export const message = pgTable(
+  "message",
+  {
+    id: text("id").primaryKey(),
+    applicationId: text("application_id")
+      .notNull()
+      .references(() => job_application.id, { onDelete: "cascade" }),
+    senderId: text("sender_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    /** When the other side saw it */
+    readAt: timestamp("read_at"),
+    createdAt: timestamp("created_at")
+      .$defaultFn(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    index("message_application_created_idx").on(
+      table.applicationId,
+      table.createdAt
+    ),
+    index("message_unread_idx")
+      .on(table.applicationId, table.senderId)
+      .where(sql`${table.readAt} is null`),
+  ]
+);
+
+export const report = pgTable(
+  "report",
+  {
+    id: text("id").primaryKey(),
+    reporterId: text("reporter_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    targetType: text("target_type").$type<ReportTarget>().notNull(),
+    /** The id of the reported job, user or message */
+    targetId: text("target_id").notNull(),
+    /** Who is responsible for what was reported */
+    reportedUserId: text("reported_user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    reason: text("reason").$type<ReportReason>().notNull(),
+    details: text("details").notNull(),
+    status: text("status").$type<ReportStatus>().notNull().default("open"),
+    resolution: text("resolution"),
+    resolvedBy: text("resolved_by").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    resolvedAt: timestamp("resolved_at"),
+    createdAt: timestamp("created_at")
+      .$defaultFn(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    index("report_status_created_idx").on(table.status, table.createdAt),
+    index("report_target_idx").on(table.targetType, table.targetId),
+  ]
+);
+
+/** What moderators did, kept as a log. */
+export const admin_action = pgTable(
+  "admin_action",
+  {
+    id: text("id").primaryKey(),
+    adminId: text("admin_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    action: text("action").$type<AdminAction>().notNull(),
+    /** The job, user, application or report acted on */
+    targetId: text("target_id").notNull(),
+    /** What it was about, readable even if the target is gone */
+    summary: text("summary").notNull(),
+    note: text("note").notNull(),
+    createdAt: timestamp("created_at")
+      .$defaultFn(() => new Date())
+      .notNull(),
+  },
+  (table) => [index("admin_action_created_idx").on(table.createdAt)]
 );

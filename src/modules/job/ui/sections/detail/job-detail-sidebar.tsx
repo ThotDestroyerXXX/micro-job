@@ -25,6 +25,7 @@ export default function JobDetailSidebar({
           jobs={data.job}
           applicants={data.applicationCount}
           applicationStatus={data.applicationStatus}
+          applicationId={data.applicationId}
           isLoggedIn={!!userId}
           closedReason={data.closedReason}
         />

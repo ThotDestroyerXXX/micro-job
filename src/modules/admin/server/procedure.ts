@@ -1,0 +1,87 @@
+import { z } from "zod";
+import { REPORT_STATUSES } from "@/db/enums";
+import { adminProcedure, createTRPCRouter } from "@/trpc/init";
+import {
+  banUser,
+  closeReport,
+  hideJob,
+  removeReview,
+  restoreJob,
+  unbanUser,
+} from "./moderation";
+import { getModeration, listReports } from "./queries";
+
+const id = z.string().min(1).max(100);
+/** Every action needs a written reason, kept in the log. */
+const note = z
+  .string()
+  .trim()
+  .min(5, "Write at least 5 characters")
+  .max(500, "At most 500 characters");
+
+export const adminRouter = createTRPCRouter({
+  reports: adminProcedure
+    .input(z.object({ status: z.enum(REPORT_STATUSES) }))
+    .query(({ input }) => listReports(input.status)),
+
+  moderation: adminProcedure.query(() => getModeration()),
+
+  closeReport: adminProcedure
+    .input(
+      z.object({
+        reportId: id,
+        status: z.enum(["resolved", "dismissed"]),
+        note,
+      })
+    )
+    .mutation(async ({ input, ctx }) => {
+      await closeReport(ctx.userId, input.reportId, input.status, input.note);
+      return { message: `Report ${input.status}` };
+    }),
+
+  hideJob: adminProcedure
+    .input(z.object({ jobId: id, note }))
+    .mutation(async ({ input, ctx }) => {
+      await hideJob(ctx.userId, input.jobId, input.note);
+      return { message: "Job hidden" };
+    }),
+
+  restoreJob: adminProcedure
+    .input(z.object({ jobId: id, note }))
+    .mutation(async ({ input, ctx }) => {
+      await restoreJob(ctx.userId, input.jobId, input.note);
+      return { message: "Job restored" };
+    }),
+
+  banUser: adminProcedure
+    .input(z.object({ userId: id, note }))
+    .mutation(async ({ input, ctx }) => {
+      await banUser(ctx.userId, input.userId, input.note);
+      return { message: "Account suspended" };
+    }),
+
+  unbanUser: adminProcedure
+    .input(z.object({ userId: id, note }))
+    .mutation(async ({ input, ctx }) => {
+      await unbanUser(ctx.userId, input.userId, input.note);
+      return { message: "Suspension lifted" };
+    }),
+
+  removeReview: adminProcedure
+    .input(
+      z.object({
+        applicationId: id,
+        author: z.enum(["worker", "employer"]),
+        note,
+      })
+    )
+    .mutation(async ({ input, ctx }) => {
+      await removeReview(
+        ctx.userId,
+        input.applicationId,
+        input.author,
+        input.note
+      );
+      return { message: "Review removed" };
+    }),
+});

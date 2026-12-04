@@ -9,6 +9,7 @@ import {
   reviewsAreReadable,
   sharedApplicationColumns,
 } from "@/db/selects";
+import { contactsFor } from "@/modules/chat/server/contacts";
 import { isNotDeleted } from "@/modules/job/server/access";
 import { describeEngagement, monthlyTotals } from "../utils/engagement";
 import { settleCompletions } from "./settle";
@@ -31,9 +32,14 @@ export async function listOwnApplications(userId: string) {
     .orderBy(desc(job_application.applied_at))
     .limit(200);
 
+  const contacts = await contactsFor(
+    rows.map((row) => ({ record: row.record, otherId: row.employer.id }))
+  );
+
   // The stored row holds the other side's hidden review, so it stays here
   return rows.map(({ record, ...item }) => ({
     ...item,
+    contact: contacts.get(record.id) ?? null,
     engagement: describeEngagement(
       record,
       item.job.start_date,
@@ -88,6 +94,8 @@ async function reviewsAbout(userId: string) {
       ownerId: job.userId,
       jobTitle: job.title,
       byEmployer: job_application.employer_rating,
+      employerRemoved: job_application.employer_review_removed_at,
+      workerRemoved: job_application.worker_review_removed_at,
       employerText: job_application.employer_review,
       employerAt: job_application.employer_reviewed_at,
       byWorker: job_application.worker_rating,
@@ -111,7 +119,8 @@ async function reviewsAbout(userId: string) {
     const as: Party = row.workerId === userId ? "worker" : "employer";
     const isWorker = as === "worker";
     const rating = isWorker ? row.byEmployer : row.byWorker;
-    if (rating === null) return [];
+    const removed = isWorker ? row.employerRemoved : row.workerRemoved;
+    if (rating === null || removed) return [];
     return [
       {
         applicationId: row.applicationId,
@@ -168,9 +177,9 @@ export async function getReputation(userId: string) {
   return {
     worker: side("worker"),
     employer: side("employer"),
-    reviews: reviews.map(({ authorId, ...review }) => ({
+    reviews: reviews.map((review) => ({
       ...review,
-      author: authors.get(authorId) ?? "A member",
+      author: authors.get(review.authorId) ?? "A member",
     })),
   };
 }

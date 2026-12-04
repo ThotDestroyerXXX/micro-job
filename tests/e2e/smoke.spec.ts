@@ -432,6 +432,9 @@ test("sends guests from private pages to the login page", async ({
     "/saved",
     "/applications",
     "/earnings",
+    "/messages",
+    "/admin",
+    "/users/someone",
     "/otp-verification",
   ]) {
     await page.goto(url);
@@ -578,9 +581,13 @@ test("renders the signed-in pages", async () => {
     ["/saved", "Saved Jobs"],
     ["/applications", "My Applications"],
     ["/earnings", "Earnings"],
+    ["/messages", "Messages"],
   ]) {
     await employerPage.goto(url);
-    await expect(employerPage.getByText(text).first()).toBeVisible();
+    // The navigation repeats some of these words, hidden at this size
+    await expect(
+      employerPage.getByText(text).filter({ visible: true }).first()
+    ).toBeVisible();
   }
 });
 

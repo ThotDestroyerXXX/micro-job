@@ -15,6 +15,8 @@ import type { InferSelectModel } from "drizzle-orm";
 import type { user_availability } from "@/db/schema";
 import type { Applicant, SharedApplication } from "@/db/selects";
 import Rating from "@/components/rating";
+import Link from "next/link";
+import ContactButtons from "@/modules/chat/ui/contact-buttons";
 import { getExperienceLevel } from "@/lib/utils";
 import { useState } from "react";
 import { useHandleApplicationStatusChange } from "@/modules/job/hooks/use-job-hook";
@@ -84,6 +86,16 @@ export default function ApplicantDetailModal({
                 <p className='text-gray-700 leading-relaxed break-all'>
                   {applicant.bio}
                 </p>
+                <ContactButtons
+                  applicationId={jobApplication.id}
+                  contact={null}
+                />
+                <Link
+                  href={`/users/${applicant.id}`}
+                  className='inline-block text-sm text-blue-600'
+                >
+                  View full profile
+                </Link>
               </CardContent>
             </Card>
 

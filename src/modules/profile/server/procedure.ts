@@ -60,7 +60,8 @@ export const profileRouter = createTRPCRouter({
   updateUserProfile: protectedProcedure
     .input(profileInputSchema)
     .mutation(async ({ input, ctx }) => {
-      const { name, bio, location, username, latitude, longitude } = input;
+      const { name, bio, location, username, latitude, longitude, phone } =
+        input;
       const [current] = await db
         .select({
           username: user.username,
@@ -94,6 +95,11 @@ export const profileRouter = createTRPCRouter({
         .set({
           bio,
           location,
+          // Never verified: it is only shown to people accepted for work
+          ...(phone !== undefined && {
+            phoneNumber: phone || null,
+            phoneNumberVerified: false,
+          }),
           // Left alone unless the form sent them
           ...(latitude !== undefined && {
             latitude: latitude?.toString() ?? null,

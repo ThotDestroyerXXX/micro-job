@@ -2,7 +2,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Heart, Home, PlusCircle, Search, User } from "lucide-react";
+import { Home, MessageCircle, PlusCircle, Search, User } from "lucide-react";
+import UnreadBadge from "@/modules/chat/ui/unread-badge";
+import { useUnreadMessages } from "@/modules/chat/ui/use-unread-messages";
 import {
   Sheet,
   SheetContent,
@@ -12,13 +14,13 @@ import {
 import { cn } from "@/lib/utils";
 import SignOutButton from "../sign-out-button";
 import UserAvatar from "../user-avatar";
-import { ACCOUNT_LINKS } from "./links";
+import { accountLinks } from "./links";
 
 const TABS = [
   { href: "/", label: "Home", icon: Home },
   { href: "/job", label: "Jobs", icon: Search },
   { href: "/job/create", label: "Post", icon: PlusCircle },
-  { href: "/saved", label: "Saved", icon: Heart },
+  { href: "/messages", label: "Messages", icon: MessageCircle },
 ] as const;
 
 const tabStyle = (active: boolean) =>
@@ -30,12 +32,14 @@ const tabStyle = (active: boolean) =>
 /** The phone's main navigation, fixed to the bottom of the screen. */
 export default function BottomNav({
   user,
-}: Readonly<{ user: { name: string; image?: string | null } | null }>) {
+}: Readonly<{
+  user: { name: string; image?: string | null; isAdmin: boolean } | null;
+}>) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const inAccount = ACCOUNT_LINKS.some(
-    (link) => link.href !== "/saved" && pathname.startsWith(link.href)
-  );
+  const unread = useUnreadMessages(!!user);
+  const links = accountLinks(!!user?.isAdmin);
+  const inAccount = links.some((link) => pathname.startsWith(link.href));
 
   return (
     <nav
@@ -49,7 +53,10 @@ export default function BottomNav({
           aria-current={pathname === href ? "page" : undefined}
           className={tabStyle(pathname === href)}
         >
-          <Icon className='h-5 w-5' />
+          <span className='relative'>
+            <Icon className='h-5 w-5' />
+            {href === "/messages" && <UnreadBadge count={unread} />}
+          </span>
           {label}
         </Link>
       ))}
@@ -65,7 +72,7 @@ export default function BottomNav({
               <span className='truncate'>{user.name}</span>
             </SheetTitle>
             <ul className='my-3'>
-              {ACCOUNT_LINKS.map(({ href, label, icon: Icon }) => (
+              {links.map(({ href, label, icon: Icon }) => (
                 <li key={href}>
                   <Link
                     href={href}

@@ -293,6 +293,7 @@ test("changes and removes the profile photo", async () => {
     (await one('select image from "user" where email = $1', [employer.email]))
       .image as string | null;
   await page.goto("/profile");
+  await page.waitForLoadState("networkidle");
   await page.getByLabel("Change photo").setInputFiles(PHOTO);
   await expect(page.getByText("Profile photo updated")).toBeVisible();
   expect(await image()).toContain("/avatar-");

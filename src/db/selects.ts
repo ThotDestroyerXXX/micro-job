@@ -28,6 +28,10 @@ const asEmployer = sql.raw(
   `job_application a join job j on j.id = a.job_id where j.user_id = "user"."id"`
 );
 
+// A review a moderator removed counts for nothing
+const standing = (column: "employer_rating" | "worker_rating") =>
+  sql.raw(`a.${column.replace("rating", "review_removed_at")} is null`);
+
 /** The average of the readable reviews, or null while there are none. */
 const average = (
   column: "employer_rating" | "worker_rating",
@@ -35,7 +39,7 @@ const average = (
 ) =>
   sql<number | null>`(
     select round(avg(a.${sql.raw(column)}), 1)::float8 from ${from}
-     and a.status = 'completed' and ${readable}
+     and a.status = 'completed' and ${readable} and ${standing(column)}
   )`;
 
 const tally = (what: ReturnType<typeof sql>, from: typeof asWorker) =>
@@ -49,7 +53,7 @@ const completed = sql`case when a.status = 'completed' then 1 end`;
 const cancelledBy = (party: "worker" | "employer") =>
   sql`case when a.status = 'cancelled' and a.cancelled_by = ${sql.raw(`'${party}'`)} then 1 end`;
 const readableReview = (column: "employer_rating" | "worker_rating") =>
-  sql`case when a.status = 'completed' and ${readable} then a.${sql.raw(column)} end`;
+  sql`case when a.status = 'completed' and ${readable} and ${standing(column)} then a.${sql.raw(column)} end`;
 
 const completedAsWorker = tally(completed, asWorker);
 const cancelledAsWorker = tally(cancelledBy("worker"), asWorker);
@@ -153,6 +157,8 @@ export const publicJobColumns = {
   is_visible: job.is_visible,
   expires_at: job.expires_at,
   is_active: job.is_active,
+  /** Set while a moderator keeps the job from the public */
+  hidden_at: job.hidden_at,
   // "job"."id" is spelled out: inside a subquery drizzle may drop the table name
   coverUrl: sql<string | null>`(
     select ${job_image.url} from ${job_image}
@@ -197,7 +203,12 @@ export type Applicant = PublicUser & Pick<UserRow, "skills"> & RoleRecord;
 
 export type PublicJob = Omit<
   typeof job.$inferSelect,
-  "address" | "latitude" | "longitude" | "image" | "deleted_at"
+  | "address"
+  | "latitude"
+  | "longitude"
+  | "image"
+  | "deleted_at"
+  | "hidden_reason"
 > & {
   approxLatitude: number | null;
   approxLongitude: number | null;

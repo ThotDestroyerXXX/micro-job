@@ -12,7 +12,7 @@ import {
 } from "../../config/application.config";
 import { useApplicationActions } from "../../hooks/use-application-actions";
 import { completionAmount } from "../../utils/engagement";
-import ActionDialog from "./action-dialog";
+import ActionDialog from "@/components/action-dialog";
 
 type Actions = ReturnType<typeof useApplicationActions>;
 

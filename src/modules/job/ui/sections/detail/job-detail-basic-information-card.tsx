@@ -1,6 +1,8 @@
 "use client";
 import { Card, CardContent } from "@/components/ui/card";
-import { Users } from "lucide-react";
+import { Flag, Users } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import ReportDialog from "@/modules/report/ui/report-dialog";
 import { Badge } from "@/components/ui/badge";
 import { useTRPC } from "@/trpc/client";
 import { useSuspenseQuery } from "@tanstack/react-query";
@@ -11,7 +13,8 @@ import PhotoGallery from "../../components/detail/photo-gallery";
 
 export default function JobDetailBasicInformationCard({
   id,
-}: Readonly<{ id: string }>) {
+  userId,
+}: Readonly<{ id: string; userId: string | undefined }>) {
   const trpc = useTRPC();
   const { data } = useSuspenseQuery(
     trpc.job.getOne.queryOptions({ jobId: id })
@@ -19,6 +22,15 @@ export default function JobDetailBasicInformationCard({
   return (
     <Card className='border-0 shadow-lg bg-white/90 backdrop-blur-sm'>
       <CardContent>
+        {data.moderation && (
+          <p
+            role='note'
+            className='mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-900 break-words'
+          >
+            A moderator has hidden this job from the public.
+            {data.moderation.reason && ` Reason: ${data.moderation.reason}`}
+          </p>
+        )}
         <PhotoGallery photos={data.photos} title={data.job.title ?? "Job"} />
         <div className='flex items-start justify-between mb-6'>
           <div className='flex-1 w-full'>
@@ -37,7 +49,25 @@ export default function JobDetailBasicInformationCard({
                   {data.job.category}
                 </Badge>
               </div>
-              <HeartSave jobId={data.job.id} isSaved={data.isSaved} />
+              <div className='flex items-center gap-1'>
+                <HeartSave jobId={data.job.id} isSaved={data.isSaved} />
+                {userId && userId !== data.user.id && (
+                  <ReportDialog
+                    targetType='job'
+                    targetId={data.job.id}
+                    trigger={
+                      <Button
+                        variant='ghost'
+                        size='sm'
+                        aria-label='Report this job'
+                        className='p-2 text-gray-500'
+                      >
+                        <Flag className='h-4 w-4' />
+                      </Button>
+                    }
+                  />
+                )}
+              </div>
             </div>
             <h1 className='text-3xl font-bold text-gray-900 mb-3 leading-tight break-all'>
               {data.job.title}

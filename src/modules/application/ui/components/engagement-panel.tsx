@@ -76,7 +76,12 @@ export default function EngagementPanel({
       )}
       {cancellation && (
         <p className='text-gray-700 break-words'>
-          {cancellation.mine ? "You" : other} cancelled: {cancellation.reason}
+          {cancellation.byModerator
+            ? "A moderator"
+            : cancellation.mine
+              ? "You"
+              : other}{" "}
+          cancelled: {cancellation.reason}
         </p>
       )}
       {completion && (
@@ -108,6 +113,11 @@ export default function EngagementPanel({
       {reviews && (
         <div className='space-y-2'>
           {reviews.mine && <Written by='Your review' review={reviews.mine} />}
+          {reviews.mineRemoved && (
+            <p className='text-gray-600'>
+              Your review was removed by a moderator.
+            </p>
+          )}
           {reviews.theirs && (
             <Written by={`${other}'s review`} review={reviews.theirs} />
           )}

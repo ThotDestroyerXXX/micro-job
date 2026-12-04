@@ -27,6 +27,7 @@ export default function ApplicantList({ id }: Readonly<{ id: string }>) {
             applicant={applicant.user}
             jobApplication={applicant.application}
             engagement={applicant.engagement}
+            contact={applicant.contact}
             job={data.job}
           />
         ))

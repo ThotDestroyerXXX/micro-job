@@ -35,7 +35,9 @@ import {
   findExactLocation,
   findViewableJob,
   isNotDeleted,
+  isPublic,
 } from "./access";
+import { contactsFor } from "@/modules/chat/server/contacts";
 import { searchJobs } from "./search";
 import { decideApplication, submitApplication } from "./applications";
 import { FILLED_STATUSES, getClosedReason } from "../utils/application-rules";
@@ -122,9 +124,9 @@ export const jobRouter = createTRPCRouter({
         and(
           eq(job_favorite.userId, ctx.userId),
           isNotDeleted(),
-          // The same rule as opening a job: hidden ones stay private
+          // The same rule as opening a job: restricted ones stay private
           or(
-            ne(job.is_visible, false),
+            and(ne(job.is_visible, false), isPublic()),
             eq(job.userId, ctx.userId),
             exists(appliedByViewer)
           )
@@ -158,7 +160,9 @@ export const jobRouter = createTRPCRouter({
         return { jobId, saved: false, message: "Job unsaved successfully" };
       }
 
-      if (!(await findViewableJob(jobId, ctx.userId))) throw jobNotFound();
+      if (!(await findViewableJob(jobId, ctx.userId, ctx.userRole))) {
+        throw jobNotFound();
+      }
 
       await db
         .insert(job_favorite)
@@ -173,8 +177,9 @@ export const jobRouter = createTRPCRouter({
       const { jobId } = input;
       const viewerId = ctx.userId;
 
-      const found = await findViewableJob(jobId, viewerId);
+      const found = await findViewableJob(jobId, viewerId, ctx.userRole);
       if (!found) throw jobNotFound();
+      const isOwner = found.userId === viewerId;
 
       const viewerSaved = viewerId
         ? db.$count(
@@ -214,7 +219,10 @@ export const jobRouter = createTRPCRouter({
           jobPhotos(jobId),
           viewerId
             ? db
-                .select({ status: job_application.status })
+                .select({
+                  id: job_application.id,
+                  status: job_application.status,
+                })
                 .from(job_application)
                 .where(
                   and(
@@ -238,7 +246,19 @@ export const jobRouter = createTRPCRouter({
         isSaved: Number(details.saved) > 0,
         /** The viewer's own application, if they ever sent one */
         applicationStatus: own?.status ?? null,
-        closedReason: getClosedReason(found, filledPositions),
+        applicationId: own?.id ?? null,
+        /** Set while a moderator keeps the job from the public */
+        moderation: found.hidden_at
+          ? {
+              reason:
+                isOwner || ctx.userRole === "admin"
+                  ? found.hidden_reason
+                  : null,
+            }
+          : null,
+        closedReason: found.ownerSuspended
+          ? ("removed" as const)
+          : getClosedReason(found, filledPositions),
       };
     }),
 
@@ -335,8 +355,12 @@ export const jobRouter = createTRPCRouter({
         )
         .orderBy(desc(job_application.created_at));
       // The stored row holds the worker's hidden review, so it stays here
+      const contacts = await contactsFor(
+        rows.map(({ record }) => ({ record, otherId: record.userId }))
+      );
       const applications = rows.map(({ record, ...item }) => ({
         ...item,
+        contact: contacts.get(record.id) ?? null,
         engagement: describeEngagement(
           record,
           jobDetails[0].start_date,

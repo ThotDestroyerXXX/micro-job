@@ -231,7 +231,7 @@ describe("cancelling", () => {
     const detail = await callerFor(worker).job.getOne({ jobId });
     expect(detail.user.cancelledCount).toBe(1);
     expect((await mine(worker, applicationId)).engagement.cancellation).toEqual(
-      { mine: false, reason }
+      { mine: false, byModerator: false, reason }
     );
   });
 

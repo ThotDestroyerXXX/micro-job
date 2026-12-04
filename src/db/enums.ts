@@ -68,6 +68,8 @@ export const APPLICATION_STATUSES = [
 
 /** The two sides of an application. */
 export type Party = "worker" | "employer";
+/** Who ended accepted work: a side, or a moderator suspending an account. */
+export type CancelledBy = Party | "platform";
 
 export type Day = (typeof DAYS)[number];
 export type JobCategory = (typeof JOB_CATEGORIES)[number];
@@ -87,5 +89,37 @@ export const NOTIFICATION_TYPES = [
   "work_completed",
   "review_received",
   "review_visible",
+  "message_received",
+  "application_closed",
+  "job_hidden",
+  "job_restored",
+  "review_removed",
+  "account_restored",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
+
+export const REPORT_TARGETS = ["job", "user", "message"] as const;
+export type ReportTarget = (typeof REPORT_TARGETS)[number];
+
+export const REPORT_REASONS = [
+  "Spam or scam",
+  "Offensive or abusive",
+  "Unsafe or illegal",
+  "Misleading information",
+  "Something else",
+] as const;
+export type ReportReason = (typeof REPORT_REASONS)[number];
+
+export const REPORT_STATUSES = ["open", "resolved", "dismissed"] as const;
+export type ReportStatus = (typeof REPORT_STATUSES)[number];
+
+export const ADMIN_ACTIONS = [
+  "hide_job",
+  "restore_job",
+  "ban_user",
+  "unban_user",
+  "remove_review",
+  "resolve_report",
+  "dismiss_report",
+] as const;
+export type AdminAction = (typeof ADMIN_ACTIONS)[number];

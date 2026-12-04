@@ -82,3 +82,16 @@ export const verifiedProcedure = protectedProcedure.use(
     return opts.next();
   }
 );
+
+/** For moderators. The role is read from the session, never from the request. */
+export const adminProcedure = protectedProcedure.use(
+  async function isAdmin(opts) {
+    if (opts.ctx.userRole !== "admin") {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: "Administrators only.",
+      });
+    }
+    return opts.next();
+  }
+);

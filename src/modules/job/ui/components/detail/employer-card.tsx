@@ -1,6 +1,8 @@
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Shield } from "lucide-react";
+import Link from "next/link";
 import Rating from "@/components/rating";
+import { Button } from "@/components/ui/button";
 import UserAvatar from "@/components/user-avatar";
 import type { PublicUser, RoleRecord } from "@/db/selects";
 import { formatDateShort } from "@/lib/utils";
@@ -55,6 +57,10 @@ export default function EmployerCard({
             </div>
           ))}
         </dl>
+
+        <Button asChild variant='outline' size='lg' className='w-full'>
+          <Link href={`/users/${employer.id}`}>View Profile</Link>
+        </Button>
       </CardContent>
     </Card>
   );

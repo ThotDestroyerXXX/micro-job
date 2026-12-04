@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { areaLabel, formatDateShort } from "@/lib/utils";
+import ContactButtons from "@/modules/chat/ui/contact-buttons";
 import { getApplicationStatusColor } from "@/modules/job/utils/job-status";
 import { useTRPC } from "@/trpc/client";
 import EngagementPanel from "../components/engagement-panel";
@@ -58,7 +59,8 @@ export default function ApplicationsView() {
               </Button>
             </Card>
           ) : (
-            shown.map(({ application, job, employer, engagement }) => {
+            shown.map((item) => {
+              const { application, job, employer, engagement, contact } = item;
               const label = getApplicationStatusColor(
                 application.status ?? "",
                 job.start_date ?? "",
@@ -84,7 +86,14 @@ export default function ApplicationsView() {
                           </Link>
                         </h2>
                         <p className='text-sm text-gray-600'>
-                          by {employer.name} · applied{" "}
+                          by{" "}
+                          <Link
+                            href={`/users/${employer.id}`}
+                            className='hover:underline'
+                          >
+                            {employer.name}
+                          </Link>{" "}
+                          · applied{" "}
                           {formatDateShort(application.applied_at ?? "")}
                         </p>
                       </div>
@@ -108,6 +117,10 @@ export default function ApplicationsView() {
                         <span className='break-words'>{areaLabel(job)}</span>
                       </span>
                     </div>
+                    <ContactButtons
+                      applicationId={application.id}
+                      contact={contact}
+                    />
                     <EngagementPanel
                       engagement={engagement}
                       payType={job.pay_type}

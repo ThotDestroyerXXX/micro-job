@@ -7,10 +7,21 @@ import { FILLED_STATUSES } from "../utils/application-rules";
 /** Deleted jobs are kept in the database but shown to nobody. */
 export const isNotDeleted = () => isNull(job.deleted_at);
 
+/** The person who posted the job has been suspended. "job"."user_id" is spelled
+ * out so that the sub-query cannot mistake it for a column of its own. */
+export const ownerSuspended = sql<boolean>`exists (
+  select 1 from "user" owner where owner.id = "job"."user_id" and owner.banned
+)`;
+
+/** Not taken from the public by a moderator, directly or through its owner. */
+export const isPublic = () =>
+  and(isNull(job.hidden_at), sql`not ${ownerSuspended}`);
+
 /** Jobs that may appear in public listings. */
 export function isListed() {
   return and(
     isNotDeleted(),
+    isPublic(),
     eq(job.is_visible, true),
     eq(job.is_active, true),
     gte(job.expires_at, currentDay())
@@ -77,17 +88,28 @@ export async function findExactLocation(
 }
 
 /**
- * Returns the job if the viewer may open it. A job that is not publicly visible
- * is only available to its owner and to people who already applied.
+ * Returns the job if the viewer may open it. A private, hidden or suspended job
+ * is only available to its owner, to people who already applied, and to
+ * moderators.
  */
-export async function findViewableJob(jobId: string, viewerId: string | null) {
-  const [found] = await db
-    .select()
+export async function findViewableJob(
+  jobId: string,
+  viewerId: string | null,
+  viewerRole?: string | null
+) {
+  const [row] = await db
+    .select({ job, suspended: ownerSuspended })
     .from(job)
     .where(and(eq(job.id, jobId), isNotDeleted()))
     .limit(1);
-  if (!found) return null;
-  if (found.is_visible !== false || found.userId === viewerId) return found;
+  if (!row) return null;
+  const found = { ...row.job, ownerSuspended: row.suspended };
+
+  const restricted =
+    found.is_visible === false || !!found.hidden_at || found.ownerSuspended;
+  if (!restricted || found.userId === viewerId || viewerRole === "admin") {
+    return found;
+  }
   if (!viewerId) return null;
 
   const [application] = await db

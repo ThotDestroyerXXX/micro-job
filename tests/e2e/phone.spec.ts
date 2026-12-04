@@ -50,7 +50,7 @@ test("gives guests a home page and bottom navigation", async () => {
   await expect(tabs().getByRole("link", { name: "Log in" })).toBeVisible();
   await expectNoSidewaysScroll();
 
-  await tabs().getByRole("link", { name: "Saved" }).click();
+  await tabs().getByRole("link", { name: "Messages" }).click();
   await page.waitForURL("**/login");
 });
 
@@ -139,6 +139,50 @@ test("shows work in progress and earnings on a phone", async () => {
   await expect(
     page.getByRole("button", { name: "Mark Received" })
   ).toBeVisible();
+  await expectNoSidewaysScroll();
+});
+
+test("chats and reads profiles on a phone", async () => {
+  const boss = `e2e-phoneboss-${stamp}`;
+  const thread = `${boss}-open-app`;
+  await pool.query(
+    `insert into message (id, application_id, sender_id, body, created_at)
+     values ($1, $2, $3, $4, now())`,
+    [
+      `${thread}-m`,
+      thread,
+      boss,
+      `Averyveryverylongunbrokenmessage${"x".repeat(120)}`,
+    ]
+  );
+  await pool.query(
+    "update \"user\" set phone_number = '+628111111111' where id = $1",
+    [boss]
+  );
+
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  const messages = tabs().getByRole("link", { name: /Messages/ });
+  await expect(messages).toContainText("1");
+  await messages.click();
+  await page.waitForURL("**/messages");
+  await expectNoSidewaysScroll();
+
+  await page.getByRole("link", { name: /A Rather Long Employer/ }).click();
+  await page.waitForURL(`**/messages/${thread}`);
+  await page.waitForLoadState("networkidle");
+  await expect(page.getByRole("link", { name: "WhatsApp" })).toBeVisible();
+  await expectNoSidewaysScroll();
+  // The box to write in is on screen, above the navigation
+  const box = (await page.getByLabel("Your message").boundingBox())!;
+  const nav = (await tabs().boundingBox())!;
+  expect(box.y + box.height).toBeLessThanOrEqual(nav.y);
+  await page.getByLabel("Your message").fill("On my way");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(page.getByRole("log").getByText("On my way")).toBeVisible();
+
+  await page.goto(`/users/${boss}`);
+  await expect(page.getByText("Ratings & Reviews")).toBeVisible();
   await expectNoSidewaysScroll();
 });
 

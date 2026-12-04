@@ -18,7 +18,28 @@ export const auth = betterAuth({
   }),
   emailAndPassword: {
     enabled: true,
+    // Whoever knew the old password is signed out
+    revokeSessionsOnPasswordReset: true,
   },
+  // Moderation goes through our own procedures, which close open work and keep
+  // a log. The plugin's HTTP routes would bypass both
+  disabledPaths: [
+    "/admin/ban-user",
+    "/admin/create-user",
+    "/admin/get-user",
+    "/admin/has-permission",
+    "/admin/impersonate-user",
+    "/admin/list-user-sessions",
+    "/admin/list-users",
+    "/admin/remove-user",
+    "/admin/revoke-user-session",
+    "/admin/revoke-user-sessions",
+    "/admin/set-role",
+    "/admin/set-user-password",
+    "/admin/stop-impersonating",
+    "/admin/unban-user",
+    "/admin/update-user",
+  ],
   emailVerification: {
     // Sends the code once, when the account is created
     sendOnSignUp: true,
@@ -33,6 +54,10 @@ export const auth = betterAuth({
       "/sign-up/*": { window: 60, max: 5 },
       "/email-otp/send-verification-otp": { window: 60, max: 3 },
       "/email-otp/verify-email": { window: 60, max: 5 },
+      "/email-otp/request-password-reset": { window: 60, max: 3 },
+      "/forget-password/email-otp": { window: 60, max: 3 },
+      "/email-otp/reset-password": { window: 60, max: 5 },
+      "/change-password": { window: 60, max: 5 },
     },
   },
   databaseHooks: {
@@ -73,17 +98,22 @@ export const auth = betterAuth({
       overrideDefaultEmailVerification: true,
       // Accounts are only created through the registration form
       disableSignUp: true,
-      async sendVerificationOTP({ otp, email }) {
+      async sendVerificationOTP({ otp, email, type }) {
+        const isReset = type === "forget-password";
         await sendEmail({
           to: email,
-          subject: "Verify your email address",
+          subject: isReset
+            ? "Reset your password"
+            : "Verify your email address",
           text: EmailTemplate({
             otpCode: otp,
+            purpose: isReset ? "reset" : "verify",
           }),
         });
       },
     }),
     admin({
+      bannedUserMessage: "This account has been suspended.",
       ac,
       roles: {
         admin: administrator,

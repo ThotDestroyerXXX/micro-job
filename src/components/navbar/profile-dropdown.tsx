@@ -10,11 +10,12 @@ import { Plus } from "lucide-react";
 import SignOutButton from "../sign-out-button";
 import Link from "next/link";
 import UserAvatar from "../user-avatar";
-import { ACCOUNT_LINKS } from "./links";
+import { accountLinks } from "./links";
 
 export default function ProfileDropdown({
   image,
-}: Readonly<{ image?: string | null }>) {
+  isAdmin,
+}: Readonly<{ image?: string | null; isAdmin: boolean }>) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -26,7 +27,7 @@ export default function ProfileDropdown({
       </DropdownMenuTrigger>
       <DropdownMenuContent className='w-56' align='end'>
         <DropdownMenuLabel>My Account</DropdownMenuLabel>
-        {ACCOUNT_LINKS.map(({ href, label, icon: Icon }) => (
+        {accountLinks(isAdmin).map(({ href, label, icon: Icon }) => (
           <DropdownMenuItem key={href} asChild>
             <Link href={href}>
               <Icon />

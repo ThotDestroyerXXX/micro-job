@@ -7,7 +7,18 @@ const location = z.string().max(200, "Location is too long").optional();
 const latitude = z.number().min(-90).max(90).nullable().optional();
 const longitude = z.number().min(-180).max(180).nullable().optional();
 
+/** Optional. Kept with the country code, which WhatsApp needs. */
+const phone = z
+  .string()
+  .trim()
+  .transform((value) => value.replace(/[\s().-]/g, ""))
+  .refine((value) => !value || /^\+[1-9]\d{6,14}$/.test(value), {
+    message: "Start with + and the country code, for example +62 812 3456 7890",
+  })
+  .optional();
+
 export const basicInformationSchema = z.object({
+  phone,
   firstName: z.string().min(1, "First name is required").max(50),
   lastName: z.string().max(50),
   username,
@@ -19,6 +30,7 @@ export const basicInformationSchema = z.object({
 
 /** API input: first and last name arrive joined. */
 export const profileInputSchema = z.object({
+  phone,
   name: z.string().trim().min(1, "Name is required").max(101),
   username,
   bio,
@@ -45,6 +57,12 @@ export const BASIC_INFORMATION_FORM_FIELDS = [
     label: "Username",
     placeholder: "johndoe",
     type: "text",
+  },
+  {
+    name: "phone" as const,
+    label: "Phone Number (optional)",
+    placeholder: "+62 812 3456 7890",
+    type: "tel",
   },
   {
     name: "bio" as const,

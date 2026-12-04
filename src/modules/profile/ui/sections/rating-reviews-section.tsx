@@ -1,4 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import Link from "next/link";
 import { Star } from "lucide-react";
 import { Stars } from "@/components/rating";
 import { formatDateShort } from "@/lib/utils";
@@ -7,7 +8,12 @@ import type { Reputation } from "@/modules/application/server/queries";
 function Side({
   title,
   record,
-}: Readonly<{ title: string; record: Reputation["worker"] }>) {
+  isSelf,
+}: Readonly<{
+  title: string;
+  record: Reputation["worker"];
+  isSelf: boolean;
+}>) {
   return (
     <div className='space-y-3'>
       <h3 className='font-semibold text-gray-900'>{title}</h3>
@@ -23,7 +29,8 @@ function Side({
         </div>
       </div>
       <p className='text-sm text-gray-600'>
-        {record.completed} completed · {record.cancelled} cancelled by you
+        {record.completed} completed · {record.cancelled} cancelled by{" "}
+        {isSelf ? "you" : "them"}
       </p>
       {record.reviews > 0 && (
         <ul className='space-y-1'>
@@ -47,7 +54,15 @@ function Side({
 
 export default function RatingReviewsSection({
   reputation,
-}: Readonly<{ reputation: Reputation }>) {
+  isSelf = true,
+  reviewAction,
+}: Readonly<{
+  reputation: Reputation;
+  /** Whether this is the viewer's own record */
+  isSelf?: boolean;
+  /** Something a moderator can do with a review */
+  reviewAction?: (review: Reputation["reviews"][number]) => React.ReactNode;
+}>) {
   return (
     <section>
       <Card>
@@ -59,8 +74,16 @@ export default function RatingReviewsSection({
         </CardHeader>
         <CardContent className='space-y-6'>
           <div className='grid grid-cols-1 sm:grid-cols-2 gap-8'>
-            <Side title='As a worker' record={reputation.worker} />
-            <Side title='As an employer' record={reputation.employer} />
+            <Side
+              title='As a worker'
+              record={reputation.worker}
+              isSelf={isSelf}
+            />
+            <Side
+              title='As an employer'
+              record={reputation.employer}
+              isSelf={isSelf}
+            />
           </div>
           {reputation.reviews.length === 0 ? (
             <p className='text-center text-gray-500'>No reviews yet.</p>
@@ -72,15 +95,24 @@ export default function RatingReviewsSection({
                   className='py-4'
                 >
                   <div className='flex flex-wrap items-center gap-2'>
-                    <span className='font-medium'>{review.author}</span>
+                    <Link
+                      href={`/users/${review.authorId}`}
+                      className='font-medium hover:underline'
+                    >
+                      {review.author}
+                    </Link>
                     <Stars value={review.rating} />
                   </div>
                   <p className='text-gray-700 break-words'>{review.text}</p>
                   <p className='text-sm text-muted-foreground break-words'>
-                    {review.jobTitle} · you were the {review.as}
+                    {review.jobTitle} · {isSelf ? "you were" : "they were"} the{" "}
+                    {review.as}
                     {review.writtenAt &&
                       ` · ${formatDateShort(review.writtenAt)}`}
                   </p>
+                  {reviewAction && (
+                    <div className='mt-2'>{reviewAction(review)}</div>
+                  )}
                 </li>
               ))}
             </ul>

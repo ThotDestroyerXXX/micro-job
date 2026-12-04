@@ -10,15 +10,17 @@ export const usernameSchema = z
     "Username may only contain letters, numbers, underscores and dots"
   );
 
+const password = z
+  .string()
+  .min(8, "Password must be at least 8 characters")
+  .max(128, "Password must be at most 128 characters");
+
 export const loginSchema = z.object({
   username: z
     .string()
     .min(3, "Username must be at least 3 characters")
     .max(30, "Username must be at most 30 characters"),
-  password: z
-    .string()
-    .min(8, "Password must be at least 8 characters")
-    .max(128, "Password must be at most 128 characters"),
+  password,
 });
 
 export type LoginFormData = z.infer<typeof loginSchema>;
@@ -80,3 +82,30 @@ export const REGISTER_FORM_FIELDS = [
     type: "password",
   },
 ] as const;
+
+const newPassword = { password, confirmPassword: z.string() };
+const matching = {
+  check: (data: { password: string; confirmPassword: string }) =>
+    data.password === data.confirmPassword,
+  message: { message: "Passwords don't match", path: ["confirmPassword"] },
+};
+
+export const forgotPasswordSchema = z.object({
+  email: z.email("Invalid email address"),
+});
+
+export const resetPasswordSchema = z
+  .object({
+    code: z.string().trim().min(6, "Enter the 6 digit code").max(10),
+    ...newPassword,
+  })
+  .refine(matching.check, matching.message);
+export type ResetPasswordData = z.infer<typeof resetPasswordSchema>;
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, "Enter your current password"),
+    ...newPassword,
+  })
+  .refine(matching.check, matching.message);
+export type ChangePasswordData = z.infer<typeof changePasswordSchema>;
