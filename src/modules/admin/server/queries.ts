@@ -4,15 +4,30 @@ import {
   desc,
   eq,
   gt,
+  ilike,
   inArray,
   isNotNull,
+  isNull,
   lt,
+  or,
   sql,
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import db from "@/db";
-import type { ReportStatus } from "@/db/enums";
-import { admin_action, job, message, report, user } from "@/db/schema";
+import type { Party, ReportStatus } from "@/db/enums";
+import { escapeLike } from "@/db/like";
+import {
+  admin_action,
+  appeal,
+  job,
+  job_application,
+  message,
+  report,
+  user,
+} from "@/db/schema";
+import { currentDay } from "@/lib/dates";
+import { PAGE_SIZE, toPage } from "@/lib/paging";
+import { parseReviewId } from "@/modules/report/config/report.config";
 import { isNotDeleted } from "@/modules/job/server/access";
 
 /** How much of a conversation a moderator sees around a reported message. */
@@ -65,6 +80,55 @@ async function messageContext(messageId: string, withSurroundings: boolean) {
   }));
 }
 
+/** The reported reviews as they stand, by report target. */
+async function reportedReviews(targetIds: string[]) {
+  const wanted = targetIds.flatMap((targetId) => {
+    const parsed = parseReviewId(targetId);
+    return parsed ? [{ targetId, ...parsed }] : [];
+  });
+  if (wanted.length === 0) return new Map<string, ReportedReview>();
+  const rows = await db
+    .select({ record: job_application, jobTitle: job.title })
+    .from(job_application)
+    .innerJoin(job, eq(job.id, job_application.jobId))
+    .where(
+      inArray(
+        job_application.id,
+        wanted.map((item) => item.applicationId)
+      )
+    );
+  const byId = new Map(rows.map((row) => [row.record.id, row]));
+
+  return new Map(
+    wanted.flatMap(({ targetId, applicationId, author }) => {
+      const found = byId.get(applicationId);
+      if (!found) return [];
+      const { record, jobTitle } = found;
+      const byEmployer = author === "employer";
+      const review: ReportedReview = {
+        applicationId,
+        author,
+        jobTitle,
+        rating: byEmployer ? record.employer_rating : record.worker_rating,
+        text: byEmployer ? record.employer_review : record.worker_review,
+        removed: !!(byEmployer
+          ? record.employer_review_removed_at
+          : record.worker_review_removed_at),
+      };
+      return [[targetId, review] as const];
+    })
+  );
+}
+
+interface ReportedReview {
+  applicationId: string;
+  author: Party;
+  jobTitle: string | null;
+  rating: number | null;
+  text: string | null;
+  removed: boolean;
+}
+
 export async function listReports(status: ReportStatus) {
   const reporter = alias(user, "reporter");
   const reported = alias(user, "reported");
@@ -83,6 +147,11 @@ export async function listReports(status: ReportStatus) {
     .orderBy(desc(report.createdAt))
     .limit(50);
 
+  const reviews = await reportedReviews(
+    rows
+      .filter((row) => row.report.targetType === "review")
+      .map((row) => row.report.targetId)
+  );
   const jobIds = rows
     .filter((row) => row.report.targetType === "job")
     .map((row) => row.report.targetId);
@@ -120,6 +189,10 @@ export async function listReports(status: ReportStatus) {
         isAdmin: row.reportedRole === "admin",
       },
       job: item.targetType === "job" ? (jobs.get(item.targetId) ?? null) : null,
+      review:
+        item.targetType === "review"
+          ? (reviews.get(item.targetId) ?? null)
+          : null,
       messages:
         item.targetType === "message"
           ? await messageContext(item.targetId, item.status === "open")
@@ -128,24 +201,11 @@ export async function listReports(status: ReportStatus) {
   );
 }
 
-/** Suspended accounts, hidden jobs and the log of what moderators did. */
+/** The log of what moderators did, and what is waiting for them. */
 export async function getModeration() {
-  const [banned, hidden, actions] = await Promise.all([
-    db
-      .select({ id: user.id, name: user.name, reason: user.banReason })
-      .from(user)
-      .where(eq(user.banned, true))
-      .orderBy(asc(user.name)),
-    db
-      .select({
-        id: job.id,
-        title: job.title,
-        reason: job.hidden_reason,
-        hiddenAt: job.hidden_at,
-      })
-      .from(job)
-      .where(and(isNotNull(job.hidden_at), isNotDeleted()))
-      .orderBy(desc(job.hidden_at)),
+  const [openReports, openAppeals, actions] = await Promise.all([
+    db.$count(report, eq(report.status, "open")),
+    db.$count(appeal, openAppeal),
     db
       .select({
         id: admin_action.id,
@@ -160,5 +220,131 @@ export async function getModeration() {
       .orderBy(desc(admin_action.createdAt))
       .limit(50),
   ]);
-  return { banned, hidden, actions };
+  return { openReports, openAppeals, actions };
+}
+
+const openAppeal = and(isNotNull(appeal.submittedAt), isNull(appeal.decidedAt));
+
+export function listAppeals(status: "open" | "decided") {
+  return db
+    .select({
+      id: appeal.id,
+      userId: appeal.userId,
+      name: user.name,
+      reason: appeal.reason,
+      message: appeal.message,
+      submittedAt: appeal.submittedAt,
+      outcome: appeal.outcome,
+    })
+    .from(appeal)
+    .innerJoin(user, eq(user.id, appeal.userId))
+    .where(
+      status === "open"
+        ? openAppeal
+        : and(isNotNull(appeal.submittedAt), isNotNull(appeal.decidedAt))
+    )
+    .orderBy(desc(appeal.submittedAt))
+    .limit(50);
+}
+
+const containing = (text: string) => `%${escapeLike(text)}%`;
+
+/** Every account, the newest first. */
+export async function listMembers({ q, filter, cursor }: ListInput) {
+  const offset = cursor ?? 0;
+  const rows = await db
+    .select({
+      id: user.id,
+      name: user.name,
+      username: sql<
+        string | null
+      >`coalesce(${user.displayUsername}, ${user.username})`,
+      email: user.email,
+      joinedAt: user.createdAt,
+      banned: user.banned,
+      reason: user.banReason,
+      role: user.role,
+      openReports: sql<number>`(
+        select count(*) from ${report}
+         where ${report.reportedUserId} = "user"."id" and ${report.status} = 'open'
+      )`.mapWith(Number),
+    })
+    .from(user)
+    .where(
+      and(
+        filter === "flagged" ? eq(user.banned, true) : undefined,
+        q
+          ? or(
+              ilike(user.name, containing(q)),
+              ilike(user.username, containing(q)),
+              ilike(user.email, containing(q))
+            )
+          : undefined
+      )
+    )
+    .orderBy(desc(user.createdAt), asc(user.id))
+    .limit(PAGE_SIZE + 1)
+    .offset(offset);
+  return toPage(
+    rows.map(({ banned, role, ...row }) => ({
+      ...row,
+      banned: !!banned,
+      isAdmin: role === "admin",
+    })),
+    offset
+  );
+}
+
+/** Every job that has not been deleted, the newest first. */
+export async function listJobs({ q, filter, cursor }: ListInput) {
+  const offset = cursor ?? 0;
+  const rows = await db
+    .select({
+      id: job.id,
+      title: job.title,
+      ownerId: job.userId,
+      owner: user.name,
+      createdAt: job.createdAt,
+      hiddenAt: job.hidden_at,
+      hiddenReason: job.hidden_reason,
+      active: job.is_active,
+      visible: job.is_visible,
+      expiresAt: job.expires_at,
+    })
+    .from(job)
+    .innerJoin(user, eq(user.id, job.userId))
+    .where(
+      and(
+        isNotDeleted(),
+        filter === "flagged" ? isNotNull(job.hidden_at) : undefined,
+        q
+          ? or(ilike(job.title, containing(q)), ilike(user.name, containing(q)))
+          : undefined
+      )
+    )
+    .orderBy(desc(job.createdAt), asc(job.id))
+    .limit(PAGE_SIZE + 1)
+    .offset(offset);
+  return toPage(
+    rows.map(({ active, visible, expiresAt, ...row }) => ({
+      ...row,
+      state: row.hiddenAt
+        ? ("Hidden" as const)
+        : active === false
+          ? ("Closed" as const)
+          : !expiresAt || expiresAt < currentDay()
+            ? ("Expired" as const)
+            : visible === false
+              ? ("Private" as const)
+              : ("Listed" as const),
+    })),
+    offset
+  );
+}
+
+interface ListInput {
+  q: string;
+  /** Only suspended accounts, or only hidden jobs */
+  filter: "all" | "flagged";
+  cursor?: number | null;
 }

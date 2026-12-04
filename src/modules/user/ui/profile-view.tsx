@@ -110,6 +110,7 @@ export default function MemberProfileView({
       <RatingReviewsSection
         reputation={reputation}
         isSelf={isSelf}
+        viewerId={data.viewerId}
         reviewAction={
           moderation
             ? (review) => (

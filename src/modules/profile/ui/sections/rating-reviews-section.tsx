@@ -1,9 +1,11 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import Link from "next/link";
-import { Star } from "lucide-react";
+import { Flag, Star } from "lucide-react";
 import { Stars } from "@/components/rating";
 import { formatDateShort } from "@/lib/utils";
 import type { Reputation } from "@/modules/application/server/queries";
+import { reviewId } from "@/modules/report/config/report.config";
+import ReportDialog from "@/modules/report/ui/report-dialog";
 
 function Side({
   title,
@@ -56,8 +58,11 @@ export default function RatingReviewsSection({
   reputation,
   isSelf = true,
   reviewAction,
+  viewerId,
 }: Readonly<{
   reputation: Reputation;
+  /** Who is looking: they may report what others wrote */
+  viewerId: string;
   /** Whether this is the viewer's own record */
   isSelf?: boolean;
   /** Something a moderator can do with a review */
@@ -102,6 +107,25 @@ export default function RatingReviewsSection({
                       {review.author}
                     </Link>
                     <Stars value={review.rating} />
+                    {review.authorId !== viewerId && (
+                      <ReportDialog
+                        targetType='review'
+                        targetId={reviewId(
+                          review.applicationId,
+                          // The review was written by the other side
+                          review.as === "worker" ? "employer" : "worker"
+                        )}
+                        trigger={
+                          <button
+                            type='button'
+                            aria-label='Report review'
+                            className='ml-auto cursor-pointer p-1 text-gray-300 hover:text-red-600'
+                          >
+                            <Flag className='h-4 w-4' />
+                          </button>
+                        }
+                      />
+                    )}
                   </div>
                   <p className='text-gray-700 break-words'>{review.text}</p>
                   <p className='text-sm text-muted-foreground break-words'>

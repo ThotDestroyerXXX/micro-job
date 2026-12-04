@@ -1,17 +1,19 @@
 /** What a moderator can do. Every change is written to the log. */
 import { randomUUID } from "node:crypto";
 import { TRPCError } from "@trpc/server";
-import { and, eq, inArray, isNull, or } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, or } from "drizzle-orm";
 import db from "@/db";
-import type { AdminAction, Party } from "@/db/enums";
+import type { AdminAction, AppealOutcome, Party } from "@/db/enums";
 import {
   admin_action,
+  appeal,
   job,
   job_application,
   report,
   session,
   user,
 } from "@/db/schema";
+import { closeAppeals, createAppeal } from "@/modules/appeal/server/appeal";
 import * as work from "@/modules/application/server/events";
 import { settleCompletions } from "@/modules/application/server/settle";
 import {
@@ -25,9 +27,11 @@ import {
 } from "@/modules/job/server/applications";
 import * as posts from "@/modules/job/server/events";
 import {
+  emailAccount,
   NotificationEvent,
   notify,
 } from "@/modules/notification/server/notify";
+import { reportClosed } from "@/modules/report/server/events";
 
 const SUSPENDED = "The other account was suspended.";
 
@@ -69,7 +73,11 @@ export async function closeReport(
       resolvedAt: new Date(),
     })
     .where(and(eq(report.id, reportId), eq(report.status, "open")))
-    .returning({ reason: report.reason, targetType: report.targetType });
+    .returning({
+      reason: report.reason,
+      targetType: report.targetType,
+      reporterId: report.reporterId,
+    });
   if (!closed) throw conflict("This report has already been closed.");
   await log(
     db,
@@ -79,6 +87,7 @@ export async function closeReport(
     `${closed.targetType} reported: ${closed.reason}`,
     note
   );
+  await notify([reportClosed(closed.reporterId, closed.targetType, status)]);
 }
 
 async function findJob(jobId: string) {
@@ -211,7 +220,7 @@ export async function banUser(adminId: string, userId: string, reason: string) {
   // Work that has already run its course completes rather than being cancelled
   await settleCompletions({ userId });
 
-  const events = await db.transaction(async (tx) => {
+  const { events, token } = await db.transaction(async (tx) => {
     const [target] = await tx
       .select({ name: user.name, role: user.role, banned: user.banned })
       .from(user)
@@ -236,9 +245,15 @@ export async function banUser(adminId: string, userId: string, reason: string) {
     await tx.delete(session).where(eq(session.userId, userId));
     const events = await endOpenWork(tx, userId);
     await log(tx, adminId, "ban_user", userId, target.name, reason);
-    return events;
+    return { events, token: await createAppeal(tx, userId, reason) };
   });
   await notify(events);
+  emailAccount(userId, {
+    subject: "Your MicroJob account is suspended",
+    body: `A moderator suspended your account. Reason: ${reason} If you think this is a mistake, you can appeal once.`,
+    link: `/appeal/${token}`,
+    action: "Appeal This Decision",
+  });
 }
 
 /** Their jobs reappear by themselves: listings leave out suspended owners. */
@@ -249,6 +264,7 @@ export async function unbanUser(adminId: string, userId: string, note: string) {
     .where(and(eq(user.id, userId), eq(user.banned, true)))
     .returning({ name: user.name });
   if (!restored) throw conflict("This account is not suspended.");
+  await closeAppeals(db, userId, adminId);
   await log(db, adminId, "unban_user", userId, restored.name, note);
   await notify([
     {
@@ -259,6 +275,41 @@ export async function unbanUser(adminId: string, userId: string, note: string) {
       link: "/dashboard",
     },
   ]);
+}
+
+/** Answers an appeal: the suspension is lifted, or it stays. */
+export async function decideAppeal(
+  adminId: string,
+  appealId: string,
+  decision: AppealOutcome,
+  note: string
+) {
+  const [found] = await db
+    .select({
+      userId: appeal.userId,
+      decidedAt: appeal.decidedAt,
+      name: user.name,
+    })
+    .from(appeal)
+    .innerJoin(user, eq(user.id, appeal.userId))
+    .where(and(eq(appeal.id, appealId), isNotNull(appeal.submittedAt)));
+  if (!found) throw notFound("Appeal");
+  const decided = () => conflict("This appeal has already been decided.");
+  if (found.decidedAt) throw decided();
+  // Lifting closes the appeal, and tells the person
+  if (decision === "lifted") return unbanUser(adminId, found.userId, note);
+
+  const [upheld] = await db
+    .update(appeal)
+    .set({ outcome: "upheld", decidedAt: new Date(), decidedBy: adminId })
+    .where(and(eq(appeal.id, appealId), isNull(appeal.decidedAt)))
+    .returning({ id: appeal.id });
+  if (!upheld) throw decided();
+  await log(db, adminId, "uphold_ban", found.userId, found.name, note);
+  emailAccount(found.userId, {
+    subject: "Your appeal was reviewed",
+    body: "A moderator read your appeal. The suspension stays.",
+  });
 }
 
 /** Takes a review out of sight and out of the rating, for good. */

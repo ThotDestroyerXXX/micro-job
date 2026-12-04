@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { waitUntil } from "@vercel/functions";
-import { inArray } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import db from "@/db";
 import type { NotificationType } from "@/db/enums";
 import { notification, user } from "@/db/schema";
@@ -28,7 +28,15 @@ const EMAILED: ReadonlySet<NotificationType> = new Set([
   "job_removed",
   "application_cancelled",
   "completion_requested",
+  "account_restored",
+  "report_filed",
+  "appeal_filed",
 ]);
+
+const siteUrl = (path: string) => {
+  const site = process.env.BETTER_AUTH_URL?.replace(/\/$/, "");
+  return site && `${site}${path}`;
+};
 
 async function sendEmails(events: NotificationEvent[]) {
   const recipients = await db
@@ -46,7 +54,6 @@ async function sendEmails(events: NotificationEvent[]) {
       )
     );
   const byId = new Map(recipients.map((person) => [person.id, person]));
-  const site = process.env.BETTER_AUTH_URL?.replace(/\/$/, "");
 
   // One at a time: the mail server refuses bursts
   for (const event of events) {
@@ -61,7 +68,7 @@ async function sendEmails(events: NotificationEvent[]) {
           <NotificationEmail
             title={event.title}
             body={event.body}
-            url={site && `${site}${event.link}`}
+            url={siteUrl(event.link)}
           />
         ),
       });
@@ -69,6 +76,38 @@ async function sendEmails(events: NotificationEvent[]) {
       console.error("Notification email failed:", error);
     }
   }
+}
+
+/**
+ * Writes about someone's account itself. It reaches suspended people, who see no
+ * bell, but still only a proven address. A failure is logged, never thrown.
+ */
+export function emailAccount(
+  userId: string,
+  message: { subject: string; body: string; link?: string; action?: string }
+) {
+  const send = async () => {
+    const [person] = await db
+      .select({ email: user.email, verified: user.emailVerified })
+      .from(user)
+      .where(eq(user.id, userId));
+    if (!person?.verified) return;
+    await sendEmail({
+      to: person.email,
+      subject: message.subject,
+      text: (
+        <NotificationEmail
+          title={message.subject}
+          body={message.body}
+          url={message.link ? siteUrl(message.link) : undefined}
+          action={message.action}
+        />
+      ),
+    });
+  };
+  waitUntil(
+    send().catch((error) => console.error("Account email failed:", error))
+  );
 }
 
 /**

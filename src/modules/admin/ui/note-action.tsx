@@ -12,8 +12,10 @@ export default function NoteAction({
   description,
   destructive = false,
   disabled,
+  noteLabel = "Reason (kept in the log)",
   run,
 }: Readonly<{
+  noteLabel?: string;
   label: string;
   title: string;
   description: string;
@@ -46,7 +48,7 @@ export default function NoteAction({
       }}
     >
       <div className='space-y-2'>
-        <Label htmlFor={id}>Reason (kept in the log)</Label>
+        <Label htmlFor={id}>{noteLabel}</Label>
         <Textarea
           id={id}
           value={note}

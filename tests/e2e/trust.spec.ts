@@ -65,7 +65,7 @@ async function act(page: Page, button: ReturnType<Page["getByRole"]>) {
   const label = (await button.textContent())!.trim();
   await button.click();
   await dialog(page)
-    .getByLabel("Reason (kept in the log)")
+    .getByLabel(/^Reason \(/)
     .fill("Checked by a moderator");
   await dialog(page).getByRole("button", { name: label }).click();
   await expect(dialog(page)).toBeHidden();
@@ -222,8 +222,10 @@ test("lets a moderator hide and restore a reported job", async ({
     "Checked by a moderator"
   );
 
-  await page.getByRole("tab", { name: /Hidden jobs/ }).click();
-  await act(page, page.getByRole("button", { name: "Restore Job" }));
+  await page.getByRole("tab", { name: "jobs" }).click();
+  await page.getByLabel("Show", { exact: true }).selectOption("flagged");
+  const hidden = page.getByRole("listitem").filter({ hasText: job.title });
+  await act(page, hidden.getByRole("button", { name: "Restore Job" }));
   expect((await guest.goto(`/job/${job.id}`))!.status()).toBe(200);
   await guest.context().close();
 });
@@ -258,8 +260,12 @@ test("suspends an account from a message report, and lifts it", async ({
   await workerPage.goto("/applications");
   await expect(workerPage.getByText(/A moderator cancelled/)).toBeVisible();
 
-  await page.getByRole("tab", { name: /Suspended/ }).click();
-  await act(page, page.getByRole("button", { name: "Lift Suspension" }));
+  await page.getByRole("tab", { name: "members" }).click();
+  await page
+    .getByLabel("Search by name, username or email")
+    .fill(employer.email);
+  const member = page.getByRole("listitem").filter({ hasText: employer.email });
+  await act(page, member.getByRole("button", { name: "Lift Suspension" }));
   await resetRateLimits(pool);
   await again.reload();
   await login(again, employer);

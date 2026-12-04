@@ -1,15 +1,23 @@
 import { z } from "zod";
 import { REPORT_STATUSES } from "@/db/enums";
+import { cursorSchema } from "@/lib/paging";
 import { adminProcedure, createTRPCRouter } from "@/trpc/init";
 import {
   banUser,
   closeReport,
+  decideAppeal,
   hideJob,
   removeReview,
   restoreJob,
   unbanUser,
 } from "./moderation";
-import { getModeration, listReports } from "./queries";
+import {
+  getModeration,
+  listAppeals,
+  listJobs,
+  listMembers,
+  listReports,
+} from "./queries";
 
 const id = z.string().min(1).max(100);
 /** Every action needs a written reason, kept in the log. */
@@ -19,12 +27,47 @@ const note = z
   .min(5, "Write at least 5 characters")
   .max(500, "At most 500 characters");
 
+const list = z.object({
+  q: z.string().trim().max(100).default(""),
+  filter: z.enum(["all", "flagged"]).default("all"),
+  cursor: cursorSchema,
+});
+
 export const adminRouter = createTRPCRouter({
   reports: adminProcedure
     .input(z.object({ status: z.enum(REPORT_STATUSES) }))
     .query(({ input }) => listReports(input.status)),
 
   moderation: adminProcedure.query(() => getModeration()),
+
+  appeals: adminProcedure
+    .input(z.object({ status: z.enum(["open", "decided"]) }))
+    .query(({ input }) => listAppeals(input.status)),
+
+  members: adminProcedure.input(list).query(({ input }) => listMembers(input)),
+
+  jobs: adminProcedure.input(list).query(({ input }) => listJobs(input)),
+
+  decideAppeal: adminProcedure
+    .input(
+      z.object({
+        appealId: id,
+        decision: z.enum(["lifted", "upheld"]),
+        note,
+      })
+    )
+    .mutation(async ({ input, ctx }) => {
+      await decideAppeal(
+        ctx.userId,
+        input.appealId,
+        input.decision,
+        input.note
+      );
+      return {
+        message:
+          input.decision === "lifted" ? "Suspension lifted" : "Appeal declined",
+      };
+    }),
 
   closeReport: adminProcedure
     .input(

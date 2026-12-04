@@ -57,6 +57,7 @@ export async function getPublicProfile(
     reputation,
     openJobs,
     isSelf: viewer.id === profileId,
+    viewerId: viewer.id,
     /** Only moderators are told anything here */
     moderation: isAdmin
       ? { banned: !!found.banned, isAdmin: found.role === "admin" }

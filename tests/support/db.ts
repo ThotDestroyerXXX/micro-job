@@ -19,6 +19,22 @@ export async function removeTestData(pool: Pool, prefix: "e2e" | "itest") {
   await pool.query("delete from verification where identifier like $1", [
     `email-verification-otp-${prefix}-%`,
   ]);
+  await removeStaleModeratorNotes(pool);
+}
+
+/**
+ * Reports and appeals made by tests also ring the bell of a real moderator in
+ * this database. Their reports go with the test accounts; so must those notes.
+ */
+async function removeStaleModeratorNotes(pool: Pool) {
+  await pool.query(
+    `delete from notification n where n.type = 'report_filed'
+       and not exists (select 1 from report r where n.link = '/admin?report=' || r.id)`
+  );
+  await pool.query(
+    `delete from notification n where n.type = 'appeal_filed'
+       and not exists (select 1 from appeal a where n.link = '/admin?tab=appeals&appeal=' || a.id)`
+  );
 }
 
 /** Browser tests all come from one address, so counters are reset between runs. */

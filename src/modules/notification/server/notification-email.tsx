@@ -5,7 +5,8 @@ export function NotificationEmail({
   title,
   body,
   url,
-}: Readonly<{ title: string; body: string; url?: string }>) {
+  action = "Open MicroJob",
+}: Readonly<{ title: string; body: string; url?: string; action?: string }>) {
   return (
     <Layout>
       <Section className='text-center'>
@@ -23,7 +24,7 @@ export function NotificationEmail({
             href={url}
             className='mt-[24px] rounded-[8px] bg-indigo-600 px-[20px] py-[12px] font-semibold text-white'
           >
-            Open MicroJob
+            {action}
           </Button>
         )}
       </Section>

@@ -27,6 +27,7 @@ export default async function Page({
           id={id}
           userId={session?.user.id}
           isVerified={!!session?.user.emailVerified}
+          isAdmin={viewer?.role === "admin"}
         />
       </Suspense>
     </HydrateClient>

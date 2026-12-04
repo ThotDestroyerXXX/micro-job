@@ -2,6 +2,7 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Flag, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import JobModeration from "@/modules/admin/ui/job-moderation";
 import ReportDialog from "@/modules/report/ui/report-dialog";
 import { Badge } from "@/components/ui/badge";
 import { useTRPC } from "@/trpc/client";
@@ -14,7 +15,8 @@ import PhotoGallery from "../../components/detail/photo-gallery";
 export default function JobDetailBasicInformationCard({
   id,
   userId,
-}: Readonly<{ id: string; userId: string | undefined }>) {
+  isAdmin,
+}: Readonly<{ id: string; userId: string | undefined; isAdmin: boolean }>) {
   const trpc = useTRPC();
   const { data } = useSuspenseQuery(
     trpc.job.getOne.queryOptions({ jobId: id })
@@ -30,6 +32,9 @@ export default function JobDetailBasicInformationCard({
             A moderator has hidden this job from the public.
             {data.moderation.reason && ` Reason: ${data.moderation.reason}`}
           </p>
+        )}
+        {isAdmin && (
+          <JobModeration jobId={data.job.id} hidden={!!data.moderation} />
         )}
         <PhotoGallery photos={data.photos} title={data.job.title ?? "Job"} />
         <div className='flex items-start justify-between mb-6'>

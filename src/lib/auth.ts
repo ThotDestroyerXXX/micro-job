@@ -113,7 +113,8 @@ export const auth = betterAuth({
       },
     }),
     admin({
-      bannedUserMessage: "This account has been suspended.",
+      bannedUserMessage:
+        "This account has been suspended. Check your email for the reason and how to appeal.",
       ac,
       roles: {
         admin: administrator,

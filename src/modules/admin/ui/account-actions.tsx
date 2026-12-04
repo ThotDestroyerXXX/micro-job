@@ -26,7 +26,8 @@ export default function AccountActions({
     <NoteAction
       label='Suspend Account'
       title={`Suspend ${name}?`}
-      description='They are signed out, their jobs leave the site, pending applications close and accepted work is cancelled.'
+      description='They are signed out, their jobs leave the site, pending applications close and accepted work is cancelled. Your reason is emailed to them with a link to appeal.'
+      noteLabel='Reason (emailed to them)'
       destructive
       disabled={actions.isBusy}
       run={(note) => actions.banUser.mutateAsync({ userId, note })}

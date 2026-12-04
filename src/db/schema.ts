@@ -16,6 +16,7 @@ import {
 import { sql, type SQLWrapper } from "drizzle-orm";
 import {
   AdminAction,
+  AppealOutcome,
   APPLICATION_STATUSES,
   CancelledBy,
   DAYS,
@@ -455,6 +456,36 @@ export const report = pgTable(
     index("report_status_created_idx").on(table.status, table.createdAt),
     index("report_target_idx").on(table.targetType, table.targetId),
   ]
+);
+
+/**
+ * One chance per suspension to ask for it to be lifted. The link in the
+ * suspension email is the only way in; only a hash of its token is kept.
+ */
+export const appeal = pgTable(
+  "appeal",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull().unique(),
+    /** Why the account was suspended */
+    reason: text("reason").notNull(),
+    /** What the suspended person wrote, if they did */
+    message: text("message"),
+    submittedAt: timestamp("submitted_at"),
+    /** Set when a moderator decides, or the suspension ends another way */
+    outcome: text("outcome").$type<AppealOutcome>(),
+    decidedAt: timestamp("decided_at"),
+    decidedBy: text("decided_by").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at")
+      .$defaultFn(() => new Date())
+      .notNull(),
+  },
+  (table) => [index("appeal_user_id_idx").on(table.userId)]
 );
 
 /** What moderators did, kept as a log. */

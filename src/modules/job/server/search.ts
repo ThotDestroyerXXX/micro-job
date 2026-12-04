@@ -14,6 +14,7 @@ import {
   isNull,
 } from "drizzle-orm";
 import db from "@/db";
+import { escapeLike } from "@/db/like";
 import { job, job_favorite, jobSearchDocument, user } from "@/db/schema";
 import { publicJobColumns, publicUserColumns } from "@/db/selects";
 import { Coordinates, roundCoordinate } from "@/lib/geo";
@@ -28,8 +29,6 @@ type Executor = Pick<typeof db, "select">;
 // How alike a word and the text must be to match despite a typo
 const SIMILARITY_THRESHOLD = 0.45;
 const MAX_WORDS = 6;
-
-const escapeLike = (text: string) => text.replace(/[\\%_]/g, "\\$&");
 
 /** Every word must appear in the job, either exactly or nearly. */
 function matchesKeywords(query: string) {

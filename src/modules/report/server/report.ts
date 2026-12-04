@@ -1,17 +1,50 @@
 import { randomUUID } from "node:crypto";
 import { TRPCError } from "@trpc/server";
-import { and, eq, or } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, or } from "drizzle-orm";
 import db from "@/db";
 import { job, job_application, message, report, user } from "@/db/schema";
+import { reviewsAreReadable } from "@/db/selects";
 import { withinLimit } from "@/db/usage-limit";
+import { activeAdminIds } from "@/modules/admin/server/admins";
+import { notify } from "@/modules/notification/server/notify";
 import { findViewableJob } from "@/modules/job/server/access";
-import type { ReportInput } from "../config/report.config";
+import { parseReviewId, ReportInput } from "../config/report.config";
+import { reportFiled } from "./events";
 
 const REPORTS_PER_DAY = 10;
 const DAY = 24 * 60 * 60 * 1000;
 
 const notFound = () =>
   new TRPCError({ code: "NOT_FOUND", message: "Nothing to report there." });
+
+/** Who wrote a review, if anyone can read it. */
+async function reviewAuthor(targetId: string) {
+  const review = parseReviewId(targetId);
+  if (!review) return undefined;
+  const byEmployer = review.author === "employer";
+  const [found] = await db
+    .select({ workerId: job_application.userId, ownerId: job.userId })
+    .from(job_application)
+    .innerJoin(job, eq(job.id, job_application.jobId))
+    .where(
+      and(
+        eq(job_application.id, review.applicationId),
+        eq(job_application.status, "completed"),
+        reviewsAreReadable,
+        isNotNull(
+          byEmployer
+            ? job_application.employer_rating
+            : job_application.worker_rating
+        ),
+        isNull(
+          byEmployer
+            ? job_application.employer_review_removed_at
+            : job_application.worker_review_removed_at
+        )
+      )
+    );
+  return found && (byEmployer ? found.ownerId : found.workerId);
+}
 
 /** Who is responsible for the reported thing, if the reporter can see it. */
 async function responsibleFor(
@@ -29,6 +62,7 @@ async function responsibleFor(
       .where(eq(user.id, targetId));
     return found?.id;
   }
+  if (targetType === "review") return reviewAuthor(targetId);
   // A message can only be reported by someone in that conversation
   const [found] = await db
     .select({ senderId: message.senderId })
@@ -84,10 +118,16 @@ export async function fileReport(
     });
   }
 
+  const id = randomUUID();
   await db.insert(report).values({
     ...input,
-    id: randomUUID(),
+    id,
     reporterId,
     reportedUserId: responsible,
   });
+  await notify(
+    (await activeAdminIds(reporterId)).map((adminId) =>
+      reportFiled(adminId, id, input.targetType, input.reason)
+    )
+  );
 }

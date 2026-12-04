@@ -88,10 +88,13 @@ export const NOTIFICATION_TYPES = [
   "job_restored",
   "review_removed",
   "account_restored",
+  "report_filed",
+  "report_closed",
+  "appeal_filed",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
-export const REPORT_TARGETS = ["job", "user", "message"] as const;
+export const REPORT_TARGETS = ["job", "user", "message", "review"] as const;
 export type ReportTarget = (typeof REPORT_TARGETS)[number];
 
 export const REPORT_REASONS = [
@@ -114,5 +117,8 @@ export const ADMIN_ACTIONS = [
   "remove_review",
   "resolve_report",
   "dismiss_report",
+  "uphold_ban",
 ] as const;
 export type AdminAction = (typeof ADMIN_ACTIONS)[number];
+
+export type AppealOutcome = "lifted" | "upheld";

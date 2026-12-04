@@ -27,7 +27,12 @@ export function useAdminActions() {
     trpc.admin.removeReview.mutationOptions(settle)
   );
 
+  const decideAppeal = useMutation(
+    trpc.admin.decideAppeal.mutationOptions(settle)
+  );
+
   return {
+    decideAppeal,
     closeReport,
     hideJob,
     restoreJob,
@@ -35,6 +40,7 @@ export function useAdminActions() {
     unbanUser,
     removeReview,
     isBusy: [
+      decideAppeal,
       closeReport,
       hideJob,
       restoreJob,

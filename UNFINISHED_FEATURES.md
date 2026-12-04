@@ -23,15 +23,15 @@ people will find incomplete. Low = polish.
 
 ## 2. Flows that stop partway
 
-### Moderation
+### Moderation (fixed)
 
-| # | Missing | Priority |
+| # | Was missing | What was done |
 |---|---|---|
-| 10 | Admins are **not notified of new reports**. They have to open the moderation page to find them. | High |
-| 11 | A **suspended person gets no email or reason** and has no way to appeal or contact anyone. They only learn of it when logging in fails. | High |
-| 12 | The **reporter is never told the outcome**. | Medium |
-| 13 | A job can only be **hidden from a report about it** (or restored from the hidden list). The job page has no admin button, and admins cannot search or browse members or jobs. | Medium |
-| 14 | A **review cannot be reported** directly, only the member who wrote it. | Low |
+| 10 | Notice of new reports | Every report rings each admin's bell and emails them. |
+| 11 | Email, reason and appeal for suspensions | The suspension email gives the reason and a link for one appeal, without signing in. Admins decide on the Appeals tab, and the person is emailed. |
+| 12 | Outcome for the reporter | A bell notice says whether action was taken. The moderator's note stays private. |
+| 13 | Admin tools beyond reports | Hide and restore on the job page; searchable lists of members and jobs. |
+| 14 | Reporting a review | A flag on each readable review, except to its author. |
 
 ### Account
 
@@ -59,7 +59,7 @@ people will find incomplete. Low = polish.
 | 24 | Chat history | latest 200 messages | Low |
 | 25 | My applications / saved jobs | 200 / 100 | Low |
 | 26 | Reviews on a profile / open jobs on a profile | 100 / 12 | Low |
-| 27 | Reports / moderation log | 50 / 50 | Low |
+| 27 | Reports and appeals / moderation log | 50 / 50 | Low |
 | 28 | Dashboard recent activity and upcoming jobs | 10 each | Low |
 
 ### Housekeeping
@@ -111,5 +111,5 @@ Not unfinished work. Listed so they are not mistaken for it.
 ## Suggested order
 
 1. **A quick privacy fix:** 36.
-2. **Make it safe to open to the public:** 30, 15, 10, 11.
+2. **Make it safe to open to the public:** 30, 15.
 3. **The rest**, as users ask for it.
