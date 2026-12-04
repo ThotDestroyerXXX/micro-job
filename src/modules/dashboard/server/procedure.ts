@@ -3,6 +3,7 @@ import { availabilityOf, fitsDays } from "@/modules/job/server/availability";
 import { kilometresFrom } from "@/modules/job/server/search";
 import { freeDays } from "@/modules/job/utils/availability";
 import db from "@/db";
+import { notBlocked } from "@/modules/block/server/blocks";
 import { job, job_application, user } from "@/db/schema";
 import { publicJobColumns, sharedApplicationColumns } from "@/db/selects";
 import { settleCompletions } from "@/modules/application/server/settle";
@@ -85,6 +86,7 @@ async function getRecommendedJobs(userId: string) {
         hasOpenPosition,
         ne(job.userId, userId),
         notExists(applied),
+        notBlocked(sql`"job"."user_id"`, userId),
         near
           ? or(
               eq(job.location_type, "remote"),

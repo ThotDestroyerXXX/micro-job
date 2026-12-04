@@ -50,6 +50,7 @@ export default function LocationAvailabilitySection({
             </p>
           </div>
           <Switch
+            aria-label='Accepting New Jobs'
             checked={user.isAcceptingJobs ?? false}
             onCheckedChange={() => changeAcceptingJobs(!user.isAcceptingJobs)}
             disabled={loading}

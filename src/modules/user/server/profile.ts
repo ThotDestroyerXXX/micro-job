@@ -4,6 +4,7 @@ import db from "@/db";
 import { job, user, user_availability } from "@/db/schema";
 import { publicJobColumns, publicUserColumns } from "@/db/selects";
 import { getReputation } from "@/modules/application/server/queries";
+import { hasBlocked } from "@/modules/block/server/blocks";
 import { hasOpenPosition, isListed } from "@/modules/job/server/access";
 
 /** So that a page can say the account is gone, not merely "not found". */
@@ -67,6 +68,7 @@ export async function getPublicProfile(
     reputation,
     openJobs,
     isSelf: viewer.id === profileId,
+    blockedByMe: await hasBlocked(viewer.id, profileId),
     viewerId: viewer.id,
     /** Only moderators are told anything here */
     moderation: isAdmin

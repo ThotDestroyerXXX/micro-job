@@ -134,7 +134,7 @@ test("pauses recommendations and reminds a worker who is not taking work", async
   const page = seekerPage;
   await page.goto("/profile");
   await expect(page.getByText("Phone Verified")).toHaveCount(0);
-  const accepting = page.getByRole("switch");
+  const accepting = page.getByRole("switch", { name: "Accepting New Jobs" });
   await page.waitForLoadState("networkidle");
   await accepting.click();
   await expect(accepting).not.toBeChecked();

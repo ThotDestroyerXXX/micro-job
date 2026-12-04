@@ -1,6 +1,7 @@
 import { accountRouter } from "@/modules/account/server/procedure";
 import { adminRouter } from "@/modules/admin/server/procedure";
 import { appealRouter } from "@/modules/appeal/server/procedure";
+import { blockRouter } from "@/modules/block/server/procedure";
 import { chatRouter } from "@/modules/chat/server/procedure";
 import { reportRouter } from "@/modules/report/server/procedure";
 import { userRouter } from "@/modules/user/server/procedure";
@@ -17,6 +18,7 @@ export const appRouter = createTRPCRouter({
   account: accountRouter,
   admin: adminRouter,
   appeal: appealRouter,
+  block: blockRouter,
   chat: chatRouter,
   report: reportRouter,
   user: userRouter,

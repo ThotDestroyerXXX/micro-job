@@ -9,6 +9,7 @@ import {
   REVIEW_DAYS,
 } from "../utils/engagement";
 import { Recipient, reviewVisible, workCompleted } from "./events";
+import { sendReminders } from "./reminders";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -134,9 +135,10 @@ async function announceReviews(now: Date) {
 export async function runDailyTasks(now = new Date()) {
   const completed = await settleCompletions({}, now);
   const announced = await announceReviews(now);
+  const reminded = await sendReminders(now);
   // Counters older than the longest window are of no further use
   await db
     .delete(apiUsage)
     .where(lt(apiUsage.windowStart, now.getTime() - 2 * DAY));
-  return { completed, announced };
+  return { completed, announced, reminded };
 }

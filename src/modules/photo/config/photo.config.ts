@@ -4,7 +4,7 @@ export const MAX_JOB_PHOTOS = 4;
 export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
-export const PHOTO_KINDS = ["job", "avatar"] as const;
+export const PHOTO_KINDS = ["job", "avatar", "chat"] as const;
 export type PhotoKind = (typeof PHOTO_KINDS)[number];
 
 /**

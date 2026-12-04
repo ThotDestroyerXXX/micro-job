@@ -58,6 +58,11 @@ export function isOwnPhoto(userId: string, publicId: string, kind: PhotoKind) {
   );
 }
 
+/** Chat photos are stored so that only a signed address opens them. */
+const isPrivate = (publicId: string) => /\/chat-[\w-]+$/.test(publicId);
+
+const PRIVATE = { type: "authenticated" };
+
 /** Permission to upload one file under a name the server chose. */
 export function createUploadTicket(
   userId: string,
@@ -72,6 +77,7 @@ export function createUploadTicket(
     timestamp: String(Math.floor(Date.now() / 1000)),
     // Applied before the file is stored, which saves space
     transformation: "c_limit,h_2000,w_2000",
+    ...(kind === "chat" && PRIVATE),
   };
   const query = isFake() ? `?id=${encodeURIComponent(publicId)}` : "";
 
@@ -116,6 +122,7 @@ export async function destroyPhoto(publicId: string) {
     invalidate: "true",
     public_id: publicId,
     timestamp: String(Math.floor(Date.now() / 1000)),
+    ...(isPrivate(publicId) && PRIVATE),
   };
   const response = await fetch(`${API}/${cloud}/image/destroy`, {
     method: "POST",
@@ -127,6 +134,39 @@ export async function destroyPhoto(publicId: string) {
     signal: AbortSignal.timeout(5000),
   });
   if (!response.ok) throw new Error(`Cloudinary answered ${response.status}`);
+}
+
+// Smaller than what is stored: every view passes through our own server
+const CHAT_SIZE = "c_limit,h_1280,w_1280,q_auto";
+
+/**
+ * The address of a private photo. Whoever holds it can open the photo, so it is
+ * only ever used by the server.
+ * https://cloudinary.com/documentation/control_access_to_media
+ */
+export function privatePhotoUrl(publicId: string, version: number) {
+  const { cloud, secret } = settings();
+  const signature = createHash("sha1")
+    .update(`${CHAT_SIZE}/${publicId}${secret}`)
+    .digest("base64url")
+    .slice(0, 8);
+  return `https://res.cloudinary.com/${cloud}/image/authenticated/s--${signature}--/${CHAT_SIZE}/v${version}/${publicId}`;
+}
+
+const BLANK_PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+  "base64"
+);
+
+export async function fetchPrivatePhoto(publicId: string, version: number) {
+  if (isFake()) {
+    return new Response(new Uint8Array(BLANK_PNG), {
+      headers: { "content-type": "image/png" },
+    });
+  }
+  return fetch(privatePhotoUrl(publicId, version), {
+    signal: AbortSignal.timeout(10_000),
+  });
 }
 
 /** The name inside one of our addresses, or null for any other address. */

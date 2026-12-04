@@ -26,6 +26,13 @@ export async function removeTestData(pool: Pool, prefix: "e2e" | "itest") {
     [`email-verification-otp-${prefix}-%`, `change-email-otp-%:${prefix}-%`]
   );
   await removeStaleModeratorNotes(pool);
+  // Reminder records name a job or application, which are gone now
+  await pool.query(
+    `delete from sent_reminder s where not exists (
+       select 1 from job where id = split_part(s.key, ':', 2)
+       union all
+       select 1 from job_application where id = split_part(s.key, ':', 2))`
+  );
 }
 
 /**

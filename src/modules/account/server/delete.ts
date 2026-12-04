@@ -9,12 +9,14 @@ import { escapeLike } from "@/db/like";
 import {
   account,
   appeal,
+  block,
   job,
   job_application,
   job_favorite,
   job_image,
   message,
   notification,
+  notification_preference,
   session,
   user,
   user_availability,
@@ -233,6 +235,12 @@ async function anonymise(tx: Transaction, userId: string, email: string) {
   await tx.delete(notification).where(eq(notification.userId, userId));
   await tx.delete(job_favorite).where(eq(job_favorite.userId, userId));
   await tx.delete(appeal).where(eq(appeal.userId, userId));
+  await tx
+    .delete(block)
+    .where(or(eq(block.blockerId, userId), eq(block.blockedId, userId)));
+  await tx
+    .delete(notification_preference)
+    .where(eq(notification_preference.userId, userId));
 }
 
 export async function deleteAccount(userId: string, password: string) {

@@ -2,12 +2,45 @@ import { and, desc, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import db from "@/db";
 import { notification } from "@/db/schema";
-import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
+import {
+  baseProcedure,
+  createTRPCRouter,
+  protectedProcedure,
+} from "@/trpc/init";
+import { TRPCError } from "@trpc/server";
+import { EMAIL_GROUPS } from "../config/preferences";
+import { unsubscribeSchema } from "../config/unsubscribe";
+import { getPreferences, setPreference } from "./preferences";
+import { isValidUnsubscribe } from "./unsubscribe";
 
 const unreadOf = (userId: string) =>
   and(eq(notification.userId, userId), isNull(notification.readAt));
 
 export const notificationRouter = createTRPCRouter({
+  preferences: protectedProcedure.query(({ ctx }) =>
+    getPreferences(ctx.userId)
+  ),
+
+  setPreference: protectedProcedure
+    .input(z.object({ group: z.enum(EMAIL_GROUPS), enabled: z.boolean() }))
+    .mutation(({ input, ctx }) =>
+      setPreference(ctx.userId, input.group, input.enabled)
+    ),
+
+  // Open to the signed-out on purpose: the signature says who asks, and the
+  // only thing it can do is stop one kind of email
+  unsubscribe: baseProcedure
+    .input(unsubscribeSchema)
+    .mutation(async ({ input }) => {
+      if (!isValidUnsubscribe(input.userId, input.group, input.signature)) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "This link is not valid.",
+        });
+      }
+      await setPreference(input.userId, input.group, false);
+    }),
+
   unreadCount: protectedProcedure.query(({ ctx }) =>
     db.$count(notification, unreadOf(ctx.userId))
   ),

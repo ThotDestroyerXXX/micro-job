@@ -40,17 +40,30 @@ export function chatClosesAt(record: ChatRecord): Date | null {
   }
 }
 
+/** What is true of the two people, beyond the application itself. */
+export interface ChatConditions {
+  suspended?: boolean;
+  deleted?: boolean;
+  /** One has blocked the other. Never sent to a browser */
+  blocked?: boolean;
+  now?: Date;
+}
+
 export function chatState(
   record: ChatRecord,
   {
     suspended = false,
     deleted = false,
+    blocked = false,
     now = new Date(),
-  }: { suspended?: boolean; deleted?: boolean; now?: Date } = {}
+  }: ChatConditions = {}
 ) {
   const closesAt = chatClosesAt(record);
+  // After a block, only work that is still going on keeps its chat
+  const cutOff = blocked && record.status !== "accepted";
   return {
-    canWrite: !suspended && !deleted && (!closesAt || now < closesAt),
+    canWrite:
+      !suspended && !deleted && !cutOff && (!closesAt || now < closesAt),
     closesAt,
     /** The other account has been suspended */
     suspended,
@@ -63,9 +76,6 @@ export function chatState(
  * Email and phone number are shared once someone was accepted, for as long as
  * the chat is open.
  */
-export function sharesContacts(
-  record: ChatRecord,
-  options?: { suspended?: boolean; now?: Date }
-) {
+export function sharesContacts(record: ChatRecord, options?: ChatConditions) {
   return !!record.accepted_at && chatState(record, options).canWrite;
 }

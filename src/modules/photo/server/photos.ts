@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { and, asc, eq, inArray, like } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import db from "@/db";
-import { job, job_image, user } from "@/db/schema";
+import { job, job_image, message, user } from "@/db/schema";
 import type { PhotoRef } from "../config/photo.config";
 import { destroyPhoto, verifyUpload } from "./cloudinary";
 
@@ -80,6 +80,13 @@ export async function replaceJobPhotos(
 }
 
 async function isInUse(publicId: string) {
+  // A deleted message keeps its photo, for a moderator looking into a report
+  const [inChat] = await db
+    .select({ id: message.id })
+    .from(message)
+    .where(eq(message.photoPublicId, publicId))
+    .limit(1);
+  if (inChat) return true;
   const [onJob] = await db
     .select({ id: job_image.id })
     .from(job_image)

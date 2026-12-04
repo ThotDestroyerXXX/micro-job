@@ -91,6 +91,7 @@ export const NOTIFICATION_TYPES = [
   "report_filed",
   "report_closed",
   "appeal_filed",
+  "reminder",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 

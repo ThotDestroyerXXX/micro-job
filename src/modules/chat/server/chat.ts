@@ -4,8 +4,13 @@ import { and, count, desc, eq, inArray, isNull, ne, or } from "drizzle-orm";
 import db from "@/db";
 import { job, job_application, message, notification, user } from "@/db/schema";
 import { withinLimit } from "@/db/usage-limit";
+import { isShownToModerators } from "@/modules/admin/server/queries";
+import { blockedBetween, hasBlocked } from "@/modules/block/server/blocks";
 import { isNotDeleted } from "@/modules/job/server/access";
+import type { PhotoRef } from "@/modules/photo/config/photo.config";
+import { verifyUpload } from "@/modules/photo/server/cloudinary";
 import { notify } from "@/modules/notification/server/notify";
+import { canStillEdit, EDIT_MINUTES } from "../config/chat.config";
 import { chatState } from "../utils/chat-window";
 import { contactsFor } from "./contacts";
 
@@ -58,6 +63,7 @@ async function findThread(applicationId: string, userId: string) {
     state: chatState(found.record, {
       suspended: !!other.banned,
       deleted: !!other.deletedAt,
+      blocked: await blockedBetween(userId, otherId),
     }),
   };
 }
@@ -101,7 +107,7 @@ export async function getConversation(applicationId: string, userId: string) {
       .where(eq(message.applicationId, applicationId))
       .orderBy(desc(message.createdAt))
       .limit(HISTORY),
-    contactsFor([{ record: thread.record, otherId: thread.other.id }]),
+    contactsFor(userId, [{ record: thread.record, otherId: thread.other.id }]),
   ]);
 
   return {
@@ -112,28 +118,52 @@ export async function getConversation(applicationId: string, userId: string) {
     other: thread.other,
     state: thread.state,
     contact: contacts.get(applicationId) ?? null,
-    messages: latest.reverse().map((item) => ({
-      id: item.id,
-      mine: item.senderId === userId,
-      body: item.body,
-      sentAt: item.createdAt,
-      seen: !!item.readAt,
-    })),
+    /** Only ever true for the one who did the blocking */
+    blockedByMe: await hasBlocked(userId, thread.other.id),
+    messages: latest.reverse().map((item) => {
+      const gone = !!item.deletedAt;
+      const mine = item.senderId === userId;
+      const changeable = mine && !gone && thread.state.canWrite;
+      return {
+        id: item.id,
+        mine,
+        body: gone ? "" : item.body,
+        photo: !gone && !!item.photoPublicId,
+        deleted: gone,
+        edited: !gone && !!item.editedAt,
+        canEdit: changeable && canStillEdit(item.createdAt),
+        canDelete: changeable,
+        sentAt: item.createdAt,
+        seen: !!item.readAt,
+      };
+    }),
   };
+}
+
+const conflict = (message: string) =>
+  new TRPCError({ code: "CONFLICT", message });
+const CLOSED = "This conversation is closed.";
+
+/** The name and version of an upload this person really made. */
+function checkedPhoto(userId: string, photo: PhotoRef) {
+  if (!photo.version || !verifyUpload(userId, photo, "chat")) {
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: "The photo could not be verified. Add it again.",
+    });
+  }
+  return { photoPublicId: photo.publicId, photoVersion: photo.version };
 }
 
 export async function sendMessage(
   applicationId: string,
   userId: string,
-  body: string
+  body: string,
+  photo?: PhotoRef
 ) {
   const thread = await findThread(applicationId, userId);
-  if (!thread.state.canWrite) {
-    throw new TRPCError({
-      code: "CONFLICT",
-      message: "This conversation is closed.",
-    });
-  }
+  if (!thread.state.canWrite) throw conflict(CLOSED);
+  const attached = photo && checkedPhoto(userId, photo);
   const allowed = await withinLimit(`message:${userId}`, {
     max: MESSAGES_PER_MINUTE,
     windowMs: 60_000,
@@ -145,9 +175,13 @@ export async function sendMessage(
     });
   }
 
-  await db
-    .insert(message)
-    .values({ id: randomUUID(), applicationId, senderId: userId, body });
+  await db.insert(message).values({
+    id: randomUUID(),
+    applicationId,
+    senderId: userId,
+    body,
+    ...attached,
+  });
 
   // One entry per conversation until it is read, however much is written
   const waiting = await db.$count(
@@ -175,8 +209,88 @@ export async function sendMessage(
   ]);
 }
 
+/** One's own message, while the conversation still takes changes. */
+async function findOwnMessage(messageId: string, userId: string) {
+  const [found] = await db
+    .select()
+    .from(message)
+    .where(and(eq(message.id, messageId), eq(message.senderId, userId)));
+  if (!found) {
+    throw new TRPCError({ code: "NOT_FOUND", message: "Message not found." });
+  }
+  const thread = await findThread(found.applicationId, userId);
+  if (!thread.state.canWrite) throw conflict(CLOSED);
+  if (found.deletedAt) throw conflict("This message was deleted.");
+  return found;
+}
+
+export async function editMessage(
+  messageId: string,
+  userId: string,
+  body: string
+) {
+  const found = await findOwnMessage(messageId, userId);
+  if (!canStillEdit(found.createdAt)) {
+    throw conflict(`Messages can be edited for ${EDIT_MINUTES} minutes.`);
+  }
+  if (found.body === body) return;
+  const now = new Date();
+  await db
+    .update(message)
+    .set({
+      body,
+      editedAt: now,
+      revisions: [
+        ...(found.revisions ?? []),
+        { body: found.body, replacedAt: now.toISOString() },
+      ],
+    })
+    .where(and(eq(message.id, messageId), isNull(message.deletedAt)));
+}
+
+/** Hides it from both sides. The record stays, in case it is reported. */
+export async function deleteMessage(messageId: string, userId: string) {
+  await findOwnMessage(messageId, userId);
+  await db
+    .update(message)
+    .set({ deletedAt: new Date() })
+    .where(and(eq(message.id, messageId), isNull(message.deletedAt)));
+}
+
+/** The photo of a message, if this person may look at it. */
+export async function findChatPhoto(
+  messageId: string,
+  viewer: { id: string; isAdmin: boolean }
+) {
+  const [found] = await db
+    .select({
+      publicId: message.photoPublicId,
+      version: message.photoVersion,
+      deletedAt: message.deletedAt,
+      workerId: job_application.userId,
+      ownerId: job.userId,
+      jobDeletedAt: job.deleted_at,
+    })
+    .from(message)
+    .innerJoin(job_application, eq(job_application.id, message.applicationId))
+    .innerJoin(job, eq(job.id, job_application.jobId))
+    .where(eq(message.id, messageId));
+  if (!found?.publicId || !found.version) return null;
+
+  const isSide = [found.workerId, found.ownerId].includes(viewer.id);
+  const allowed =
+    (isSide && !found.deletedAt && !found.jobDeletedAt) ||
+    (viewer.isAdmin && (await isShownToModerators(messageId)));
+  return allowed ? { publicId: found.publicId, version: found.version } : null;
+}
+
 const unreadBy = (userId: string) =>
-  and(mine(userId), ne(message.senderId, userId), isNull(message.readAt));
+  and(
+    mine(userId),
+    ne(message.senderId, userId),
+    isNull(message.readAt),
+    isNull(message.deletedAt)
+  );
 
 export async function countUnread(userId: string) {
   const [result] = await db
@@ -194,6 +308,7 @@ export async function listConversations(userId: string) {
     .selectDistinctOn([message.applicationId], {
       applicationId: message.applicationId,
       body: message.body,
+      deletedAt: message.deletedAt,
       sentAt: message.createdAt,
       senderId: message.senderId,
       workerId: job_application.userId,
@@ -231,7 +346,9 @@ export async function listConversations(userId: string) {
       applicationId: item.applicationId,
       jobTitle: item.jobTitle,
       other: byId.get(otherOf(item))!,
-      preview: item.body.slice(0, 140),
+      preview: item.deletedAt
+        ? "Message deleted"
+        : item.body.slice(0, 140) || "Photo",
       mine: item.senderId === userId,
       sentAt: item.sentAt,
       unread: counts.get(item.applicationId) ?? 0,

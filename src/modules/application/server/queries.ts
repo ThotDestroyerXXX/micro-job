@@ -33,6 +33,7 @@ export async function listOwnApplications(userId: string) {
     .limit(200);
 
   const contacts = await contactsFor(
+    userId,
     rows.map((row) => ({ record: row.record, otherId: row.employer.id }))
   );
 

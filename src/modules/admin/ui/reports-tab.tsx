@@ -110,6 +110,26 @@ export default function ReportsTab({
                       )}
                     >
                       {entry.author}: {entry.body}
+                      {entry.deletedAt && (
+                        <span className='text-gray-500'> (deleted)</span>
+                      )}
+                      {entry.revisions?.map((earlier) => (
+                        <span
+                          key={earlier.replacedAt}
+                          className='block pl-4 text-gray-500'
+                        >
+                          Before editing: {earlier.body || "(no text)"}
+                        </span>
+                      ))}
+                      {entry.hasPhoto && (
+                        // Served by our own route, which checks who is asking
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={`/api/chat-photo/${entry.id}`}
+                          alt={`Sent by ${entry.author}`}
+                          className='mt-1 max-h-48 rounded-lg'
+                        />
+                      )}
                     </li>
                   ))}
                 </ol>

@@ -1,4 +1,4 @@
-import { Button, Heading, Section, Text } from "react-email";
+import { Button, Heading, Link, Section, Text } from "react-email";
 import { Layout } from "@/components/email-layout";
 
 export function NotificationEmail({
@@ -6,7 +6,14 @@ export function NotificationEmail({
   body,
   url,
   action = "Open MicroJob",
-}: Readonly<{ title: string; body: string; url?: string; action?: string }>) {
+  unsubscribeUrl,
+}: Readonly<{
+  title: string;
+  body: string;
+  url?: string;
+  action?: string;
+  unsubscribeUrl?: string;
+}>) {
   return (
     <Layout>
       <Section className='text-center'>
@@ -26,6 +33,14 @@ export function NotificationEmail({
           >
             {action}
           </Button>
+        )}
+        {unsubscribeUrl && (
+          <Text className='mt-[32px] text-[12px] leading-[18px] text-gray-400'>
+            Don&apos;t want emails like this?{" "}
+            <Link href={unsubscribeUrl} className='text-gray-500 underline'>
+              Unsubscribe
+            </Link>
+          </Text>
         )}
       </Section>
     </Layout>

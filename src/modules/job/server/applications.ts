@@ -1,8 +1,9 @@
 import { TRPCError } from "@trpc/server";
 import { randomUUID } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import db from "@/db";
 import { job, job_application, user } from "@/db/schema";
+import { blockedBetween, notBlocked } from "@/modules/block/server/blocks";
 import { notify } from "@/modules/notification/server/notify";
 import { CLOSED_MESSAGES, getClosedReason } from "../utils/application-rules";
 import { countFilledPositions, isNotDeleted } from "./access";
@@ -65,7 +66,11 @@ export async function restoreAutoRejected(tx: Transaction, jobId: string) {
       and(
         eq(job_application.jobId, jobId),
         eq(job_application.status, "rejected"),
-        eq(job_application.auto_rejected, true)
+        eq(job_application.auto_rejected, true),
+        notBlocked(
+          sql`"job_application"."user_id"`,
+          sql`(select user_id from job where id = ${jobId})`
+        )
       )
     )
     .returning({ userId: job_application.userId });
@@ -118,6 +123,10 @@ export async function submitApplication({
     // Private and removed jobs are not revealed to people who have not applied
     if (target.is_visible === false || target.hidden_at || owner.banned) {
       throw notFound("Job not found.");
+    }
+
+    if (await blockedBetween(userId, target.userId, tx)) {
+      throw conflict("You cannot apply to this job.");
     }
 
     const closed = getClosedReason(
@@ -194,6 +203,13 @@ export async function decideApplication({
       throw conflict(
         "A moderator has hidden this job, so nobody can be accepted until it is restored."
       );
+    }
+
+    if (
+      decision === "accepted" &&
+      (await blockedBetween(application.userId, ownerId, tx))
+    ) {
+      throw conflict("This application can no longer be accepted.");
     }
 
     const now = new Date();

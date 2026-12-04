@@ -555,7 +555,7 @@ test("saves availability, accepting status and skills", async () => {
     )
   ).toEqual({ day_of_week: "Monday", is_busy: false });
 
-  const accepting = page.getByRole("switch");
+  const accepting = page.getByRole("switch", { name: "Accepting New Jobs" });
   await expect(accepting).toBeChecked();
   await accepting.click();
   await expect(accepting).not.toBeChecked();

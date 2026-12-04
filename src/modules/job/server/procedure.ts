@@ -37,6 +37,7 @@ import {
   isNotDeleted,
   isPublic,
 } from "./access";
+import { blockedBetween } from "@/modules/block/server/blocks";
 import { contactsFor } from "@/modules/chat/server/contacts";
 import { searchJobs } from "./search";
 import { availabilityOf } from "./availability";
@@ -212,6 +213,10 @@ export const jobRouter = createTRPCRouter({
           )
         : sql<number>`0`;
 
+      const blocked =
+        !!viewerId &&
+        !isOwner &&
+        (await blockedBetween(viewerId, found.userId));
       const [[details], filledPositions, exactLocation, photos, [own], viewer] =
         await Promise.all([
           db
@@ -280,9 +285,11 @@ export const jobRouter = createTRPCRouter({
                   : null,
             }
           : null,
-        closedReason: found.ownerSuspended
-          ? ("removed" as const)
-          : getClosedReason(found, filledPositions),
+        // A block looks like a job that is simply not available
+        closedReason:
+          found.ownerSuspended || blocked
+            ? ("removed" as const)
+            : getClosedReason(found, filledPositions),
       };
     }),
 
@@ -380,6 +387,7 @@ export const jobRouter = createTRPCRouter({
         .orderBy(desc(job_application.created_at));
       // The stored row holds the worker's hidden review, so it stays here
       const contacts = await contactsFor(
+        ctx.userId,
         rows.map(({ record }) => ({ record, otherId: record.userId }))
       );
       const applications = rows.map(({ record, ...item }) => ({

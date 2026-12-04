@@ -1,6 +1,7 @@
 import { and, inArray, ne, or, isNull } from "drizzle-orm";
 import db from "@/db";
 import { user } from "@/db/schema";
+import { blockedWith } from "@/modules/block/server/blocks";
 import type { Contact } from "../config/chat.config";
 import { ChatRecord, sharesContacts } from "../utils/chat-window";
 
@@ -9,9 +10,13 @@ import { ChatRecord, sharesContacts } from "../utils/chat-window";
  * that currently share them are looked up at all.
  */
 export async function contactsFor(
+  viewerId: string,
   entries: { record: ChatRecord & { id: string }; otherId: string }[]
 ) {
-  const shared = entries.filter((entry) => sharesContacts(entry.record));
+  const blocked = await blockedWith(viewerId);
+  const shared = entries.filter((entry) =>
+    sharesContacts(entry.record, { blocked: blocked.has(entry.otherId) })
+  );
   if (shared.length === 0) return new Map<string, Contact>();
 
   const people = await db

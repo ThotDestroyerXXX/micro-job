@@ -33,10 +33,15 @@ import { isNotDeleted } from "@/modules/job/server/access";
 /** How much of a conversation a moderator sees around a reported message. */
 const CONTEXT = 10;
 
+// Moderators see deleted messages and earlier wording: deleting or editing
+// must not be a way to hide what was said
 const messageColumns = {
   id: message.id,
   author: user.name,
   body: message.body,
+  deletedAt: message.deletedAt,
+  revisions: message.revisions,
+  hasPhoto: sql<boolean>`${message.photoPublicId} is not null`,
   sentAt: message.createdAt,
 };
 
@@ -127,6 +132,25 @@ interface ReportedReview {
   rating: number | null;
   text: string | null;
   removed: boolean;
+}
+
+/** Whether a report puts this message in front of the moderators. */
+export async function isShownToModerators(messageId: string) {
+  const reports = await db
+    .select({ targetId: report.targetId, status: report.status })
+    .from(report)
+    .innerJoin(message, eq(message.id, report.targetId))
+    .where(
+      and(
+        eq(report.targetType, "message"),
+        sql`${message.applicationId} = (select application_id from message where id = ${messageId})`
+      )
+    );
+  for (const item of reports) {
+    const shown = await messageContext(item.targetId, item.status === "open");
+    if (shown.some((entry) => entry.id === messageId)) return true;
+  }
+  return false;
 }
 
 export async function listReports(status: ReportStatus) {

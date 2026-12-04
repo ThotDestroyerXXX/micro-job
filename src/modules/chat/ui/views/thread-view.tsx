@@ -1,22 +1,16 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import Link from "next/link";
-import {
-  useMutation,
-  useQueryClient,
-  useSuspenseQuery,
-} from "@tanstack/react-query";
-import { ArrowLeft, Flag, Send } from "lucide-react";
-import { toast } from "sonner";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
 import UserAvatar from "@/components/user-avatar";
-import { cn, formatDateShort, getTimeAgo } from "@/lib/utils";
+import { formatDateShort } from "@/lib/utils";
 import VerifyEmailButton from "@/modules/profile/ui/components/verify-email-button";
-import ReportDialog from "@/modules/report/ui/report-dialog";
 import { useTRPC } from "@/trpc/client";
-import { MESSAGE_LIMIT } from "../../config/chat.config";
+import Composer from "../composer";
 import ContactButtons from "../contact-buttons";
+import MessageBubble from "../message-bubble";
 
 // How often an open conversation looks for new messages
 const EVERY = 4000;
@@ -33,34 +27,19 @@ export default function ThreadView({
       { refetchInterval: EVERY, staleTime: 0 }
     )
   );
-  const [draft, setDraft] = useState("");
   const list = useRef<HTMLDivElement>(null);
   const newest = data.messages.at(-1)?.id;
+  const toEnd = useCallback(
+    () => list.current?.scrollTo({ top: list.current.scrollHeight }),
+    []
+  );
 
   useEffect(() => {
-    list.current?.scrollTo({ top: list.current.scrollHeight });
+    toEnd();
     // Opening the conversation read it, so the counts are out of date
     queryClient.invalidateQueries(trpc.chat.unreadCount.queryFilter());
     queryClient.invalidateQueries(trpc.notification.pathFilter());
-  }, [newest, queryClient, trpc]);
-
-  const send = useMutation(
-    trpc.chat.send.mutationOptions({
-      onSuccess: async () => {
-        setDraft("");
-        await queryClient.invalidateQueries(trpc.chat.pathFilter());
-      },
-      onError: async (error) => {
-        toast.error(error.message);
-        await queryClient.invalidateQueries(trpc.chat.pathFilter());
-      },
-    })
-  );
-
-  const submit = () => {
-    const body = draft.trim();
-    if (body && !send.isPending) send.mutate({ applicationId, body });
-  };
+  }, [newest, queryClient, trpc, toEnd]);
 
   const { other, state, job, role } = data;
   const managePage =
@@ -108,46 +87,20 @@ export default function ThreadView({
           </p>
         )}
         {data.messages.map((item) => (
-          <div
+          <MessageBubble
             key={item.id}
-            className={cn("flex items-end gap-1", item.mine && "justify-end")}
-          >
-            <div
-              className={cn(
-                "max-w-[80%] rounded-2xl px-3 py-2 text-sm",
-                item.mine ? "bg-blue-600 text-white" : "bg-gray-100"
-              )}
-            >
-              <p className='whitespace-pre-wrap break-words'>{item.body}</p>
-              <p
-                className={cn(
-                  "mt-1 text-[11px]",
-                  item.mine ? "text-blue-100" : "text-gray-500"
-                )}
-              >
-                {getTimeAgo(item.sentAt)}
-                {item.mine && item.seen && " · Seen"}
-              </p>
-            </div>
-            {!item.mine && (
-              <ReportDialog
-                targetType='message'
-                targetId={item.id}
-                trigger={
-                  <button
-                    type='button'
-                    aria-label='Report message'
-                    className='cursor-pointer p-1 text-gray-300 hover:text-red-600'
-                  >
-                    <Flag className='h-3.5 w-3.5' />
-                  </button>
-                }
-              />
-            )}
-          </div>
+            message={item}
+            author={other.name}
+            onPhotoLoad={toEnd}
+          />
         ))}
       </div>
 
+      {data.blockedByMe && (
+        <p className='text-center text-xs text-gray-500'>
+          You blocked this member.
+        </p>
+      )}
       {state.canWrite && state.closesAt && (
         <p className='text-center text-xs text-gray-500'>
           This chat becomes read-only on {formatDateShort(state.closesAt)}.
@@ -170,37 +123,7 @@ export default function ThreadView({
           className='w-full'
         />
       ) : (
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            submit();
-          }}
-          className='flex items-end gap-2'
-        >
-          <Textarea
-            aria-label='Your message'
-            placeholder='Write a message'
-            rows={1}
-            maxLength={MESSAGE_LIMIT}
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.shiftKey) {
-                event.preventDefault();
-                submit();
-              }
-            }}
-            className='max-h-32 min-h-10 resize-none bg-white'
-          />
-          <Button
-            type='submit'
-            size='icon'
-            aria-label='Send'
-            disabled={!draft.trim() || send.isPending}
-          >
-            <Send />
-          </Button>
-        </form>
+        <Composer applicationId={applicationId} />
       )}
     </div>
   );

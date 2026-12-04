@@ -5,10 +5,12 @@ export async function sendEmail({
   to,
   subject,
   text,
+  headers,
 }: {
   to: string;
   subject: string;
   text: ReactNode;
+  headers?: Record<string, string>;
 }): Promise<void> {
   const nodemailer = (await import("@/lib/nodemailer")).default;
 
@@ -18,6 +20,7 @@ export async function sendEmail({
       to: to,
       subject,
       html: await render(text),
+      headers,
     });
   } catch (error) {
     console.error("Error sending email:", error);

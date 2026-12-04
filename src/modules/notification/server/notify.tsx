@@ -5,7 +5,10 @@ import db from "@/db";
 import type { NotificationType } from "@/db/enums";
 import { notification, user } from "@/db/schema";
 import { sendEmail } from "@/lib/send-email";
+import { emailGroup } from "../config/preferences";
 import { NotificationEmail } from "./notification-email";
+import { preferencesOf } from "./preferences";
+import { unsubscribeQuery } from "./unsubscribe";
 
 export interface NotificationEvent {
   userId: string;
@@ -17,21 +20,6 @@ export interface NotificationEvent {
   /** Show it under the bell only, whatever its type */
   skipEmail?: boolean;
 }
-
-/** The events important enough to also arrive by email. */
-const EMAILED: ReadonlySet<NotificationType> = new Set([
-  "application_received",
-  "application_accepted",
-  "application_rejected",
-  "application_restored",
-  "job_changed",
-  "job_removed",
-  "application_cancelled",
-  "completion_requested",
-  "account_restored",
-  "report_filed",
-  "appeal_filed",
-]);
 
 const siteUrl = (path: string) => {
   const site = process.env.BETTER_AUTH_URL?.replace(/\/$/, "");
@@ -54,12 +42,17 @@ async function sendEmails(events: NotificationEvent[]) {
       )
     );
   const byId = new Map(recipients.map((person) => [person.id, person]));
+  const settings = await preferencesOf(recipients.map((person) => person.id));
 
   // One at a time: the mail server refuses bursts
   for (const event of events) {
     const person = byId.get(event.userId);
+    const group = emailGroup(event.type);
     // Never write to an address nobody has proven to own
-    if (!person?.verified || person.banned) continue;
+    if (!group || !person?.verified || person.banned) continue;
+    if (group !== "always" && !settings(person.id)[group]) continue;
+    const query = group !== "always" && unsubscribeQuery(person.id, group);
+    const oneClick = query ? siteUrl(`/api/unsubscribe?${query}`) : undefined;
     try {
       await sendEmail({
         to: person.email,
@@ -69,8 +62,17 @@ async function sendEmails(events: NotificationEvent[]) {
             title={event.title}
             body={event.body}
             url={siteUrl(event.link)}
+            unsubscribeUrl={
+              query ? siteUrl(`/unsubscribe?${query}`) : undefined
+            }
           />
         ),
+        headers: oneClick
+          ? {
+              "List-Unsubscribe": `<${oneClick}>`,
+              "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+            }
+          : undefined,
       });
     } catch (error) {
       console.error("Notification email failed:", error);
@@ -148,7 +150,7 @@ export async function notify(events: NotificationEvent[]) {
   }
 
   const emailed = events.filter(
-    (event) => !event.skipEmail && EMAILED.has(event.type)
+    (event) => !event.skipEmail && emailGroup(event.type)
   );
   if (emailed.length > 0) {
     // Sent after the response, so the user does not wait for the mail server

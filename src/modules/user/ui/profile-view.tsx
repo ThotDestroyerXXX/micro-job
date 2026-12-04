@@ -9,6 +9,7 @@ import UserAvatar from "@/components/user-avatar";
 import { areaLabel, formatDate } from "@/lib/utils";
 import AccountActions from "@/modules/admin/ui/account-actions";
 import NoteAction from "@/modules/admin/ui/note-action";
+import BlockButton from "@/modules/block/ui/block-button";
 import { useAdminActions } from "@/modules/admin/ui/use-admin-actions";
 import RatingReviewsSection from "@/modules/profile/ui/sections/rating-reviews-section";
 import ReportDialog from "@/modules/report/ui/report-dialog";
@@ -53,18 +54,30 @@ export default function MemberProfileView({
                 <Link href='/profile'>Edit my profile</Link>
               </Button>
             ) : (
-              <ReportDialog
-                targetType='user'
-                targetId={userId}
-                trigger={
-                  <Button variant='ghost' size='sm' className='text-gray-500'>
-                    <Flag />
-                    Report
-                  </Button>
-                }
-              />
+              <div className='flex flex-wrap justify-center gap-1'>
+                <BlockButton
+                  userId={userId}
+                  name={person.name}
+                  blocked={data.blockedByMe}
+                />
+                <ReportDialog
+                  targetType='user'
+                  targetId={userId}
+                  trigger={
+                    <Button variant='ghost' size='sm' className='text-gray-500'>
+                      <Flag />
+                      Report
+                    </Button>
+                  }
+                />
+              </div>
             )}
           </div>
+          {data.blockedByMe && (
+            <p role='note' className='rounded-lg bg-gray-100 p-3 text-sm'>
+              You blocked this member.
+            </p>
+          )}
           {person.bio && (
             <p className='whitespace-pre-line break-words text-gray-700'>
               {person.bio}

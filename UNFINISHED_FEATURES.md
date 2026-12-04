@@ -42,14 +42,14 @@ people will find incomplete. Low = polish.
 | 17 | Download my data | One JSON file from the profile, up to 5 times a day. |
 | 18 | Ways out of the verification page | "Do this later", "Sign Out", a link to change the address, and a countdown. |
 
-### Messages and notifications
+### Messages and notifications (fixed)
 
-| # | Missing | Priority |
+| # | Was missing | What was done |
 |---|---|---|
-| 19 | **Block a member.** Reporting is the only option. | Medium |
-| 20 | **Notification settings** and an unsubscribe choice for emails. | Medium |
-| 21 | **Reminders**, for example when a job's application deadline passes with no one accepted. | Low |
-| 22 | Photos or files in chat, and editing or deleting a message. | Low |
+| 19 | Blocking a member | From their profile. No messages, contacts, applying or accepting either way; undecided applications close; accepted work keeps its chat until it ends. The blocked person is not told. |
+| 20 | Notification settings | Email switches by group on the profile, and an unsubscribe link in each optional email. Reviews are now emailed too. |
+| 21 | Reminders | Deadline passed with nobody accepted, work starting tomorrow, ended work not marked done, reviews closing in 3 days. The daily job runs at 11:00 UTC and sends at most 50 a day. |
+| 22 | Photos in chat, editing and deleting | One private photo per message. Text can be edited for 15 minutes and messages deleted while the chat is open; moderators still see originals of reported conversations. |
 
 ### Long lists with no "load more"
 

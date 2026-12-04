@@ -12,6 +12,7 @@ import {
   unique,
   index,
   bigint,
+  primaryKey,
 } from "drizzle-orm/pg-core";
 import { sql, type SQLWrapper } from "drizzle-orm";
 import {
@@ -414,6 +415,15 @@ export const message = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     body: text("body").notNull(),
+    /** A photo sent with it, stored privately at Cloudinary */
+    photoPublicId: text("photo_public_id"),
+    photoVersion: bigint("photo_version", { mode: "number" }),
+    editedAt: timestamp("edited_at"),
+    /** Deleted for the two sides; kept for a moderator looking into a report */
+    deletedAt: timestamp("deleted_at"),
+    /** What the text said before each edit */
+    revisions:
+      jsonb("revisions").$type<{ body: string; replacedAt: string }[]>(),
     /** When the other side saw it */
     readAt: timestamp("read_at"),
     createdAt: timestamp("created_at")
@@ -492,6 +502,46 @@ export const appeal = pgTable(
   },
   (table) => [index("appeal_user_id_idx").on(table.userId)]
 );
+
+/** One member keeping another away. The blocked one is never told. */
+export const block = pgTable(
+  "block",
+  {
+    blockerId: text("blocker_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    blockedId: text("blocked_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at")
+      .$defaultFn(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.blockerId, table.blockedId] }),
+    index("block_blocked_id_idx").on(table.blockedId),
+  ]
+);
+
+/** Which emails someone wants. No row means all of them. */
+export const notification_preference = pgTable("notification_preference", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  applications: boolean("applications").default(true).notNull(),
+  work: boolean("work").default(true).notNull(),
+  reviews: boolean("reviews").default(true).notNull(),
+  reminders: boolean("reminders").default(true).notNull(),
+  moderation: boolean("moderation").default(true).notNull(),
+});
+
+/** Reminders already sent, so that the daily job sends each only once. */
+export const sent_reminder = pgTable("sent_reminder", {
+  key: text("key").primaryKey(),
+  createdAt: timestamp("created_at")
+    .$defaultFn(() => new Date())
+    .notNull(),
+});
 
 /** What moderators did, kept as a log. */
 export const admin_action = pgTable(

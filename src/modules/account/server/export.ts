@@ -19,6 +19,8 @@ import {
 import { listEarnings } from "@/modules/application/server/queries";
 import { settleCompletions } from "@/modules/application/server/settle";
 import { describeEngagement } from "@/modules/application/utils/engagement";
+import { listBlocked } from "@/modules/block/server/block";
+import { getPreferences } from "@/modules/notification/server/preferences";
 
 async function profileOf(userId: string) {
   const [found] = await db
@@ -125,15 +127,22 @@ async function messagesIn(applicationIds: string[]) {
   if (applicationIds.length === 0) return [];
   return db
     .select({
+      id: message.id,
       applicationId: message.applicationId,
       senderId: message.senderId,
       body: message.body,
+      photo: message.photoPublicId,
+      deletedAt: message.deletedAt,
       sentAt: message.createdAt,
     })
     .from(message)
     .where(inArray(message.applicationId, applicationIds))
     .orderBy(asc(message.createdAt));
 }
+
+/** Opens only for someone signed in as one of the two sides. */
+const photoAddress = (messageId: string) =>
+  `${process.env.BETTER_AUTH_URL?.replace(/\/$/, "") ?? ""}/api/chat-photo/${messageId}`;
 
 export async function exportAccount(userId: string) {
   await settleCompletions({ userId });
@@ -194,7 +203,13 @@ export async function exportAccount(userId: string) {
       .map((line) => ({
         from: line.senderId === userId ? "me" : other,
         sentAt: line.sentAt,
-        text: line.body,
+        // What was deleted is not handed out again, one's own included
+        ...(line.deletedAt
+          ? { deleted: true }
+          : {
+              text: line.body,
+              ...(line.photo && { photo: photoAddress(line.id) }),
+            }),
       }));
     return lines.length
       ? [{ job: item.job.title, with: other, messages: lines }]
@@ -211,6 +226,8 @@ export async function exportAccount(userId: string) {
       with: names.get(otherId) ?? "A member",
     })),
     earnings: earnings.items,
+    blockedMembers: (await listBlocked(userId)).map((person) => person.name),
+    emailSettings: await getPreferences(userId),
     savedJobs: saved,
     notifications: bell,
     reportsFiled: reports,
