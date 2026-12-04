@@ -31,6 +31,7 @@ async function listAll(caller: ReturnType<typeof callerFor>) {
 const PUBLIC_USER_KEYS = [
   "bio",
   "createdAt",
+  "employerRating",
   "id",
   "image",
   "isVerified",
@@ -125,7 +126,14 @@ describe("public browsing", () => {
 
     expect(Object.keys(mine[0].user).sort()).toEqual(PUBLIC_USER_KEYS);
     expect(Object.keys(applicants.applications[0].user).sort()).toEqual(
-      [...PUBLIC_USER_KEYS, "availability", "skills"].sort()
+      [
+        ...PUBLIC_USER_KEYS,
+        "availability",
+        "cancelledCount",
+        "completedCount",
+        "reviewCount",
+        "skills",
+      ].sort()
     );
     expectNoPrivateData([mine, detail, applicants]);
   });

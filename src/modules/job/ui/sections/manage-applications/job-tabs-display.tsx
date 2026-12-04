@@ -15,11 +15,15 @@ interface JobTabsDisplayProps {
     acceptedCount: number;
     pendingCount: number;
     applicationCount: number;
+    workingCount: number;
+    historyCount: number;
   })[];
   allJobs: (InferSelectModel<typeof job> & {
     acceptedCount: number;
     pendingCount: number;
     applicationCount: number;
+    workingCount: number;
+    historyCount: number;
   })[];
 }
 
@@ -34,8 +38,13 @@ export default function JobTabsDisplay({
     // The same rule that labels each card, so counts and badges agree
     return allJobs.filter(
       (j) =>
-        getJobStatus(j.expires_at, j.end_date, j.acceptedCount, j.is_active)
-          .status === tabType
+        getJobStatus(
+          j.expires_at,
+          j.end_date,
+          j.acceptedCount,
+          j.is_active,
+          j.workingCount
+        ).status === tabType
     ).length;
   };
 

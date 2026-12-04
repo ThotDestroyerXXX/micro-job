@@ -6,10 +6,21 @@ import VerifyEmailButton from "@/modules/profile/ui/components/verify-email-butt
 import Link from "next/link";
 import { CLOSED_LABELS, ClosedReason } from "../../../utils/application-rules";
 
+/** What the viewer's own application is called once it is sent. */
+const SENT_LABELS: Record<string, string> = {
+  applied: "Application Pending",
+  accepted: "You Are Accepted",
+  completed: "Work Completed",
+  rejected: "Not Accepted",
+  cancelled: "Work Cancelled",
+};
+
+const BIG = "w-full h-12 text-lg font-semibold mb-4";
+
 export default function ApplyCard({
   applicants,
   jobs,
-  isApplied,
+  applicationStatus,
   isLoggedIn,
   isVerified,
   closedReason,
@@ -18,9 +29,56 @@ export default function ApplyCard({
   closedReason: ClosedReason | null;
   applicants: number;
   jobs: PublicJob;
-  isApplied: boolean;
+  /** The viewer's own application, if they ever sent one */
+  applicationStatus: string | null;
   isLoggedIn: boolean;
 }>) {
+  const withdrawn = applicationStatus === "withdrawn";
+  const sent = withdrawn ? null : applicationStatus;
+
+  const action = () => {
+    if (sent) {
+      return (
+        <>
+          <Button disabled className={`${BIG} bg-gray-600 mb-2`}>
+            {SENT_LABELS[sent] ?? "Already Applied"}
+          </Button>
+          <Button asChild variant='link' className='w-full mb-4'>
+            <Link href='/applications'>Manage in My Applications</Link>
+          </Button>
+        </>
+      );
+    }
+    if (closedReason) {
+      return (
+        <Button disabled className={`${BIG} bg-gray-600 cursor-not-allowed`}>
+          {CLOSED_LABELS[closedReason]}
+        </Button>
+      );
+    }
+    if (!isLoggedIn) {
+      return (
+        <Button
+          asChild
+          className={`${BIG} bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 shadow-lg`}
+        >
+          <Link href='/login'>Log in to apply</Link>
+        </Button>
+      );
+    }
+    if (!isVerified) {
+      return (
+        <VerifyEmailButton label='Verify your email to apply' className={BIG} />
+      );
+    }
+    return (
+      <ReasonModal
+        jobs={jobs}
+        label={withdrawn ? "Apply Again" : "Apply Now"}
+      />
+    );
+  };
+
   return (
     <Card className='border-0 shadow-lg bg-white py-6'>
       <CardContent>
@@ -32,35 +90,7 @@ export default function ApplyCard({
             {jobs.pay_type === "Hourly" ? "per hour" : "total budget"}
           </div>
         </div>
-        {closedReason && !isApplied ? (
-          <Button
-            disabled
-            className='w-full h-12 text-lg font-semibold bg-gray-600 cursor-not-allowed mb-4'
-          >
-            {CLOSED_LABELS[closedReason]}
-          </Button>
-        ) : !isLoggedIn ? (
-          <Button
-            asChild
-            className='w-full h-12 text-lg font-semibold bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 shadow-lg mb-4'
-          >
-            <Link href='/login'>Log in to apply</Link>
-          </Button>
-        ) : isApplied ? (
-          <Button
-            disabled
-            className='w-full h-12 text-lg font-semibold bg-gray-600 cursor-not-allowed mb-4'
-          >
-            Already Applied
-          </Button>
-        ) : !isVerified ? (
-          <VerifyEmailButton
-            label='Verify your email to apply'
-            className='w-full h-12 text-lg font-semibold mb-4'
-          />
-        ) : (
-          <ReasonModal jobs={jobs} />
-        )}
+        {action()}
 
         <div className='space-y-3 text-sm'>
           <div className='flex items-center justify-between'>

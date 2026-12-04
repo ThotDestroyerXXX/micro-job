@@ -15,6 +15,8 @@ interface ManageJobCardProps {
     acceptedCount: number;
     pendingCount: number;
     applicationCount: number;
+    workingCount: number;
+    historyCount: number;
   };
 }
 
@@ -23,7 +25,8 @@ export default function ManageJobCard({ jobs }: Readonly<ManageJobCardProps>) {
     jobs.expires_at,
     jobs.end_date,
     jobs.acceptedCount,
-    jobs.is_active
+    jobs.is_active,
+    jobs.workingCount
   );
 
   return (
@@ -47,7 +50,7 @@ export default function ManageJobCard({ jobs }: Readonly<ManageJobCardProps>) {
                 jobId={jobs.id}
                 title={jobs.title}
                 isActive={jobs.is_active !== false}
-                hasWorkers={jobs.acceptedCount > 0}
+                hasWorkers={jobs.historyCount > 0}
                 pendingCount={jobs.pendingCount}
               />
             }

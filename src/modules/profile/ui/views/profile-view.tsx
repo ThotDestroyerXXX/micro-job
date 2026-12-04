@@ -1,4 +1,5 @@
 import { Session } from "@/lib/auth";
+import type { Reputation } from "@/modules/application/server/queries";
 import BasicInfoSection from "../sections/basic-info-section";
 import RatingReviewsSection from "../sections/rating-reviews-section";
 import SkillSection from "../sections/skill-section";
@@ -7,18 +8,13 @@ import LocationAvailabilitySection from "../sections/location-availability-secti
 
 export default function ProfileView({
   user,
-}: Readonly<{ user: Session["user"] }>) {
+  reputation,
+}: Readonly<{ user: Session["user"]; reputation: Reputation }>) {
   return (
     <div className='min-h-screen'>
       <div className='max-w-4xl mx-auto p-6 space-y-6'>
         <BasicInfoSection user={user} />
-        <RatingReviewsSection
-          profileData={{
-            rating: user.rating ?? 0,
-            totalReviews: 0,
-            reviews: null,
-          }}
-        />
+        <RatingReviewsSection reputation={reputation} />
         <SkillSection
           profileData={
             (user.skills as unknown as { name: string; years: number }[]) ?? []

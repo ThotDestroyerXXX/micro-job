@@ -33,8 +33,10 @@ import { Textarea } from "@/components/ui/textarea";
 
 export default function ReasonModal({
   jobs,
+  label,
 }: Readonly<{
   jobs: PublicJob;
+  label: string;
 }>) {
   const [showApplicationModal, setShowApplicationModal] = useState(false);
   const { form, onSubmit, isLoading } = useSubmitApplicationForm();
@@ -45,7 +47,7 @@ export default function ReasonModal({
     >
       <DialogTrigger asChild>
         <Button className='w-full h-12 text-lg font-semibold bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 shadow-lg mb-4'>
-          Apply Now
+          {label}
         </Button>
       </DialogTrigger>
       <DialogContent className='max-w-2xl max-h-[90vh] overflow-y-auto'>

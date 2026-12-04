@@ -16,13 +16,17 @@ import {
   progressColor,
 } from "@/lib/profile-completion";
 import Link from "next/link";
+import type { Reputation } from "@/modules/application/server/queries";
 import { photoUrl } from "@/modules/photo/config/photo.config";
 
 export default function ProfileSummaryCard({
   user,
+  reputation,
 }: Readonly<{
   user: Session["user"];
+  reputation: Reputation;
 }>) {
+  const { worker } = reputation;
   const profileCompletion = calculateProfileCompletion(user);
   const missingFields = getMissingProfileFields(user);
 
@@ -51,12 +55,15 @@ export default function ProfileSummaryCard({
                   <div className='flex items-center gap-1'>
                     <Star className='h-4 w-4 fill-yellow-400 text-yellow-400' />
                     <span className='font-medium text-white'>
-                      {user.rating ?? "No Rating"}
+                      {worker.rating?.toFixed(1) ?? "No Rating"}
                     </span>
                   </div>
                   <div className='flex items-center gap-1'>
                     <CheckCircle className='h-4 w-4' />
-                    <span className='text-white'>89 jobs completed</span>
+                    <span className='text-white'>
+                      {worker.completed} job{worker.completed === 1 ? "" : "s"}{" "}
+                      completed
+                    </span>
                   </div>
                 </div>
               </div>

@@ -1,6 +1,6 @@
 /** Posting a job, and everything its owner can do with it afterwards. */
 import { randomUUID } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNotNull } from "drizzle-orm";
 import { time } from "drizzle-orm/pg-core";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
@@ -18,7 +18,12 @@ import {
 import type { jobInputSchema, JobUpdate } from "../config/job.config";
 import { changedTerms, JobTerms } from "../utils/job-terms";
 import { countFilledPositions, isNotDeleted } from "./access";
-import { lockJob, rejectPending, Transaction } from "./applications";
+import {
+  lockJob,
+  rejectPending,
+  restoreAutoRejected,
+  Transaction,
+} from "./applications";
 import {
   applicationRejected,
   applicationRestored,
@@ -168,23 +173,7 @@ export async function updateJob(
     let restored: string[] = [];
     let rejected: string[] = [];
     if (wasFull && !isFull) {
-      // Those turned away only because the job was full get another chance
-      const rows = await tx
-        .update(job_application)
-        .set({
-          status: "applied",
-          auto_rejected: false,
-          updated_at: new Date(),
-        })
-        .where(
-          and(
-            eq(job_application.jobId, jobId),
-            eq(job_application.status, "rejected"),
-            eq(job_application.auto_rejected, true)
-          )
-        )
-        .returning({ userId: job_application.userId });
-      restored = rows.map((row) => row.userId);
+      restored = await restoreAutoRejected(tx, jobId);
     } else if (!wasFull && isFull) {
       rejected = await rejectPending(tx, jobId, { auto: true });
     }
@@ -246,12 +235,23 @@ export async function setJobOpen(
 
 /**
  * Hides a job from everyone while keeping its records. Not possible once
- * somebody has been accepted: such a job can only be closed.
+ * somebody has been accepted, even if that work was later cancelled: such a job
+ * has a history and can only be closed.
  */
 export async function deleteJob(jobId: string, ownerId: string) {
   const { found, applicants } = await db.transaction(async (tx) => {
     const found = await lockOwnJob(tx, jobId, ownerId);
-    if ((await countFilledPositions(jobId, tx)) > 0) {
+    const [history] = await tx
+      .select({ id: job_application.id })
+      .from(job_application)
+      .where(
+        and(
+          eq(job_application.jobId, jobId),
+          isNotNull(job_application.accepted_at)
+        )
+      )
+      .limit(1);
+    if (history || (await countFilledPositions(jobId, tx)) > 0) {
       throw conflict(
         "Workers have been accepted, so this job can only be closed."
       );

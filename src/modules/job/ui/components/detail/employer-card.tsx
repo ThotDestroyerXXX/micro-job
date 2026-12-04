@@ -1,18 +1,22 @@
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Shield, Star } from "lucide-react";
+import { Shield } from "lucide-react";
+import Rating from "@/components/rating";
 import UserAvatar from "@/components/user-avatar";
-import type { PublicUser } from "@/db/selects";
+import type { PublicUser, RoleRecord } from "@/db/selects";
 import { formatDateShort } from "@/lib/utils";
 
 export default function EmployerCard({
-  users,
-  jobsCompleted,
-  jobsPosted,
+  employer,
 }: Readonly<{
-  users: PublicUser;
-  jobsCompleted: number;
-  jobsPosted: number;
+  employer: PublicUser & RoleRecord & { totalPostedJobs: number };
 }>) {
+  const facts = [
+    ["Member since", formatDateShort(employer.createdAt)],
+    ["Jobs posted", employer.totalPostedJobs],
+    ["Work completed", employer.completedCount],
+    ["Cancelled by them", employer.cancelledCount],
+  ] as const;
+
   return (
     <Card className='border-0 shadow-lg bg-white py-6'>
       <CardHeader>
@@ -20,44 +24,37 @@ export default function EmployerCard({
       </CardHeader>
       <CardContent className='space-y-4'>
         <div className='flex items-center gap-4'>
-          <UserAvatar image={users.image} alt={users.name} />
+          <UserAvatar image={employer.image} alt={employer.name} />
           <div>
             <div className='flex items-center gap-2'>
               <h3 className='font-semibold text-gray-900 break-all'>
-                {users.name}
+                {employer.name}
               </h3>
-              {users.isVerified && <Shield className='h-4 w-4 text-blue-500' />}
+              {employer.isVerified && (
+                <Shield className='h-4 w-4 text-blue-500' />
+              )}
             </div>
-            <div className='flex items-center gap-1 mt-1'>
-              <Star className='h-4 w-4 fill-yellow-400 text-yellow-400' />
-              <span className='font-medium'>{users.rating ?? "N/A"}</span>
-              {/* <span className='text-sm text-gray-500'>
-                ({users.} reviews)
-              </span> */}
+            <div className='mt-1 text-sm'>
+              <Rating
+                value={employer.employerRating}
+                count={employer.reviewCount}
+              />
             </div>
           </div>
         </div>
 
         <p className='text-sm text-gray-700 leading-relaxed break-all'>
-          {users.bio}
+          {employer.bio}
         </p>
 
-        <div className='grid grid-cols-2 gap-4 text-sm'>
-          <div>
-            <div className='text-gray-600'>Member since</div>
-            <div className='font-medium'>
-              {formatDateShort(users.createdAt)}
+        <dl className='grid grid-cols-2 gap-4 text-sm'>
+          {facts.map(([label, value]) => (
+            <div key={label}>
+              <dt className='text-gray-600'>{label}</dt>
+              <dd className='font-medium'>{value}</dd>
             </div>
-          </div>
-          <div>
-            <div className='text-gray-600'>Jobs posted</div>
-            <div className='font-medium'>{jobsPosted}</div>
-          </div>
-          <div>
-            <div className='text-gray-600'>Completed</div>
-            <div className='font-medium'>{jobsCompleted}</div>
-          </div>
-        </div>
+          ))}
+        </dl>
       </CardContent>
     </Card>
   );

@@ -1,7 +1,8 @@
 import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
 import db from "@/db";
 import { job, job_application, user } from "@/db/schema";
-import { publicJobColumns } from "@/db/selects";
+import { publicJobColumns, sharedApplicationColumns } from "@/db/selects";
+import { settleCompletions } from "@/modules/application/server/settle";
 import {
   hasOpenPosition,
   isListed,
@@ -57,7 +58,7 @@ async function getRecommendedJobs(userId: string) {
 }
 
 const applicationColumns = {
-  job_application: job_application,
+  job_application: sharedApplicationColumns,
   job: publicJobColumns,
   employer: user.name,
 };
@@ -74,6 +75,7 @@ function applications() {
 export const dashboardRouter = createTRPCRouter({
   getDashboardData: protectedProcedure.query(async ({ ctx }) => {
     const { userId } = ctx;
+    await settleCompletions({ userId });
 
     const [recentActivity, recommendedJobs, upcomingJobs] = await Promise.all([
       applications()

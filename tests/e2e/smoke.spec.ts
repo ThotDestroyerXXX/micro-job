@@ -430,6 +430,8 @@ test("sends guests from private pages to the login page", async ({
     "/job/create",
     "/job/manage-applications",
     "/saved",
+    "/applications",
+    "/earnings",
     "/otp-verification",
   ]) {
     await page.goto(url);
@@ -574,6 +576,8 @@ test("renders the signed-in pages", async () => {
     ["/dashboard", "Upcoming Jobs"],
     ["/job/manage-applications", "My Jobs"],
     ["/saved", "Saved Jobs"],
+    ["/applications", "My Applications"],
+    ["/earnings", "Earnings"],
   ]) {
     await employerPage.goto(url);
     await expect(employerPage.getByText(text).first()).toBeVisible();

@@ -24,16 +24,12 @@ export default function JobDetailSidebar({
           isVerified={isVerified}
           jobs={data.job}
           applicants={data.applicationCount}
-          isApplied={data.isApplied}
+          applicationStatus={data.applicationStatus}
           isLoggedIn={!!userId}
           closedReason={data.closedReason}
         />
       )}
-      <EmployerCard
-        users={data.user}
-        jobsCompleted={data.user.totalCompletedJobs}
-        jobsPosted={data.user.totalPostedJobs}
-      />
+      <EmployerCard employer={data.user} />
       <SafetyTips />
     </div>
   );

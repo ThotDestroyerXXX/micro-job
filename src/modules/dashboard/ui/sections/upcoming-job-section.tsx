@@ -66,11 +66,11 @@ function UpcomingJobSuspense() {
               key={job.job_application.id}
               className='flex items-center justify-between p-4 bg-gray-50 rounded-lg sm:flex-row flex-col'
             >
-              <div className='flex items-center space-x-4'>
-                <div className='w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center'>
+              <div className='flex items-center space-x-4 min-w-0 max-w-full'>
+                <div className='w-10 h-10 shrink-0 bg-blue-100 rounded-full flex items-center justify-center'>
                   <Briefcase className='h-5 w-5 text-blue-600' />
                 </div>
-                <div>
+                <div className='min-w-0 break-words'>
                   <h4 className='font-medium text-gray-900'>{job.job.title}</h4>
                   <p className='text-sm text-gray-600'>with {job.employer}</p>
                 </div>

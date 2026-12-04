@@ -33,6 +33,7 @@ export default defineConfig({
       EMAIL_TRANSPORT: "json",
       GEOCODER: "fake",
       IMAGES: "fake",
+      CRON_SECRET: "e2e-cron-secret",
       BETTER_AUTH_URL: baseURL,
     },
   },

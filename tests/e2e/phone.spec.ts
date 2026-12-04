@@ -100,6 +100,48 @@ test("filters in a slide-up panel", async () => {
   await expect(page.getByRole("heading", { name: title })).toBeHidden();
 });
 
+test("shows work in progress and earnings on a phone", async () => {
+  const boss = `e2e-phoneboss-${stamp}`;
+  await pool.query(
+    `insert into "user" (id, name, email, email_verified, created_at, updated_at)
+     values ($1, 'A Rather Long Employer Name For A Small Screen', $2, true, now(), now())`,
+    [boss, `${boss}@example.com`]
+  );
+  for (const [key, status] of [
+    ["open", "accepted"],
+    ["done", "completed"],
+  ]) {
+    const id = `${boss}-${key}`;
+    await pool.query(
+      `insert into job (id, user_id, title, location_type, area, pay_amount, pay_type, preferred_payment_method, start_date, end_date, workers_needed, is_visible, is_active, expires_at, created_at)
+       values ($1, $2, $3, 'on-site', 'Kebon Jeruk, Jakarta', 1234567.5, 'Fixed Price', 'Bank Transfer', current_date - 2, current_date + 2, 1, true, true, current_date + 30, now())`,
+      [id, boss, `Averyveryverylongunbrokenjobtitle ${key}`]
+    );
+    await pool.query(
+      `insert into job_application (id, job_id, user_id, status, applied_at, accepted_at, completion_requested_by, completion_requested_at, completion_amount, completed_at, created_at)
+       select $1, $2, id, $3::application_status, now(), now(), 'employer', now(), 1234567.5, case when $3 = 'completed' then now() end, now()
+         from "user" where email = $4`,
+      [`${id}-app`, id, status, person.email]
+    );
+  }
+
+  await page.goto("/applications");
+  await expect(
+    page.getByRole("button", { name: "Confirm Done" })
+  ).toBeVisible();
+  await expectNoSidewaysScroll();
+  await page.getByRole("button", { name: "Leave a Review" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expectNoSidewaysScroll();
+  await page.keyboard.press("Escape");
+
+  await page.goto("/earnings");
+  await expect(
+    page.getByRole("button", { name: "Mark Received" })
+  ).toBeVisible();
+  await expectNoSidewaysScroll();
+});
+
 test("keeps wide content inside the screen", async () => {
   for (const url of [
     `/job/e2e-phone-${stamp}`,

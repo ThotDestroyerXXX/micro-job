@@ -63,7 +63,11 @@ export const APPLICATION_STATUSES = [
   "completed",
   "cancelled",
   "rejected",
+  "withdrawn",
 ] as const;
+
+/** The two sides of an application. */
+export type Party = "worker" | "employer";
 
 export type Day = (typeof DAYS)[number];
 export type JobCategory = (typeof JOB_CATEGORIES)[number];
@@ -75,5 +79,13 @@ export const NOTIFICATION_TYPES = [
   "application_restored",
   "job_changed",
   "job_removed",
+  "application_withdrawn",
+  "application_cancelled",
+  "completion_requested",
+  "completion_confirmed",
+  "completion_disputed",
+  "work_completed",
+  "review_received",
+  "review_visible",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];

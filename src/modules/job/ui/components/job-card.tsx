@@ -1,6 +1,7 @@
 "use client";
 import { Card, CardContent } from "@/components/ui/card";
-import { DollarSign, Clock, MapPin, Shield, Star } from "lucide-react";
+import { DollarSign, Clock, MapPin, Shield } from "lucide-react";
+import Rating from "@/components/rating";
 import { Badge } from "@/components/ui/badge";
 import type { PublicJob, PublicUser } from "@/db/selects";
 import { DistanceUnit, formatDistance } from "@/lib/geo";
@@ -144,10 +145,7 @@ const JobCard = ({
                     )}
                   </div>
                   <div className='flex items-center gap-3 text-xs text-gray-600'>
-                    <div className='flex items-center gap-1'>
-                      <Star className='h-3 w-3 fill-yellow-400 text-yellow-400' />
-                      <span className='font-medium'>{userJob.rating}</span>
-                    </div>
+                    <Rating value={userJob.employerRating} />
                   </div>
                 </div>
               </div>

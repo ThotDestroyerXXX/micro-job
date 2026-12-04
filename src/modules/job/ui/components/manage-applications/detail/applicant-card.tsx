@@ -1,10 +1,20 @@
 import { Card, CardContent } from "@/components/ui/card";
-import { Star, MapPin, GraduationCap, Calendar, Check, X } from "lucide-react";
+import {
+  Briefcase,
+  MapPin,
+  GraduationCap,
+  Calendar,
+  Check,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type { InferSelectModel } from "drizzle-orm";
-import type { job_application, user_availability } from "@/db/schema";
-import type { Applicant } from "@/db/selects";
+import type { user_availability } from "@/db/schema";
+import type { Applicant, SharedApplication } from "@/db/selects";
+import Rating from "@/components/rating";
+import type { Engagement } from "@/modules/application/utils/engagement";
+import EngagementPanel from "@/modules/application/ui/components/engagement-panel";
 import UserAvatar from "@/components/user-avatar";
 import { getApplicationStatusColor } from "@/modules/job/utils/job-status";
 import { formatDateShort, getExperienceLevel } from "@/lib/utils";
@@ -14,20 +24,31 @@ import { useHandleApplicationStatusChange } from "@/modules/job/hooks/use-job-ho
 export default function ApplicantCard({
   applicant,
   jobApplication,
-  start_date,
-  end_date,
+  engagement,
+  job,
 }: Readonly<{
+  engagement: Engagement;
+  job: {
+    start_date: string | null;
+    end_date: string | null;
+    pay_type: string | null;
+    pay_amount: string | null;
+  };
   applicant: Applicant & {
     availability: Pick<
       InferSelectModel<typeof user_availability>,
       "day_of_week" | "isBusy"
     >[];
   };
-  jobApplication: InferSelectModel<typeof job_application>;
-  start_date: string | Date | null;
-  end_date: string | Date | null;
+  jobApplication: SharedApplication;
 }>) {
   const { handleStatusChange, isPending } = useHandleApplicationStatusChange();
+  const label = getApplicationStatusColor(
+    jobApplication.status ?? "",
+    job.start_date ?? "",
+    job.end_date ?? "",
+    !!jobApplication.completion_requested_at
+  );
   return (
     <Card className='hover:shadow-lg transition-all duration-300 border-0 bg-white w-full'>
       <CardContent>
@@ -42,23 +63,16 @@ export default function ApplicantCard({
                   <h3 className='text-xl font-semibold text-gray-900 truncate'>
                     {applicant.name}
                   </h3>
-                  <Badge
-                    className={`${getApplicationStatusColor(jobApplication.status ?? "", start_date ?? "", end_date ?? "").color} border-0 shrink-0`}
-                  >
-                    {getApplicationStatusColor(
-                      jobApplication.status ?? "",
-                      start_date ?? "",
-                      end_date ?? ""
-                    ).status ?? "Unknown"}
+                  <Badge className={`${label.color} border-0 shrink-0`}>
+                    {label.status}
                   </Badge>
                 </div>
                 <div className='flex items-center gap-4 text-sm text-gray-600 mb-2 min-w-0'>
-                  <div className='flex items-center gap-1 shrink-0'>
-                    <Star className='h-4 w-4 fill-yellow-400 text-yellow-400' />
-                    <span className='font-medium'>
-                      {applicant.rating ?? "N/A"}
-                    </span>
-                    {/* <span>({applicant.totalReviews} reviews)</span> */}
+                  <div className='shrink-0'>
+                    <Rating
+                      value={applicant.rating}
+                      count={applicant.reviewCount}
+                    />
                   </div>
                   <div className='flex items-center gap-1 min-w-0'>
                     <MapPin className='h-4 w-4 shrink-0' />
@@ -94,15 +108,15 @@ export default function ApplicantCard({
             </div>
 
             {/* Stats Row */}
-            <div className='flex items-center gap-6 mb-4 text-sm'>
-              {/* <div className='flex items-center gap-1 text-gray-600'>
-                <Briefcase className='h-4 w-4' />
-                <span>{applicant.completedJobs} jobs completed</span>
-              </div>
+            <div className='flex flex-wrap items-center gap-x-6 gap-y-2 mb-4 text-sm'>
               <div className='flex items-center gap-1 text-gray-600'>
-                <TrendingUp className='h-4 w-4' />
-                <span>{applicant.responseRate} response rate</span>
-              </div> */}
+                <Briefcase className='h-4 w-4' />
+                <span>
+                  {applicant.completedCount} completed
+                  {applicant.cancelledCount > 0 &&
+                    ` · ${applicant.cancelledCount} cancelled`}
+                </span>
+              </div>
               <div className='flex items-center gap-1 text-gray-600'>
                 <GraduationCap className='h-4 w-4' />
                 <span>{getExperienceLevel(applicant.skills ?? [])}</span>
@@ -114,6 +128,19 @@ export default function ApplicantCard({
                 </span>
               </div>
             </div>
+
+            {(engagement.status === "accepted" ||
+              engagement.status === "completed" ||
+              engagement.status === "cancelled") && (
+              <div className='mb-4'>
+                <EngagementPanel
+                  engagement={engagement}
+                  payType={job.pay_type}
+                  payAmount={Number(job.pay_amount ?? 0)}
+                  other={applicant.name}
+                />
+              </div>
+            )}
 
             {/* Action Buttons */}
             <div className='flex items-center gap-3 flex-wrap'>

@@ -32,7 +32,8 @@ export default function ManageApplicationView() {
         job.expires_at,
         job.end_date,
         job.acceptedCount,
-        job.is_active
+        job.is_active,
+        job.workingCount
       );
       return status === tab;
     });

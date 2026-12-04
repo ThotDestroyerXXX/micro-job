@@ -11,14 +11,21 @@ export function getJobStatus(
   expiresAt: string | null,
   endDate: string | null,
   acceptedCount: number,
-  isActive: boolean | null = true
+  isActive: boolean | null = true,
+  /** Accepted workers whose work is not yet completed */
+  workingCount?: number
 ): JobStatusInfo {
   const today = currentDay();
   const takesApplications =
     isActive !== false && !!expiresAt && expiresAt >= today;
 
-  // Completed once the work has ended and someone was accepted
-  if (!takesApplications && endDate && endDate < today && acceptedCount > 0) {
+  // Completed once everyone accepted has finished. Without that knowledge, once
+  // the work dates have passed
+  const finished =
+    workingCount === undefined
+      ? !!endDate && endDate < today
+      : workingCount === 0;
+  if (!takesApplications && finished && acceptedCount > 0) {
     return {
       status: "completed",
       color: "bg-blue-100 text-blue-800 border-blue-200",
@@ -74,26 +81,36 @@ export function getStatusIcon(status: JobStatus) {
   }
 }
 
-export const getApplicationStatusColor = (
+const APPLICATION_COLORS = {
+  applied: "bg-blue-100 text-blue-800",
+  accepted: "bg-green-100 text-green-800",
+  "in progress": "bg-yellow-100 text-yellow-800",
+  "work ended": "bg-orange-100 text-orange-800",
+  "awaiting confirmation": "bg-orange-100 text-orange-800",
+  completed: "bg-purple-100 text-purple-800",
+  rejected: "bg-red-100 text-red-800",
+  cancelled: "bg-red-100 text-red-800",
+  withdrawn: "bg-gray-100 text-gray-800",
+  unknown: "bg-gray-100 text-gray-800",
+};
+
+type ApplicationLabel = keyof typeof APPLICATION_COLORS;
+
+/** How an application is labelled: accepted work follows the job's dates. */
+export function getApplicationStatusColor(
   status: string,
   start_date: string | Date,
-  end_date: string | Date
-) => {
-  if (status === "applied") {
-    return { status: "applied", color: "bg-blue-100 text-blue-800" };
-  }
-  if (status === "rejected") {
-    return { status: "rejected", color: "bg-red-100 text-red-800" };
-  }
+  end_date: string | Date,
+  awaitingConfirmation = false
+) {
+  let label: ApplicationLabel =
+    status in APPLICATION_COLORS ? (status as ApplicationLabel) : "unknown";
   if (status === "accepted") {
     const today = currentDay();
-    if (String(start_date) > today) {
-      return { status: "accepted", color: "bg-green-100 text-green-800" };
-    }
-    if (String(end_date) >= today) {
-      return { status: "in progress", color: "bg-yellow-100 text-yellow-800" };
-    }
-    return { status: "completed", color: "bg-purple-100 text-purple-800" };
+    if (awaitingConfirmation) label = "awaiting confirmation";
+    else if (String(start_date) > today) label = "accepted";
+    else if (String(end_date) >= today) label = "in progress";
+    else label = "work ended";
   }
-  return { status: "unknown", color: "bg-gray-100 text-gray-800" };
-};
+  return { status: label, color: APPLICATION_COLORS[label] };
+}

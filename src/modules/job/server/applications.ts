@@ -46,6 +46,22 @@ export async function rejectPending(
   return rejected.map((row) => row.userId);
 }
 
+/** Those turned away only because the job was full are pending again. */
+export async function restoreAutoRejected(tx: Transaction, jobId: string) {
+  const restored = await tx
+    .update(job_application)
+    .set({ status: "applied", auto_rejected: false, updated_at: new Date() })
+    .where(
+      and(
+        eq(job_application.jobId, jobId),
+        eq(job_application.status, "rejected"),
+        eq(job_application.auto_rejected, true)
+      )
+    )
+    .returning({ userId: job_application.userId });
+  return restored.map((row) => row.userId);
+}
+
 const notFound = (message: string) =>
   new TRPCError({ code: "NOT_FOUND", message });
 const conflict = (message: string) =>
@@ -71,7 +87,7 @@ export async function submitApplication({
     }
 
     const [existing] = await tx
-      .select({ id: job_application.id })
+      .select({ id: job_application.id, status: job_application.status })
       .from(job_application)
       .where(
         and(
@@ -79,7 +95,12 @@ export async function submitApplication({
           eq(job_application.userId, userId)
         )
       );
-    if (existing) throw conflict("You have already applied to this job.");
+    if (existing?.status === "cancelled") {
+      throw conflict("You cannot apply again after a cancellation.");
+    }
+    if (existing && existing.status !== "withdrawn") {
+      throw conflict("You have already applied to this job.");
+    }
     // Hidden jobs are not revealed to people who have not applied
     if (target.is_visible === false) throw notFound("Job not found.");
 
@@ -89,13 +110,22 @@ export async function submitApplication({
     );
     if (closed) throw conflict(CLOSED_MESSAGES[closed]);
 
-    await tx.insert(job_application).values({
-      id: randomUUID(),
-      userId,
-      jobId,
+    const fresh = {
       application_reason: coverLetter,
-      status: "applied",
-    });
+      status: "applied" as const,
+      applied_at: new Date(),
+    };
+    if (existing) {
+      // A withdrawn application is sent again
+      await tx
+        .update(job_application)
+        .set({ ...fresh, withdrawn_at: null, updated_at: new Date() })
+        .where(eq(job_application.id, existing.id));
+    } else {
+      await tx
+        .insert(job_application)
+        .values({ ...fresh, id: randomUUID(), userId, jobId });
+    }
     return target;
   });
 

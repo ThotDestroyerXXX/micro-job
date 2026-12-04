@@ -1,3 +1,4 @@
+import { applicationRouter } from "@/modules/application/server/procedure";
 import { jobRouter } from "@/modules/job/server/procedure";
 import { createTRPCRouter } from "../init";
 import { profileRouter } from "@/modules/profile/server/procedure";
@@ -7,6 +8,7 @@ import { photoRouter } from "@/modules/photo/server/procedure";
 import { locationRouter } from "@/modules/location/server/procedure";
 
 export const appRouter = createTRPCRouter({
+  application: applicationRouter,
   profile: profileRouter,
   job: jobRouter,
   dashboard: dashboardRouter,

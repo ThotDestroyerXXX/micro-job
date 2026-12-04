@@ -109,10 +109,10 @@ describe("combined counts", () => {
     const detail = await callerFor(viewer).job.getOne({ jobId: jobIds[0] });
     expect(detail).toMatchObject({
       applicationCount: 2,
-      isApplied: true,
+      applicationStatus: "accepted",
       isSaved: false,
       closedReason: null,
-      user: { totalPostedJobs: 15, totalCompletedJobs: 0 },
+      user: { totalPostedJobs: 15, completedCount: 0 },
     });
   });
 

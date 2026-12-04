@@ -8,21 +8,13 @@ import {
   DialogContent,
 } from "@/components/ui/dialog";
 import UserAvatar from "@/components/user-avatar";
-import {
-  User,
-  Star,
-  Mail,
-  Award,
-  CheckCircle,
-  Check,
-  X,
-  Eye,
-} from "lucide-react";
+import { User, Mail, Award, CheckCircle, Check, X, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type { InferSelectModel } from "drizzle-orm";
-import type { job_application, user_availability } from "@/db/schema";
-import type { Applicant } from "@/db/selects";
+import type { user_availability } from "@/db/schema";
+import type { Applicant, SharedApplication } from "@/db/selects";
+import Rating from "@/components/rating";
 import { getExperienceLevel } from "@/lib/utils";
 import { useState } from "react";
 import { useHandleApplicationStatusChange } from "@/modules/job/hooks/use-job-hook";
@@ -37,7 +29,7 @@ export default function ApplicantDetailModal({
       "day_of_week" | "isBusy"
     >[];
   };
-  jobApplication: InferSelectModel<typeof job_application>;
+  jobApplication: SharedApplication;
 }>) {
   const [open, setOpen] = useState(false);
   const { handleStatusChange, isPending } = useHandleApplicationStatusChange();
@@ -78,14 +70,11 @@ export default function ApplicantDetailModal({
                   <UserAvatar image={applicant.image} alt={applicant.name} />
                   <div>
                     <h3 className='text-xl font-semibold'>{applicant.name}</h3>
-                    <div className='flex items-center gap-1 mt-1'>
-                      <Star className='h-4 w-4 fill-yellow-400 text-yellow-400' />
-                      <span className='font-medium'>
-                        {applicant.rating ?? "N/A"}
-                      </span>
-                      {/* <span className='text-gray-500'>
-                      ({applicant.totalReviews} reviews)
-                    </span> */}
+                    <div className='mt-1'>
+                      <Rating
+                        value={applicant.rating}
+                        count={applicant.reviewCount}
+                      />
                     </div>
                     <p className='text-gray-600 mt-1 break-all'>
                       {applicant.location}
@@ -159,7 +148,15 @@ export default function ApplicantDetailModal({
                   </div>
                   <div>
                     <div className='text-gray-600'>Jobs Done</div>
-                    <div className='font-medium'>89</div>
+                    <div className='font-medium'>
+                      {applicant.completedCount}
+                    </div>
+                  </div>
+                  <div>
+                    <div className='text-gray-600'>Cancelled</div>
+                    <div className='font-medium'>
+                      {applicant.cancelledCount}
+                    </div>
                   </div>
                 </div>
               </CardContent>

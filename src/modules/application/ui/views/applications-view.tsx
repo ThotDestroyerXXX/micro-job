@@ -1,0 +1,133 @@
+"use client";
+import { useState } from "react";
+import Link from "next/link";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { Calendar, DollarSign, MapPin, Send } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { areaLabel, formatDateShort } from "@/lib/utils";
+import { getApplicationStatusColor } from "@/modules/job/utils/job-status";
+import { useTRPC } from "@/trpc/client";
+import EngagementPanel from "../components/engagement-panel";
+
+const TABS = [
+  { id: "all", label: "All", statuses: null },
+  { id: "pending", label: "Pending", statuses: ["applied"] },
+  { id: "accepted", label: "Accepted", statuses: ["accepted"] },
+  { id: "completed", label: "Completed", statuses: ["completed"] },
+  {
+    id: "closed",
+    label: "Closed",
+    statuses: ["rejected", "withdrawn", "cancelled"],
+  },
+] as const;
+
+export default function ApplicationsView() {
+  const trpc = useTRPC();
+  const { data } = useSuspenseQuery(trpc.application.mine.queryOptions());
+  const [tab, setTab] = useState<string>("all");
+
+  const matching = (statuses: readonly string[] | null) =>
+    data.filter(
+      (item) => !statuses || statuses.includes(item.application.status ?? "")
+    );
+  const shown = matching(TABS.find((t) => t.id === tab)!.statuses);
+
+  return (
+    <div className='min-h-screen max-w-4xl mx-auto p-4 sm:p-6'>
+      <h1 className='text-3xl font-bold text-gray-900 mb-2'>My Applications</h1>
+      <p className='text-gray-600 mb-6'>The work you asked for and took on.</p>
+
+      <Tabs value={tab} onValueChange={setTab}>
+        <TabsList className='grid h-full w-full grid-cols-3 sm:grid-cols-5 bg-white shadow'>
+          {TABS.map(({ id, label, statuses }) => (
+            <TabsTrigger key={id} value={id}>
+              {label} ({matching(statuses).length})
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        <TabsContent value={tab} className='mt-6 space-y-4'>
+          {shown.length === 0 ? (
+            <Card className='p-12 text-center border-0 shadow-lg bg-white items-center'>
+              <Send className='h-12 w-12 text-gray-300' />
+              <p className='text-gray-600'>Nothing here yet.</p>
+              <Button asChild>
+                <Link href='/job'>Browse jobs</Link>
+              </Button>
+            </Card>
+          ) : (
+            shown.map(({ application, job, employer, engagement }) => {
+              const label = getApplicationStatusColor(
+                application.status ?? "",
+                job.start_date ?? "",
+                job.end_date ?? "",
+                !!application.completion_requested_at
+              );
+              return (
+                <Card
+                  key={application.id}
+                  aria-label={job.title ?? "Application"}
+                  role='article'
+                  className='border-0 shadow-lg bg-white py-5'
+                >
+                  <CardContent className='space-y-3'>
+                    <div className='flex flex-wrap items-start justify-between gap-2'>
+                      <div className='min-w-0'>
+                        <h2 className='text-lg font-semibold break-words'>
+                          <Link
+                            href={`/job/${job.id}`}
+                            className='hover:underline'
+                          >
+                            {job.title}
+                          </Link>
+                        </h2>
+                        <p className='text-sm text-gray-600'>
+                          by {employer.name} · applied{" "}
+                          {formatDateShort(application.applied_at ?? "")}
+                        </p>
+                      </div>
+                      <Badge className={`${label.color} border-0 capitalize`}>
+                        {label.status}
+                      </Badge>
+                    </div>
+                    <div className='flex flex-wrap gap-x-4 gap-y-1 text-sm text-gray-600'>
+                      <span className='flex items-center gap-1'>
+                        <DollarSign className='h-4 w-4' />
+                        {job.pay_amount}
+                        {job.pay_type === "Hourly" && " / hour"}
+                      </span>
+                      <span className='flex items-center gap-1'>
+                        <Calendar className='h-4 w-4' />
+                        {formatDateShort(job.start_date ?? "")} –{" "}
+                        {formatDateShort(job.end_date ?? "")}
+                      </span>
+                      <span className='flex items-center gap-1 min-w-0'>
+                        <MapPin className='h-4 w-4 shrink-0' />
+                        <span className='break-words'>{areaLabel(job)}</span>
+                      </span>
+                    </div>
+                    <EngagementPanel
+                      engagement={engagement}
+                      payType={job.pay_type}
+                      payAmount={Number(job.pay_amount ?? 0)}
+                      other={employer.name}
+                    />
+                    {application.status === "withdrawn" && (
+                      <Button asChild size='sm' variant='outline'>
+                        <Link href={`/job/${job.id}`}>
+                          View job to apply again
+                        </Link>
+                      </Button>
+                    )}
+                  </CardContent>
+                </Card>
+              );
+            })
+          )}
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}

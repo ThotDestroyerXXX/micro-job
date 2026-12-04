@@ -73,7 +73,12 @@ describe("time based helpers", () => {
       getApplicationStatusColor("accepted", start, end).status;
     expect(status("2026-07-01", "2026-07-02")).toBe("accepted");
     expect(status("2026-06-01", "2026-07-02")).toBe("in progress");
-    expect(status("2026-06-01", "2026-06-02")).toBe("completed");
+    // The dates alone never say that work is completed
+    expect(status("2026-06-01", "2026-06-02")).toBe("work ended");
+    expect(
+      getApplicationStatusColor("accepted", "2026-06-01", "2026-06-02", true)
+        .status
+    ).toBe("awaiting confirmation");
     // Still busy on the last day of work
     expect(status("2026-06-01", "2026-06-15")).toBe("in progress");
   });

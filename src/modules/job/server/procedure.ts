@@ -15,9 +15,13 @@ import {
 } from "@/db/schema";
 import {
   applicantColumns,
+  employerRecordColumns,
   publicJobColumns,
   publicUserColumns,
+  sharedApplicationColumns,
 } from "@/db/selects";
+import { settleCompletions } from "@/modules/application/server/settle";
+import { describeEngagement } from "@/modules/application/utils/engagement";
 import { randomUUID } from "node:crypto";
 import {
   jobApplicationSchema,
@@ -172,40 +176,35 @@ export const jobRouter = createTRPCRouter({
       const found = await findViewableJob(jobId, viewerId);
       if (!found) throw jobNotFound();
 
-      // Whether the viewer has a row in a table that links users to jobs
-      const viewerHas = (
-        table: typeof job_application | typeof job_favorite
-      ) =>
-        viewerId
-          ? db.$count(
-              table,
-              and(eq(table.jobId, jobId), eq(table.userId, viewerId))
+      const viewerSaved = viewerId
+        ? db.$count(
+            job_favorite,
+            and(
+              eq(job_favorite.jobId, jobId),
+              eq(job_favorite.userId, viewerId)
             )
-          : sql<number>`0`;
+          )
+        : sql<number>`0`;
 
-      const [[details], filledPositions, exactLocation, photos] =
+      const [[details], filledPositions, exactLocation, photos, [own]] =
         await Promise.all([
           db
             .select({
               job: publicJobColumns,
               owner: publicUserColumns,
+              record: employerRecordColumns,
               applicationCount: db.$count(
                 job_application,
-                eq(job_application.jobId, jobId)
+                and(
+                  eq(job_application.jobId, jobId),
+                  ne(job_application.status, "withdrawn")
+                )
               ),
               totalPostedJobs: db.$count(
                 job,
                 and(eq(job.userId, found.userId), isNotDeleted())
               ),
-              totalCompletedJobs: db.$count(
-                job_application,
-                and(
-                  eq(job_application.userId, found.userId),
-                  eq(job_application.status, "completed")
-                )
-              ),
-              applied: viewerHas(job_application),
-              saved: viewerHas(job_favorite),
+              saved: viewerSaved,
             })
             .from(job)
             .innerJoin(user, eq(user.id, job.userId))
@@ -213,6 +212,17 @@ export const jobRouter = createTRPCRouter({
           countFilledPositions(jobId),
           findExactLocation(found, viewerId),
           jobPhotos(jobId),
+          viewerId
+            ? db
+                .select({ status: job_application.status })
+                .from(job_application)
+                .where(
+                  and(
+                    eq(job_application.jobId, jobId),
+                    eq(job_application.userId, viewerId)
+                  )
+                )
+            : Promise.resolve([]),
         ]);
 
       return {
@@ -221,17 +231,20 @@ export const jobRouter = createTRPCRouter({
         photos: photos.map((photo) => photo.url),
         user: {
           ...details.owner,
+          ...details.record,
           totalPostedJobs: details.totalPostedJobs,
-          totalCompletedJobs: details.totalCompletedJobs,
         },
         applicationCount: details.applicationCount,
         isSaved: Number(details.saved) > 0,
-        isApplied: Number(details.applied) > 0,
+        /** The viewer's own application, if they ever sent one */
+        applicationStatus: own?.status ?? null,
         closedReason: getClosedReason(found, filledPositions),
       };
     }),
 
   getOwnJobs: protectedProcedure.query(async ({ ctx }) => {
+    await settleCompletions({ userId: ctx.userId });
+
     const countStatus = (...statuses: string[]) =>
       sql<number>`count(*) filter (where ${job_application.status} in (${sql.join(
         statuses.map((status) => sql`${status}`),
@@ -241,9 +254,16 @@ export const jobRouter = createTRPCRouter({
     const rows = await db
       .select({
         job: job,
-        applicationCount: count(job_application.id),
+        applicationCount:
+          sql<number>`count(${job_application.id}) filter (where ${job_application.status} <> 'withdrawn')`.mapWith(
+            Number
+          ),
         acceptedCount: countStatus(...FILLED_STATUSES),
         pendingCount: countStatus("applied"),
+        /** Accepted and not yet completed */
+        workingCount: countStatus("accepted"),
+        /** Ever accepted: such a job has a history and cannot be deleted */
+        historyCount: count(job_application.accepted_at),
       })
       .from(job)
       .leftJoin(job_application, eq(job_application.jobId, job.id))
@@ -285,6 +305,7 @@ export const jobRouter = createTRPCRouter({
     .input(z.object({ jobId: idSchema }))
     .query(async ({ input, ctx }) => {
       const { jobId } = input;
+      await settleCompletions({ userId: ctx.userId });
 
       // Get the job details first
       const jobDetails = await db
@@ -298,15 +319,31 @@ export const jobRouter = createTRPCRouter({
       if (jobDetails.length === 0) throw jobNotFound();
 
       // Get all applications for this job with user data
-      const applications = await db
+      const rows = await db
         .select({
-          application: job_application,
+          record: job_application,
+          application: sharedApplicationColumns,
           user: applicantColumns,
         })
         .from(job_application)
         .innerJoin(user, eq(job_application.userId, user.id))
-        .where(eq(job_application.jobId, jobId))
+        .where(
+          and(
+            eq(job_application.jobId, jobId),
+            ne(job_application.status, "withdrawn")
+          )
+        )
         .orderBy(desc(job_application.created_at));
+      // The stored row holds the worker's hidden review, so it stays here
+      const applications = rows.map(({ record, ...item }) => ({
+        ...item,
+        engagement: describeEngagement(
+          record,
+          jobDetails[0].start_date,
+          jobDetails[0].end_date,
+          "employer"
+        ),
+      }));
 
       const applicantIds = applications.map((item) => item.user.id);
       const availability = applicantIds.length
@@ -342,6 +379,7 @@ export const jobRouter = createTRPCRouter({
         applicationCounts: {
           total: applications.length,
           accepted: countWith(...FILLED_STATUSES),
+          working: countWith("accepted"),
           pending: countWith("applied"),
           rejected: countWith("rejected"),
         },

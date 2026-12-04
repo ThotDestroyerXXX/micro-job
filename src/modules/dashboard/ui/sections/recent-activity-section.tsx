@@ -2,6 +2,8 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { DollarSign, MapPin } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import Link from "next/link";
 import { useTRPC } from "@/trpc/client";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Suspense } from "react";
@@ -36,9 +38,17 @@ function RecentActivitySkeleton() {
 export default function RecentActivity() {
   return (
     <div>
-      <h2 className='text-xl font-semibold text-gray-900 mb-4'>
-        Recent Activity
-      </h2>
+      <div className='flex items-center justify-between mb-4'>
+        <h2 className='text-xl font-semibold text-gray-900'>Recent Activity</h2>
+        <Button
+          asChild
+          variant='link'
+          size='sm'
+          className='text-blue-600 hover:text-blue-700'
+        >
+          <Link href='/applications'>View All</Link>
+        </Button>
+      </div>
       <Suspense fallback={<RecentActivitySkeleton />}>
         <ErrorBoundary fallback={<NotFound message='Internal Server Error' />}>
           <RecentActivitySuspense />
@@ -66,15 +76,15 @@ function RecentActivitySuspense() {
               className={`h-1 bg-gradient-to-r rounded-t-lg ${getCategoryGradient(jobApplication.job.category ?? "Other").gradient}`}
             />
             <CardContent>
-              <div className='flex items-center justify-between'>
-                <div className='flex-1'>
+              <div className='flex items-center justify-between gap-3'>
+                <div className='flex-1 min-w-0 break-words'>
                   <h3 className='font-medium text-gray-900'>
                     {jobApplication.job.title}
                   </h3>
                   <p className='text-sm text-gray-600'>
                     by {jobApplication.employer}
                   </p>
-                  <div className='flex items-center gap-4 mt-2 text-xs text-gray-500'>
+                  <div className='flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-xs text-gray-500'>
                     <span className='flex items-center gap-1'>
                       <DollarSign className='h-3 w-3' />
                       {jobApplication.job.pay_amount}
@@ -90,7 +100,8 @@ function RecentActivitySuspense() {
                     const statusInfo = getApplicationStatusColor(
                       jobApplication.job_application.status ?? "Not Found",
                       jobApplication.job.start_date ?? "",
-                      jobApplication.job.end_date ?? ""
+                      jobApplication.job.end_date ?? "",
+                      !!jobApplication.job_application.completion_requested_at
                     );
 
                     return (

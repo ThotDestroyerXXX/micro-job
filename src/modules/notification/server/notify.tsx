@@ -26,6 +26,8 @@ const EMAILED: ReadonlySet<NotificationType> = new Set([
   "application_restored",
   "job_changed",
   "job_removed",
+  "application_cancelled",
+  "completion_requested",
 ]);
 
 async function sendEmails(events: NotificationEvent[]) {

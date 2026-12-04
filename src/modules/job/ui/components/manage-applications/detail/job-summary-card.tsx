@@ -20,6 +20,7 @@ export default function JobSummaryCard({
   jobs: InferSelectModel<typeof job>;
   applicationCount: {
     accepted: number;
+    working: number;
     pending: number;
     total: number;
     rejected: number;
@@ -29,7 +30,8 @@ export default function JobSummaryCard({
     jobs.expires_at,
     jobs.end_date,
     applicationCount.accepted,
-    jobs.is_active
+    jobs.is_active,
+    applicationCount.working
   );
   return (
     <Card className='border-0 shadow-lg bg-white/90 backdrop-blur-sm mb-8'>

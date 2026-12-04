@@ -22,6 +22,7 @@ import {
   JOB_TYPES,
   LOCATION_TYPES,
   NotificationType,
+  Party,
   PAYMENT_METHODS,
   PAYMENT_TYPES,
 } from "./enums";
@@ -265,14 +266,38 @@ export const job_application = pgTable(
     ),
     application_reason: text("application_reason"),
     accepted_at: timestamp("accepted_at"),
+    /** Not used: whether work has started follows from the job's dates */
     started_at: timestamp("started_at"),
-    completed_at: timestamp("completed_at"),
+    withdrawn_at: timestamp("withdrawn_at"),
     cancelled_at: timestamp("cancelled_at"),
+    cancelled_by: text("cancelled_by").$type<Party>(),
+    cancel_reason: text("cancel_reason"),
+    /** One side says the work is done and waits for the other */
+    completion_requested_by: text("completion_requested_by").$type<Party>(),
+    completion_requested_at: timestamp("completion_requested_at"),
+    completion_hours: decimal("completion_hours", { precision: 7, scale: 2 }),
+    completion_amount: decimal("completion_amount", {
+      precision: 10,
+      scale: 2,
+    }),
+    /** Why the last request was turned down */
+    dispute_reason: text("dispute_reason"),
+    completed_at: timestamp("completed_at"),
+    /** The worker's own note that the money arrived */
+    payment_received_at: timestamp("payment_received_at"),
+    /** Given BY the employer, about the worker */
     employer_rating: integer("employer_rating"),
-    worker_rating: integer("worker_rating"),
     employer_review: text("employer_review"),
+    employer_reviewed_at: timestamp("employer_reviewed_at"),
+    /** Given BY the worker, about the employer */
+    worker_rating: integer("worker_rating"),
     worker_review: text("worker_review"),
+    worker_reviewed_at: timestamp("worker_reviewed_at"),
+    /** Set once the people concerned were told the reviews can be read */
+    reviews_announced_at: timestamp("reviews_announced_at"),
+    /** Not used */
     payment_confirmed: boolean("payment_confirmed").default(false),
+    /** Not used */
     completion_files: jsonb("completion_files").$type<string[]>(),
     created_at: timestamp("created_at").$defaultFn(
       () => /* @__PURE__ */ new Date()
