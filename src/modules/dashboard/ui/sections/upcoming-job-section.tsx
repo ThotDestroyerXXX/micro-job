@@ -11,7 +11,8 @@ import { Badge } from "@/components/ui/badge";
 import NotFound from "@/components/not-found";
 import { Suspense } from "react";
 import { ErrorBoundary } from "react-error-boundary";
-import { trpc } from "@/trpc/client";
+import { useTRPC } from "@/trpc/client";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { formatDateShort } from "@/lib/utils";
 
 function UpcomingJobSkeleton() {
@@ -51,7 +52,10 @@ export default function UpcomingJob() {
 }
 
 function UpcomingJobSuspense() {
-  const [{ upcomingJobs }] = trpc.dashboard.getDashboardData.useSuspenseQuery();
+  const trpc = useTRPC();
+  const {
+    data: { upcomingJobs },
+  } = useSuspenseQuery(trpc.dashboard.getDashboardData.queryOptions());
 
   return (
     <>

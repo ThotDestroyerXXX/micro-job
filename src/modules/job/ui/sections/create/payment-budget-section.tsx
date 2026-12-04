@@ -23,7 +23,7 @@ import {
 import { DollarSign } from "lucide-react";
 import { UseFormReturn } from "react-hook-form";
 import { JobFormData } from "../../../config/job.config";
-import { paymentType, preferredPaymentMethod } from "@/db/schema";
+import { PAYMENT_TYPES, PAYMENT_METHODS } from "@/db/enums";
 
 export default function PaymentBudgetSection({
   form,
@@ -62,7 +62,7 @@ export default function PaymentBudgetSection({
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {paymentType.enumValues.map((type) => (
+                      {PAYMENT_TYPES.map((type) => (
                         <SelectItem key={type} value={type}>
                           <div className='flex items-center gap-2'>
                             <DollarSign className='h-4 w-4' />
@@ -124,7 +124,7 @@ export default function PaymentBudgetSection({
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    {preferredPaymentMethod.enumValues.map((method) => (
+                    {PAYMENT_METHODS.map((method) => (
                       <SelectItem key={method} value={method}>
                         {method}
                       </SelectItem>

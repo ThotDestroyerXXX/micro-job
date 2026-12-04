@@ -1,8 +1,8 @@
 import { Separator } from "@/components/ui/separator";
 import { TabsContent } from "@/components/ui/tabs";
-import { job } from "@/db/schema";
+import type { job } from "@/db/schema";
 import { formatDateShort } from "@/lib/utils";
-import { InferSelectModel } from "drizzle-orm";
+import type { InferSelectModel } from "drizzle-orm";
 import { Home, MapPin, Calendar, Clock } from "lucide-react";
 
 export default function LocationDetail({

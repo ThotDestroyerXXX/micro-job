@@ -1,5 +1,5 @@
-import { job } from "@/db/schema";
-import { InferSelectModel } from "drizzle-orm";
+import type { job } from "@/db/schema";
+import type { InferSelectModel } from "drizzle-orm";
 import { DollarSign, MapPin, Clock, Users } from "lucide-react";
 
 export default function KeyDetailGrid({

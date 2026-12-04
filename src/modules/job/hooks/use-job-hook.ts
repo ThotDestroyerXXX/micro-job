@@ -7,17 +7,20 @@ import {
 } from "../config/job.config";
 import { useForm } from "react-hook-form";
 import {
-  experienceLevel,
-  jobCategories,
-  jobType,
-  locationType,
-  paymentType,
-  preferredPaymentMethod,
-} from "@/db/schema";
-import { trpc } from "@/trpc/client";
+  JOB_TYPES,
+  LOCATION_TYPES,
+  EXPERIENCE_LEVELS,
+  PAYMENT_TYPES,
+  PAYMENT_METHODS,
+  JOB_CATEGORIES,
+} from "@/db/enums";
+import { useTRPC } from "@/trpc/client";
 import type { AppRouter } from "@/trpc/routers/_app";
-import { InfiniteData, useQueryClient } from "@tanstack/react-query";
-import { getQueryKey } from "@trpc/react-query";
+import {
+  InfiniteData,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
 import type { inferRouterOutputs } from "@trpc/server";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
@@ -25,27 +28,28 @@ import { addDays, startOfToday } from "date-fns";
 import { toDateString } from "@/lib/dates";
 
 export function useJobForm() {
-  const utils = trpc.useUtils();
+  const trpc = useTRPC();
+  const queryClient = useQueryClient();
   const router = useRouter();
   const form = useForm<JobFormData>({
     resolver: zodResolver(jobSchema),
     defaultValues: {
       title: "",
-      category: jobCategories.enumValues[0],
-      job_type: jobType.enumValues[0],
+      category: JOB_CATEGORIES[0],
+      job_type: JOB_TYPES[0],
       short_description: "",
       description: "",
-      location_type: locationType.enumValues[0],
+      location_type: LOCATION_TYPES[0],
       address: "",
       start_date: startOfToday(),
       end_date: startOfToday(),
       schedule: [],
       required_skills: [],
-      experience_level: experienceLevel.enumValues[0],
+      experience_level: EXPERIENCE_LEVELS[0],
       requirements: "",
       pay_amount: 0,
-      pay_type: paymentType.enumValues[0],
-      preferred_payment_method: preferredPaymentMethod.enumValues[0],
+      pay_type: PAYMENT_TYPES[0],
+      preferred_payment_method: PAYMENT_METHODS[0],
       workers_needed: 1,
       is_visible: true,
       // A week to apply, unless the employer chooses otherwise
@@ -54,18 +58,20 @@ export function useJobForm() {
     },
   });
 
-  const { mutateAsync } = trpc.job.createJob.useMutation({
-    onSuccess: async () => {
-      form.reset();
-      await utils.invalidate();
-      toast.success("Job created successfully");
-      router.push("/");
-    },
-    onError: (error) => {
-      console.error("Failed to create job:", error);
-      toast.error("Failed to create job");
-    },
-  });
+  const { mutateAsync } = useMutation(
+    trpc.job.createJob.mutationOptions({
+      onSuccess: async () => {
+        form.reset();
+        await queryClient.invalidateQueries();
+        toast.success("Job created successfully");
+        router.push("/");
+      },
+      onError: (error) => {
+        console.error("Failed to create job:", error);
+        toast.error("Failed to create job");
+      },
+    })
+  );
 
   const onSubmit = async (values: JobFormData) => {
     try {
@@ -98,13 +104,13 @@ export function useJobForm() {
 type JobPage = inferRouterOutputs<AppRouter>["job"]["getAll"];
 
 export function useToggleSaveJob() {
-  const utils = trpc.useUtils();
+  const trpc = useTRPC();
   const queryClient = useQueryClient();
 
   /** Updates the job in every cached list page and in its detail view. */
   const setSaved = (jobId: string, next: (current: boolean) => boolean) => {
     queryClient.setQueriesData<InfiniteData<JobPage>>(
-      { queryKey: getQueryKey(trpc.job.getAll) },
+      trpc.job.getAll.infiniteQueryFilter(),
       (old) =>
         old && {
           ...old,
@@ -118,40 +124,43 @@ export function useToggleSaveJob() {
           })),
         }
     );
-    utils.job.getOne.setData(
-      { jobId },
+    queryClient.setQueryData(
+      trpc.job.getOne.queryKey({ jobId }),
       (old) => old && { ...old, isSaved: next(old.isSaved) }
     );
   };
 
-  const { mutate, isPending } = trpc.job.toogleSaveJob.useMutation({
-    // Show the change at once; the server's answer settles it
-    onMutate: async ({ jobId }) => {
-      await Promise.all([
-        utils.job.getAll.cancel(),
-        utils.job.getOne.cancel({ jobId }),
-      ]);
-      setSaved(jobId, (current) => !current);
-    },
-    onSuccess: ({ jobId, saved, message }) => {
-      setSaved(jobId, () => saved);
-      toast.success(message);
-    },
-    onError: async (error, { jobId }) => {
-      console.error("Failed to save job:", error);
-      toast.error("Failed to save job");
-      await Promise.all([
-        utils.job.getAll.invalidate(),
-        utils.job.getOne.invalidate({ jobId }),
-      ]);
-    },
-  });
+  const { mutate, isPending } = useMutation(
+    trpc.job.toogleSaveJob.mutationOptions({
+      // Show the change at once; the server's answer settles it
+      onMutate: async ({ jobId }) => {
+        await Promise.all([
+          queryClient.cancelQueries(trpc.job.getAll.pathFilter()),
+          queryClient.cancelQueries(trpc.job.getOne.queryFilter({ jobId })),
+        ]);
+        setSaved(jobId, (current) => !current);
+      },
+      onSuccess: ({ jobId, saved, message }) => {
+        setSaved(jobId, () => saved);
+        toast.success(message);
+      },
+      onError: async (error, { jobId }) => {
+        console.error("Failed to save job:", error);
+        toast.error("Failed to save job");
+        await Promise.all([
+          queryClient.invalidateQueries(trpc.job.getAll.pathFilter()),
+          queryClient.invalidateQueries(trpc.job.getOne.queryFilter({ jobId })),
+        ]);
+      },
+    })
+  );
 
   return { toggle: (jobId: string) => mutate({ jobId }), isPending };
 }
 
 export const useSubmitApplicationForm = () => {
-  const utils = trpc.useUtils();
+  const trpc = useTRPC();
+  const queryClient = useQueryClient();
   const router = useRouter();
   const form = useForm<JobApplicationData>({
     resolver: zodResolver(jobApplicationSchema),
@@ -160,20 +169,22 @@ export const useSubmitApplicationForm = () => {
     },
   });
 
-  const { mutateAsync } = trpc.job.applyToJob.useMutation({
-    onSuccess: async () => {
-      form.reset();
-      await utils.invalidate();
-      toast.success("Job application submitted successfully");
-      router.push("/dashboard");
-    },
-    onError: async (error) => {
-      console.error("Failed to apply to job:", error);
-      toast.error("Failed to apply: " + error.message);
-      // The job may have filled or closed since the page was loaded
-      await utils.job.invalidate();
-    },
-  });
+  const { mutateAsync } = useMutation(
+    trpc.job.applyToJob.mutationOptions({
+      onSuccess: async () => {
+        form.reset();
+        await queryClient.invalidateQueries();
+        toast.success("Job application submitted successfully");
+        router.push("/dashboard");
+      },
+      onError: async (error) => {
+        console.error("Failed to apply to job:", error);
+        toast.error("Failed to apply: " + error.message);
+        // The job may have filled or closed since the page was loaded
+        await queryClient.invalidateQueries(trpc.job.pathFilter());
+      },
+    })
+  );
 
   const onSubmit = async (values: JobApplicationData, jobId: string) => {
     try {
@@ -192,19 +203,22 @@ export const useSubmitApplicationForm = () => {
 };
 
 export const useHandleApplicationStatusChange = () => {
-  const utils = trpc.useUtils();
+  const trpc = useTRPC();
+  const queryClient = useQueryClient();
 
-  const { mutateAsync } = trpc.job.updateApplicationStatus.useMutation({
-    onSuccess: async (data) => {
-      await utils.invalidate();
-      toast.success(data.message);
-    },
-    onError: async (error) => {
-      console.error("Failed to update application status:", error);
-      toast.error(error.message);
-      await utils.job.invalidate();
-    },
-  });
+  const { mutateAsync } = useMutation(
+    trpc.job.updateApplicationStatus.mutationOptions({
+      onSuccess: async (data) => {
+        await queryClient.invalidateQueries();
+        toast.success(data.message);
+      },
+      onError: async (error) => {
+        console.error("Failed to update application status:", error);
+        toast.error(error.message);
+        await queryClient.invalidateQueries(trpc.job.pathFilter());
+      },
+    })
+  );
 
   const handleStatusChange = async (
     applicationId: string,

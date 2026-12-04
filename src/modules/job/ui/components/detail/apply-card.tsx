@@ -2,9 +2,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { MessageCircle, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { job } from "@/db/schema";
+import type { job } from "@/db/schema";
 import ReasonModal from "./reason-modal";
-import { InferSelectModel } from "drizzle-orm";
+import type { InferSelectModel } from "drizzle-orm";
 import Link from "next/link";
 import { CLOSED_LABELS, ClosedReason } from "../../../utils/application-rules";
 

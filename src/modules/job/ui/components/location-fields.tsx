@@ -8,7 +8,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { UseFormReturn } from "react-hook-form";
 import { JobFormData } from "../../config/job.config";
-import { locationType } from "@/db/schema";
+import { LOCATION_TYPES } from "@/db/enums";
 import SelectForm from "@/components/select-form";
 
 interface LocationFieldsProps {
@@ -28,7 +28,7 @@ export function LocationFields({
         render={({ field }) => (
           <FormItem>
             <FormLabel>Location Type *</FormLabel>
-            <SelectForm field={field} list={locationType.enumValues} />
+            <SelectForm field={field} list={LOCATION_TYPES} />
             <FormMessage />
           </FormItem>
         )}

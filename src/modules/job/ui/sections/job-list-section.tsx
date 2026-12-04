@@ -3,7 +3,8 @@ import { useDeferredValue, useMemo, useState } from "react";
 import { useDebounce } from "use-debounce";
 import JobSort from "../components/job-sort";
 import ViewModeToggle from "../components/view-mode-toogle";
-import { trpc } from "@/trpc/client";
+import { useTRPC } from "@/trpc/client";
+import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
 import { Search, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -14,6 +15,7 @@ import {
   DEFAULT_JOB_FILTERS,
   JobListFilters,
   JobSort as SortOption,
+  jobListPaging,
   toJobListInput,
 } from "../../config/job-list.config";
 
@@ -33,14 +35,18 @@ export default function JobList() {
   );
   // The previous results stay on screen while new ones load
   const shownInput = useDeferredValue(input);
-  const [data, query] = trpc.job.getAll.useSuspenseInfiniteQuery(shownInput, {
-    getNextPageParam: (lastPage) => lastPage.nextCursor,
-  });
+  const trpc = useTRPC();
+  const query = useSuspenseInfiniteQuery(
+    trpc.job.getAll.infiniteQueryOptions(shownInput, jobListPaging)
+  );
+  const { data } = query;
 
   // A job posted while browsing can shift one onto two pages
   const jobs = [
     ...new Map(
-      data.pages.flatMap((page) => page.items).map((item) => [item.job.id, item])
+      data.pages
+        .flatMap((page) => page.items)
+        .map((item) => [item.job.id, item])
     ).values(),
   ];
   const total = data.pages[data.pages.length - 1].total;

@@ -1,11 +1,13 @@
 import { requireSession } from "@/lib/session";
 import DashboardView from "@/modules/dashboard/ui/views/dashboard-view";
-import { HydrateClient, trpc } from "@/trpc/server";
+import { getQueryClient, HydrateClient, trpc } from "@/trpc/server";
 
 export default async function Page() {
   const { user } = await requireSession();
 
-  void trpc.dashboard.getDashboardData.prefetch();
+  void getQueryClient().prefetchQuery(
+    trpc.dashboard.getDashboardData.queryOptions()
+  );
 
   return (
     <HydrateClient>

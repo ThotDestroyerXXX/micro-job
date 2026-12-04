@@ -8,8 +8,8 @@ import {
   XCircle,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { InferSelectModel } from "drizzle-orm";
-import { job } from "@/db/schema";
+import type { InferSelectModel } from "drizzle-orm";
+import type { job } from "@/db/schema";
 import { formatDateShort } from "@/lib/utils";
 import { getJobStatus } from "@/modules/job/utils/job-status";
 

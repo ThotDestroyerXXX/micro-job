@@ -4,8 +4,8 @@ import { Briefcase, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getJobStatus } from "../../../utils/job-status";
 import ManageJobCard from "../../components/manage-applications/manage-job-card";
-import { InferSelectModel } from "drizzle-orm";
-import { job } from "@/db/schema";
+import type { InferSelectModel } from "drizzle-orm";
+import type { job } from "@/db/schema";
 
 interface JobTabsDisplayProps {
   activeTab: string;

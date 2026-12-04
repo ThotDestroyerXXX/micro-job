@@ -18,8 +18,8 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { useState } from "react";
-import { InferSelectModel } from "drizzle-orm";
-import { job } from "@/db/schema";
+import type { InferSelectModel } from "drizzle-orm";
+import type { job } from "@/db/schema";
 import { addressDisplay } from "@/lib/utils";
 import {
   Form,
@@ -110,9 +110,7 @@ export default function ReasonModal({
                     </FormItem>
                   )}
                 />
-                <p className='text-xs text-gray-500'>
-                  20 to 1000 characters
-                </p>
+                <p className='text-xs text-gray-500'>20 to 1000 characters</p>
               </div>
 
               {/* Skills Match */}

@@ -3,7 +3,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Users, Flag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { trpc } from "@/trpc/client";
+import { useTRPC } from "@/trpc/client";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import KeyDetailGrid from "../../components/detail/key-detail-grid";
 import QuickStats from "../../components/detail/quick-stats";
 import HeartSave from "@/components/heart-save";
@@ -11,7 +12,10 @@ import HeartSave from "@/components/heart-save";
 export default function JobDetailBasicInformationCard({
   id,
 }: Readonly<{ id: string }>) {
-  const [data] = trpc.job.getOne.useSuspenseQuery({ jobId: id });
+  const trpc = useTRPC();
+  const { data } = useSuspenseQuery(
+    trpc.job.getOne.queryOptions({ jobId: id })
+  );
   return (
     <Card className='border-0 shadow-lg bg-white/90 backdrop-blur-sm'>
       <CardContent>

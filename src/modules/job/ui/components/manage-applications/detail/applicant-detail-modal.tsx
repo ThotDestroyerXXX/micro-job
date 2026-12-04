@@ -21,8 +21,8 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { InferSelectModel } from "drizzle-orm";
-import { job_application, user_availability } from "@/db/schema";
+import type { InferSelectModel } from "drizzle-orm";
+import type { job_application, user_availability } from "@/db/schema";
 import type { Applicant } from "@/db/selects";
 import { getExperienceLevel } from "@/lib/utils";
 

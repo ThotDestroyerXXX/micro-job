@@ -1,6 +1,6 @@
 import { Card, CardContent } from "@/components/ui/card";
-import { InferSelectModel } from "drizzle-orm";
-import { job } from "@/db/schema";
+import type { InferSelectModel } from "drizzle-orm";
+import type { job } from "@/db/schema";
 import { getJobStatus } from "../../../utils/job-status";
 import { getCategoryGradient } from "@/lib/job-category-gradients";
 import JobHeader from "./job-header";

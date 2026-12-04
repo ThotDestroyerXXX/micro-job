@@ -1,12 +1,12 @@
 import {
-  dayEnum,
-  experienceLevel,
-  jobCategories,
-  jobType,
-  locationType,
-  paymentType,
-  preferredPaymentMethod,
-} from "@/db/schema";
+  DAYS,
+  JOB_TYPES,
+  LOCATION_TYPES,
+  EXPERIENCE_LEVELS,
+  PAYMENT_TYPES,
+  PAYMENT_METHODS,
+  JOB_CATEGORIES,
+} from "@/db/enums";
 import { z } from "zod";
 import { currentDay, toDateString } from "@/lib/dates";
 
@@ -15,8 +15,8 @@ const jobFields = z.object({
     .string()
     .min(1, "Job title is required")
     .max(120, "Job title must be at most 120 characters"),
-  category: z.enum(jobCategories.enumValues, "Job category is required"),
-  job_type: z.enum(jobType.enumValues, "Job type is required"),
+  category: z.enum(JOB_CATEGORIES, "Job category is required"),
+  job_type: z.enum(JOB_TYPES, "Job type is required"),
   short_description: z
     .string()
     .min(10, "Short description must be at least 10 characters")
@@ -25,7 +25,7 @@ const jobFields = z.object({
     .string()
     .min(20, "Job description must be at least 20 characters")
     .max(5000, "Job description must be at most 5000 characters"),
-  location_type: z.enum(locationType.enumValues, "Location type is required"),
+  location_type: z.enum(LOCATION_TYPES, "Location type is required"),
   address: z.string().max(300, "Address is too long").optional(),
   latitude: z.number().min(-90).max(90).optional(),
   longitude: z.number().min(-180).max(180).optional(),
@@ -33,7 +33,7 @@ const jobFields = z.object({
     .array(
       z
         .object({
-          day: z.enum(dayEnum.enumValues, "Day is required"),
+          day: z.enum(DAYS, "Day is required"),
           start_time: z.iso.time("Start time is required"),
           end_time: z.iso.time("End time is required"),
         })
@@ -47,18 +47,15 @@ const jobFields = z.object({
   required_skills: z
     .array(z.string().min(1, "Skill is required").max(50))
     .max(20, "At most 20 skills"),
-  experience_level: z.enum(
-    experienceLevel.enumValues,
-    "Experience level is required"
-  ),
+  experience_level: z.enum(EXPERIENCE_LEVELS, "Experience level is required"),
   requirements: z.string().max(1000, "Requirements are too long").optional(),
   pay_amount: z
     .number()
     .min(0, "Pay amount must be a positive number")
     .max(99_999_999, "Pay amount is too large"),
-  pay_type: z.enum(paymentType.enumValues, "Pay type is required"),
+  pay_type: z.enum(PAYMENT_TYPES, "Pay type is required"),
   preferred_payment_method: z.enum(
-    preferredPaymentMethod.enumValues,
+    PAYMENT_METHODS,
     "Preferred payment method is required"
   ),
   workers_needed: z
@@ -144,7 +141,7 @@ export const JOB_FORM_FIELDS = [
   {
     name: "job_type" as const,
     label: "Job Type",
-    options: jobType.enumValues.map((value) => ({
+    options: JOB_TYPES.map((value) => ({
       value,
       label: value.charAt(0).toUpperCase() + value.slice(1),
     })),
@@ -166,7 +163,7 @@ export const JOB_FORM_FIELDS = [
   {
     name: "location_type" as const,
     label: "Location Type",
-    options: locationType.enumValues.map((value) => ({
+    options: LOCATION_TYPES.map((value) => ({
       value,
       label: value.charAt(0).toUpperCase() + value.slice(1),
     })),
@@ -218,7 +215,7 @@ export const JOB_FORM_FIELDS = [
   {
     name: "experience_level" as const,
     label: "Experience Level",
-    options: experienceLevel.enumValues.map((value) => ({
+    options: EXPERIENCE_LEVELS.map((value) => ({
       value,
       label: value.charAt(0).toUpperCase() + value.slice(1),
     })),
@@ -234,7 +231,7 @@ export const JOB_FORM_FIELDS = [
   {
     name: "preferred_payment_method" as const,
     label: "Preferred Payment Method",
-    options: preferredPaymentMethod.enumValues.map((value) => ({
+    options: PAYMENT_METHODS.map((value) => ({
       value,
       label: value.charAt(0).toUpperCase() + value.slice(1),
     })),
@@ -256,7 +253,7 @@ export const JOB_FORM_FIELDS = [
   {
     name: "pay_type" as const,
     label: "Pay Type",
-    options: paymentType.enumValues.map((value) => ({
+    options: PAYMENT_TYPES.map((value) => ({
       value,
       label: value.charAt(0).toUpperCase() + value.slice(1),
     })),

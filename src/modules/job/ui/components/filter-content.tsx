@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 import { Button } from "@/components/ui/button";
-import { jobCategories, jobType, locationType } from "@/db/schema";
+import { JOB_TYPES, LOCATION_TYPES, JOB_CATEGORIES } from "@/db/enums";
 import { PAY_FILTER_MAX } from "@/constant";
 
 export default function FilterContent({
@@ -46,7 +46,7 @@ export default function FilterContent({
           </SelectTrigger>
           <SelectContent>
             <SelectItem value='All Categories'>All Categories</SelectItem>
-            {jobCategories.enumValues.map((category) => (
+            {JOB_CATEGORIES.map((category) => (
               <SelectItem key={category} value={category}>
                 {category}
               </SelectItem>
@@ -63,7 +63,7 @@ export default function FilterContent({
           </SelectTrigger>
           <SelectContent>
             <SelectItem value='All Types'>All Types</SelectItem>
-            {jobType.enumValues.map((type) => (
+            {JOB_TYPES.map((type) => (
               <SelectItem key={type} value={type}>
                 {type}
               </SelectItem>
@@ -80,7 +80,7 @@ export default function FilterContent({
           </SelectTrigger>
           <SelectContent>
             <SelectItem value='All Locations'>All Locations</SelectItem>
-            {locationType.enumValues.map((location) => (
+            {LOCATION_TYPES.map((location) => (
               <SelectItem key={location} value={location}>
                 {location}
               </SelectItem>

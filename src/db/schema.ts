@@ -13,73 +13,38 @@ import {
   index,
   bigint,
 } from "drizzle-orm/pg-core";
+import {
+  APPLICATION_STATUSES,
+  DAYS,
+  EXPERIENCE_LEVELS,
+  JOB_CATEGORIES,
+  JOB_TYPES,
+  LOCATION_TYPES,
+  PAYMENT_METHODS,
+  PAYMENT_TYPES,
+} from "./enums";
 
-export const dayEnum = pgEnum("day", [
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-  "Sunday",
-]);
+export const dayEnum = pgEnum("day", DAYS);
 
-export const jobType = pgEnum("job_type", [
-  "One-time",
-  "Recurring",
-  "Hourly",
-  "Fixed Price",
-  "Project-based",
-]);
+export const jobType = pgEnum("job_type", JOB_TYPES);
 
-export const locationType = pgEnum("location_type", [
-  "remote",
-  "on-site",
-  "hybrid",
-]);
+export const locationType = pgEnum("location_type", LOCATION_TYPES);
 
-export const experienceLevel = pgEnum("experience_level", [
-  "Entry Level",
-  "Intermediate",
-  "Expert",
-  "Any Level",
-]);
+export const experienceLevel = pgEnum("experience_level", EXPERIENCE_LEVELS);
 
-export const paymentType = pgEnum("payment_type", [
-  "Hourly",
-  "Fixed Price",
-  "Commission-based",
-]);
+export const paymentType = pgEnum("payment_type", PAYMENT_TYPES);
 
-export const preferredPaymentMethod = pgEnum("preferred_payment_method", [
-  "Cash",
-  "Bank Transfer",
-  "PayPal",
-  "Digital Wallet",
-  "Platform Wallet",
-]);
+export const preferredPaymentMethod = pgEnum(
+  "preferred_payment_method",
+  PAYMENT_METHODS
+);
 
-export const jobCategories = pgEnum("job_categories", [
-  "Delivery & Transportation",
-  "Cleaning & Maintenance",
-  "Tutoring & Education",
-  "Pet Care",
-  "Moving & Packing",
-  "Data Entry & Admin",
-  "Handyman & Repairs",
-  "Cooking & Catering",
-  "Photography & Design",
-  "Other",
-]);
+export const jobCategories = pgEnum("job_categories", JOB_CATEGORIES);
 
-export const applicationStatus = pgEnum("application_status", [
-  "applied",
-  "accepted",
-  "in progress",
-  "completed",
-  "cancelled",
-  "rejected",
-]);
+export const applicationStatus = pgEnum(
+  "application_status",
+  APPLICATION_STATUSES
+);
 
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
@@ -226,7 +191,9 @@ export const job = pgTable(
     requirements: text("requirements"),
     pay_amount: decimal("pay_amount", { precision: 10, scale: 2 }),
     pay_type: paymentType("pay_type"),
-    preferred_payment_method: preferredPaymentMethod("preferred_payment_method"),
+    preferred_payment_method: preferredPaymentMethod(
+      "preferred_payment_method"
+    ),
     workers_needed: integer("workers_needed").default(1),
     is_visible: boolean("is_visible").default(true),
     expires_at: date("expires_at"),

@@ -15,7 +15,7 @@ import {
   UseFieldArrayAppend,
 } from "react-hook-form";
 import { JobFormData } from "../../config/job.config";
-import { dayEnum } from "@/db/schema";
+import { DAYS } from "@/db/enums";
 
 interface RecurringScheduleProps {
   form: UseFormReturn<JobFormData>;
@@ -38,7 +38,7 @@ export function RecurringSchedule({
     }
 
     // Add weekdays (Monday to Friday)
-    const weekdays = dayEnum.enumValues.slice(0, 5);
+    const weekdays = DAYS.slice(0, 5);
     weekdays.forEach((day) => {
       append({ day, start_time: "09:00", end_time: "17:00" });
     });
@@ -52,7 +52,7 @@ export function RecurringSchedule({
     }
   };
 
-  const handleEnableDay = (day: (typeof dayEnum.enumValues)[number]) => {
+  const handleEnableDay = (day: (typeof DAYS)[number]) => {
     append({
       day,
       start_time: "09:00",
@@ -68,7 +68,7 @@ export function RecurringSchedule({
     <div className='space-y-4'>
       <Label className='text-base font-medium'>Weekly Schedule</Label>
       <div className='space-y-3'>
-        {dayEnum.enumValues.map((day) => {
+        {DAYS.map((day) => {
           const scheduleIndex = fields.findIndex(
             (field, index) => form.getValues(`schedule.${index}.day`) === day
           );

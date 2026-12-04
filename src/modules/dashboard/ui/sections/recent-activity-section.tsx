@@ -3,7 +3,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { DollarSign, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { trpc } from "@/trpc/client";
+import { useTRPC } from "@/trpc/client";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { Suspense } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 import NotFound from "@/components/not-found";
@@ -56,8 +57,10 @@ export default function RecentActivity() {
 }
 
 function RecentActivitySuspense() {
-  const [{ recentActivity }] =
-    trpc.dashboard.getDashboardData.useSuspenseQuery();
+  const trpc = useTRPC();
+  const {
+    data: { recentActivity },
+  } = useSuspenseQuery(trpc.dashboard.getDashboardData.queryOptions());
 
   return (
     <div className='space-y-3'>

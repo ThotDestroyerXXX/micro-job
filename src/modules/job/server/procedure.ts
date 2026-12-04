@@ -26,17 +26,7 @@ import { FILLED_STATUSES, getClosedReason } from "../utils/application-rules";
 import { jobListSchema } from "../config/job-list.config";
 import { currentDay } from "@/lib/dates";
 import { time } from "drizzle-orm/pg-core";
-import {
-  and,
-  asc,
-  count,
-  desc,
-  eq,
-  gte,
-  inArray,
-  lte,
-  sql,
-} from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 
 const idSchema = z.string().min(1).max(100);
@@ -205,7 +195,9 @@ export const jobRouter = createTRPCRouter({
       if (!found) throw jobNotFound();
 
       // Whether the viewer has a row in a table that links users to jobs
-      const viewerHas = (table: typeof job_application | typeof job_favorite) =>
+      const viewerHas = (
+        table: typeof job_application | typeof job_favorite
+      ) =>
         viewerId
           ? db.$count(
               table,
@@ -285,8 +277,12 @@ export const jobRouter = createTRPCRouter({
       jobs,
       summary: {
         totalJobs: jobs.length,
-        activeJobs: sum((row) => Number(!!row.expires_at && row.expires_at >= today)),
-        expiredJobs: sum((row) => Number(!!row.expires_at && row.expires_at < today)),
+        activeJobs: sum((row) =>
+          Number(!!row.expires_at && row.expires_at >= today)
+        ),
+        expiredJobs: sum((row) =>
+          Number(!!row.expires_at && row.expires_at < today)
+        ),
         totalApplicants: sum((row) => row.applicationCount),
         pendingReview: sum((row) => row.pendingCount),
       },
@@ -387,6 +383,8 @@ export const jobRouter = createTRPCRouter({
       const filledNote = autoRejected
         ? `. The job is full, so ${autoRejected} pending application${autoRejected === 1 ? " was" : "s were"} rejected`
         : "";
-      return { message: `Application status updated successfully${filledNote}` };
+      return {
+        message: `Application status updated successfully${filledNote}`,
+      };
     }),
 });

@@ -1,8 +1,9 @@
 "use client";
-import { dayEnum } from "@/db/schema";
+import { DAYS } from "@/db/enums";
 import { Suspense, useMemo } from "react";
 import { useUpdateUserAvailability } from "../../hooks/use-profile-hook";
-import { trpc } from "@/trpc/client";
+import { useTRPC } from "@/trpc/client";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { ErrorBoundary } from "react-error-boundary";
 import NotFound from "@/components/not-found";
@@ -18,10 +19,7 @@ export default function AvailabilityCardSuspense({
   return (
     <Suspense fallback={<AvailabilityCardSkeleton />}>
       <ErrorBoundary fallback={<NotFound message='Internal Server Error' />}>
-        <AvailabilityCard
-          setLoading={setLoading}
-          loading={loading}
-        />
+        <AvailabilityCard setLoading={setLoading} loading={loading} />
       </ErrorBoundary>
     </Suspense>
   );
@@ -34,7 +32,10 @@ function AvailabilityCard({
   loading: boolean;
   setLoading: (loading: boolean) => void;
 }>) {
-  const [data] = trpc.profile.getUserAvailability.useSuspenseQuery();
+  const trpc = useTRPC();
+  const { data } = useSuspenseQuery(
+    trpc.profile.getUserAvailability.queryOptions()
+  );
   const availabilityMap = useMemo(() => {
     const map = new Map();
     data?.forEach((day) => {
@@ -49,7 +50,7 @@ function AvailabilityCard({
 
   return (
     <div className='grid grid-cols-2 min-[400px]:grid-cols-4 md:grid-cols-7 gap-2 text-sm'>
-      {dayEnum.enumValues.map((dayName, index) => {
+      {DAYS.map((dayName, index) => {
         // Find the corresponding day data from tRPC fetch
         const dayData = availabilityMap.get(dayName);
 

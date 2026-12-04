@@ -15,7 +15,7 @@ import {
   UseFieldArrayAppend,
 } from "react-hook-form";
 import { JobFormData } from "../../config/job.config";
-import { dayEnum } from "@/db/schema";
+import { DAYS } from "@/db/enums";
 import SelectForm from "@/components/select-form";
 
 interface NonRecurringScheduleProps {
@@ -73,7 +73,7 @@ export function NonRecurringSchedule({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Day</FormLabel>
-                  <SelectForm field={field} list={dayEnum.enumValues} />
+                  <SelectForm field={field} list={DAYS} />
                   <FormMessage />
                 </FormItem>
               )}

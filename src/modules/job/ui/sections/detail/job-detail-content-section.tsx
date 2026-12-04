@@ -2,7 +2,8 @@
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useState } from "react";
-import { trpc } from "@/trpc/client";
+import { useTRPC } from "@/trpc/client";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import JobOverview from "../../components/detail/job-overview";
 import LocationDetail from "../../components/detail/location-detail";
 import Requirements from "../../components/detail/requirements";
@@ -13,7 +14,10 @@ export default function JobDetailContent({
 }: Readonly<{
   id: string;
 }>) {
-  const [data] = trpc.job.getOne.useSuspenseQuery({ jobId: id });
+  const trpc = useTRPC();
+  const { data } = useSuspenseQuery(
+    trpc.job.getOne.queryOptions({ jobId: id })
+  );
   const [activeTab, setActiveTab] = useState("overview");
   return (
     <Card className='border-0 shadow-lg bg-white/90 backdrop-blur-sm'>

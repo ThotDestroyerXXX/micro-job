@@ -2,7 +2,7 @@ import { PageSkeleton } from "@/components/page-skeletons";
 import { requireSession } from "@/lib/session";
 import { findViewableJob } from "@/modules/job/server/access";
 import JobApplicationView from "@/modules/job/ui/views/job-application-view";
-import { HydrateClient, trpc } from "@/trpc/server";
+import { getQueryClient, HydrateClient, trpc } from "@/trpc/server";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
@@ -14,7 +14,9 @@ export default async function Page({
   const found = await findViewableJob(id, user.id);
   if (found?.userId !== user.id) notFound();
 
-  void trpc.job.getOwnJob.prefetch({ jobId: id });
+  void getQueryClient().prefetchQuery(
+    trpc.job.getOwnJob.queryOptions({ jobId: id })
+  );
 
   return (
     <HydrateClient>

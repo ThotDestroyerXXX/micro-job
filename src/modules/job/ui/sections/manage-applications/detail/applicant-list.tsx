@@ -2,10 +2,14 @@
 import { Card } from "@/components/ui/card";
 import { Users } from "lucide-react";
 import ApplicantCard from "../../../components/manage-applications/detail/applicant-card";
-import { trpc } from "@/trpc/client";
+import { useTRPC } from "@/trpc/client";
+import { useSuspenseQuery } from "@tanstack/react-query";
 
 export default function ApplicantList({ id }: Readonly<{ id: string }>) {
-  const [data] = trpc.job.getOwnJob.useSuspenseQuery({ jobId: id });
+  const trpc = useTRPC();
+  const { data } = useSuspenseQuery(
+    trpc.job.getOwnJob.queryOptions({ jobId: id })
+  );
   return (
     <div className='space-y-4 grid grid-cols-1 md:grid-cols-2'>
       {data.applications.length === 0 ? (

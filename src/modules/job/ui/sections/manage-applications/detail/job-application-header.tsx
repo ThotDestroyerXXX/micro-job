@@ -2,11 +2,15 @@
 import { ArrowLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import JobSummaryCard from "../../../components/manage-applications/detail/job-summary-card";
-import { trpc } from "@/trpc/client";
+import { useTRPC } from "@/trpc/client";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 
 export default function JobApplicationHeader({ id }: Readonly<{ id: string }>) {
-  const [data] = trpc.job.getOwnJob.useSuspenseQuery({ jobId: id });
+  const trpc = useTRPC();
+  const { data } = useSuspenseQuery(
+    trpc.job.getOwnJob.queryOptions({ jobId: id })
+  );
   const router = useRouter();
   return (
     <>

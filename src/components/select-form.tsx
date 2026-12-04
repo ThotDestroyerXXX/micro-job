@@ -12,7 +12,7 @@ export default function SelectForm({
   list,
 }: Readonly<{
   field: { onChange: (value: string) => void; value: string };
-  list: string[];
+  list: readonly string[];
 }>) {
   return (
     <Select onValueChange={field.onChange} defaultValue={field.value}>

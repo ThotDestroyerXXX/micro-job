@@ -1,11 +1,15 @@
 "use client";
 import { Card, CardContent } from "@/components/ui/card";
-import { trpc } from "@/trpc/client";
+import { useTRPC } from "@/trpc/client";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { SUMMARY_STATS } from "@/modules/job/constants/summary-stats";
 import { STAT_COLORS } from "@/modules/job/constants/stat-colors";
 
 export default function SummaryStats() {
-  const [{ summary }] = trpc.job.getOwnJobs.useSuspenseQuery();
+  const trpc = useTRPC();
+  const {
+    data: { summary },
+  } = useSuspenseQuery(trpc.job.getOwnJobs.queryOptions());
 
   return (
     <div className='grid grid-cols-2 md:grid-cols-4 gap-6 mb-8'>
@@ -21,14 +25,10 @@ export default function SummaryStats() {
               >
                 <Icon className={`h-6 w-6 ${colors.icon}`} />
               </div>
-              <div
-                className={`text-3xl font-bold ${colors.value} mb-1`}
-              >
+              <div className={`text-3xl font-bold ${colors.value} mb-1`}>
                 {value}
               </div>
-              <div className={`text-sm ${colors.label}`}>
-                {stat.label}
-              </div>
+              <div className={`text-sm ${colors.label}`}>{stat.label}</div>
             </CardContent>
           </Card>
         );

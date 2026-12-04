@@ -8,7 +8,8 @@ import { Zap, DollarSign, MapPin, Clock } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Suspense } from "react";
 import { ErrorBoundary } from "react-error-boundary";
-import { trpc } from "@/trpc/client";
+import { useTRPC } from "@/trpc/client";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { addressDisplay, formatDateShort } from "@/lib/utils";
 
 function RecommendedJobSkeleton() {
@@ -49,8 +50,10 @@ export default function RecommendedJob() {
 }
 
 function RecommendedJobSuspense() {
-  const [{ recommendedJobs }] =
-    trpc.dashboard.getDashboardData.useSuspenseQuery();
+  const trpc = useTRPC();
+  const {
+    data: { recommendedJobs },
+  } = useSuspenseQuery(trpc.dashboard.getDashboardData.queryOptions());
 
   return (
     <div className='space-y-3'>

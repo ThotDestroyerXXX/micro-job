@@ -129,7 +129,9 @@ test("loads the job list one page at a time", async () => {
 
   const page = workerPage;
   await page.goto("/job");
-  await expect(page.getByText(/^Showing 12 of \d+ available jobs$/)).toBeVisible();
+  await expect(
+    page.getByText(/^Showing 12 of \d+ available jobs$/)
+  ).toBeVisible();
   const cards = page.locator('a[href^="/job/"] [data-slot="card"]');
   await expect(cards).toHaveCount(12);
 
@@ -161,10 +163,15 @@ test("remembers a saved job", async () => {
 });
 
 test("shows a not-found page for jobs that do not exist", async () => {
-  for (const url of ["/job/no-such-job", "/job/manage-applications/no-such-job"]) {
+  for (const url of [
+    "/job/no-such-job",
+    "/job/manage-applications/no-such-job",
+  ]) {
     const response = await workerPage.goto(url);
     expect(response!.status(), url).toBe(404);
-    await expect(workerPage.getByText("We could not find that page.")).toBeVisible();
+    await expect(
+      workerPage.getByText("We could not find that page.")
+    ).toBeVisible();
   }
 });
 
@@ -251,7 +258,9 @@ test("lets guests browse, and asks them to log in to act", async ({
   const response = await page.goto(`/job/${jobId}`);
   expect(response!.status()).toBe(200);
   expect(response!.headers()["x-frame-options"]).toBe("DENY");
-  await expect(page.getByRole("link", { name: "Log in to apply" })).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Log in to apply" })
+  ).toBeVisible();
   const html = await page.content();
   expect(html).not.toContain(employer.email);
 
@@ -280,9 +289,10 @@ test("sends guests from private pages to the login page", async ({
 });
 
 test("emails a new code when an unverified user asks to verify", async () => {
-  await pool.query('update "user" set email_verified = false where email = $1', [
-    employer.email,
-  ]);
+  await pool.query(
+    'update "user" set email_verified = false where email = $1',
+    [employer.email]
+  );
   await employerPage.goto("/profile");
   await employerPage
     .getByRole("button", { name: "Verify", exact: true })
@@ -358,6 +368,42 @@ test("edits the profile without breaking sign-in", async ({ browser }) => {
   await other.context().close();
 });
 
+test("saves availability, accepting status and skills", async () => {
+  const page = employerPage;
+  const saved = async (query: string) =>
+    (await pool.query(query, [employer.email])).rows[0];
+  await page.goto("/profile");
+
+  // The first weekday button is Monday
+  await page.getByRole("button", { name: "Busy" }).first().click();
+  await expect(
+    page.getByText("Availability updated successfully")
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Available" })).toHaveCount(1);
+  expect(
+    await saved(
+      'select day_of_week, is_busy from user_availability a join "user" u on u.id = a.user_id where u.email = $1'
+    )
+  ).toEqual({ day_of_week: "Monday", is_busy: false });
+
+  const accepting = page.getByRole("switch");
+  await expect(accepting).toBeChecked();
+  await accepting.click();
+  await expect(accepting).not.toBeChecked();
+  expect(
+    await saved('select is_accepting_jobs from "user" where email = $1')
+  ).toEqual({ is_accepting_jobs: false });
+
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await page.getByPlaceholder("Enter skill name...").fill("Gardening");
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Skills updated successfully")).toBeVisible();
+  expect(await saved('select skills from "user" where email = $1')).toEqual({
+    skills: [{ name: "Gardening", years: 1 }],
+  });
+});
+
 test("renders the signed-in pages", async () => {
   for (const [url, text] of [
     ["/profile", "Contact Information"],
@@ -383,7 +429,9 @@ test("shows login errors and limits repeated attempts", async ({ browser }) => {
   await page.goto("/login");
   await page.getByLabel("Username").fill(worker.username);
   await page.getByLabel("Password").fill("not-the-password");
-  const submit = page.getByRole("button", { name: "Login", exact: true }).last();
+  const submit = page
+    .getByRole("button", { name: "Login", exact: true })
+    .last();
 
   await submit.click();
   await expect(
@@ -391,7 +439,11 @@ test("shows login errors and limits repeated attempts", async ({ browser }) => {
   ).toBeVisible();
 
   const limited = page.getByText(/too many attempts/i).first();
-  for (let attempt = 0; attempt < 6 && !(await limited.isVisible()); attempt++) {
+  for (
+    let attempt = 0;
+    attempt < 6 && !(await limited.isVisible());
+    attempt++
+  ) {
     await expect(submit).toBeEnabled();
     await submit.click();
     await page.waitForTimeout(700);

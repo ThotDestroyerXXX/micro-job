@@ -1,14 +1,29 @@
 import "server-only"; // <-- ensure this file cannot be imported from the client
-import { createHydrationHelpers } from "@trpc/react-query/rsc";
+import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
+import { createTRPCOptionsProxy } from "@trpc/tanstack-react-query";
 import { cache } from "react";
-import { createCallerFactory, createTRPCContext } from "./init";
+import { createTRPCContext } from "./init";
 import { makeQueryClient } from "./query-client";
 import { appRouter } from "./routers/_app";
+
 // IMPORTANT: Create a stable getter for the query client that
 //            will return the same client during the same request.
 export const getQueryClient = cache(makeQueryClient);
-const caller = createCallerFactory(appRouter)(createTRPCContext);
-export const { trpc, HydrateClient } = createHydrationHelpers<typeof appRouter>(
-  caller,
-  getQueryClient
-);
+
+/** Builds query options that call the router directly, without HTTP. */
+export const trpc = createTRPCOptionsProxy({
+  ctx: createTRPCContext,
+  router: appRouter,
+  queryClient: getQueryClient,
+});
+
+/** Sends the queries prefetched during this request to the browser. */
+export function HydrateClient({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
+  return (
+    <HydrationBoundary state={dehydrate(getQueryClient())}>
+      {children}
+    </HydrationBoundary>
+  );
+}

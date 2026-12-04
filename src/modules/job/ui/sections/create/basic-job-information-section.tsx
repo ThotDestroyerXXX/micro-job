@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import SelectForm from "@/components/select-form";
-import { jobCategories, jobType } from "@/db/schema";
+import { JOB_TYPES, JOB_CATEGORIES } from "@/db/enums";
 import { Textarea } from "@/components/ui/textarea";
 
 export default function BasicJobInformationSection({
@@ -64,7 +64,7 @@ export default function BasicJobInformationSection({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Job Category *</FormLabel>
-                  <SelectForm field={field} list={jobCategories.enumValues} />
+                  <SelectForm field={field} list={JOB_CATEGORIES} />
                   <FormMessage />
                 </FormItem>
               )}
@@ -77,7 +77,7 @@ export default function BasicJobInformationSection({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Job Type *</FormLabel>
-                  <SelectForm field={field} list={jobType.enumValues} />
+                  <SelectForm field={field} list={JOB_TYPES} />
                   <FormMessage />
                 </FormItem>
               )}

@@ -10,8 +10,8 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { InferSelectModel } from "drizzle-orm";
-import { job_application, user_availability } from "@/db/schema";
+import type { InferSelectModel } from "drizzle-orm";
+import type { job_application, user_availability } from "@/db/schema";
 import type { Applicant } from "@/db/selects";
 import UserAvatar from "@/components/user-avatar";
 import { getApplicationStatusColor } from "@/modules/job/utils/job-status";
@@ -128,27 +128,27 @@ export default function ApplicantCard({
               {/* Decisions are final, so only pending applications offer them */}
               {jobApplication.status === "applied" && (
                 <>
-              <Button
-                onClick={() =>
-                  handleStatusChange(jobApplication.id, "accepted")
-                }
-                className='bg-green-600 hover:bg-green-700 text-white flex-1'
-                size='sm'
-              >
-                <Check className='h-4 w-4 mr-2' />
-                Accept
-              </Button>
-              <Button
-                onClick={() =>
-                  handleStatusChange(jobApplication.id, "rejected")
-                }
-                variant='outline'
-                className='border-red-200 text-red-600 hover:bg-red-50 bg-transparent flex-1'
-                size='sm'
-              >
-                <X className='h-4 w-4 mr-2' />
-                Reject
-              </Button>
+                  <Button
+                    onClick={() =>
+                      handleStatusChange(jobApplication.id, "accepted")
+                    }
+                    className='bg-green-600 hover:bg-green-700 text-white flex-1'
+                    size='sm'
+                  >
+                    <Check className='h-4 w-4 mr-2' />
+                    Accept
+                  </Button>
+                  <Button
+                    onClick={() =>
+                      handleStatusChange(jobApplication.id, "rejected")
+                    }
+                    variant='outline'
+                    className='border-red-200 text-red-600 hover:bg-red-50 bg-transparent flex-1'
+                    size='sm'
+                  >
+                    <X className='h-4 w-4 mr-2' />
+                    Reject
+                  </Button>
                 </>
               )}
 

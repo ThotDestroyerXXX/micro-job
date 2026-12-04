@@ -1,5 +1,6 @@
 "use client";
-import { trpc } from "@/trpc/client";
+import { useTRPC } from "@/trpc/client";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import ApplyCard from "../../components/detail/apply-card";
 import EmployerCard from "../../components/detail/employer-card";
 import SafetyTips from "../../components/detail/safety-tips";
@@ -8,7 +9,10 @@ export default function JobDetailSidebar({
   id,
   userId,
 }: Readonly<{ id: string; userId: string | undefined }>) {
-  const [data] = trpc.job.getOne.useSuspenseQuery({ jobId: id });
+  const trpc = useTRPC();
+  const { data } = useSuspenseQuery(
+    trpc.job.getOne.queryOptions({ jobId: id })
+  );
   return (
     <div className='space-y-6'>
       {userId !== data.user.id && (

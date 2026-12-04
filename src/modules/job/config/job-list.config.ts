@@ -1,13 +1,13 @@
-import { jobCategories, jobType, locationType } from "@/db/schema";
+import { JOB_TYPES, LOCATION_TYPES, JOB_CATEGORIES } from "@/db/enums";
 import { PAY_FILTER_MAX } from "@/constant";
 import { z } from "zod";
 
 export const JOB_PAGE_SIZE = 12;
 
 export const jobListSchema = z.object({
-  category: z.enum(jobCategories.enumValues).optional(),
-  jobType: z.enum(jobType.enumValues).optional(),
-  locationType: z.enum(locationType.enumValues).optional(),
+  category: z.enum(JOB_CATEGORIES).optional(),
+  jobType: z.enum(JOB_TYPES).optional(),
+  locationType: z.enum(LOCATION_TYPES).optional(),
   minPay: z.number().min(0).optional(),
   maxPay: z.number().min(0).optional(),
   sort: z
@@ -17,6 +17,12 @@ export const jobListSchema = z.object({
   /** How many jobs to skip: the position of the requested page */
   cursor: z.number().int().min(0).nullish(),
 });
+
+/** Shared by the server prefetch and the browser query. */
+export const jobListPaging = {
+  getNextPageParam: (lastPage: { nextCursor: number | null }) =>
+    lastPage.nextCursor,
+};
 
 export type JobSort = z.infer<typeof jobListSchema>["sort"];
 
@@ -48,15 +54,15 @@ export function toJobListInput(filters: JobListFilters) {
   return {
     sort: filters.sort,
     limit: JOB_PAGE_SIZE,
-    category: chosen<(typeof jobCategories.enumValues)[number]>(
+    category: chosen<(typeof JOB_CATEGORIES)[number]>(
       filters.category,
       DEFAULT_JOB_FILTERS.category
     ),
-    jobType: chosen<(typeof jobType.enumValues)[number]>(
+    jobType: chosen<(typeof JOB_TYPES)[number]>(
       filters.jobType,
       DEFAULT_JOB_FILTERS.jobType
     ),
-    locationType: chosen<(typeof locationType.enumValues)[number]>(
+    locationType: chosen<(typeof LOCATION_TYPES)[number]>(
       filters.locationType,
       DEFAULT_JOB_FILTERS.locationType
     ),

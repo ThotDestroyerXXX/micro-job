@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
-import { trpc } from "@/trpc/client";
+import { useTRPC } from "@/trpc/client";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { getJobStatus } from "../../utils/job-status";
 import { useDebouncedCallback } from "use-debounce";
 import ManageApplicationHeader from "../sections/manage-applications/manage-application-header-section";
@@ -13,7 +14,8 @@ export default function ManageApplicationView() {
   const [selectedCategory, setSelectedCategory] = useState("All Categories");
   const [sortBy, setSortBy] = useState("newest");
   const [activeTab, setActiveTab] = useState("all");
-  const [data] = trpc.job.getOwnJobs.useSuspenseQuery();
+  const trpc = useTRPC();
+  const { data } = useSuspenseQuery(trpc.job.getOwnJobs.queryOptions());
   const debouncedSearch = useDebouncedCallback(
     // function
     (value) => {

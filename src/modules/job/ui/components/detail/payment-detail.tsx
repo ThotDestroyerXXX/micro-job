@@ -1,6 +1,6 @@
 import { TabsContent } from "@/components/ui/tabs";
-import { job } from "@/db/schema";
-import { InferSelectModel } from "drizzle-orm";
+import type { job } from "@/db/schema";
+import type { InferSelectModel } from "drizzle-orm";
 import { DollarSign, Briefcase, CheckCircle } from "lucide-react";
 
 export default function PaymentDetail({

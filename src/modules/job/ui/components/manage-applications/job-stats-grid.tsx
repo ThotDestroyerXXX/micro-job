@@ -1,5 +1,5 @@
-import { InferSelectModel } from "drizzle-orm";
-import { job } from "@/db/schema";
+import type { InferSelectModel } from "drizzle-orm";
+import type { job } from "@/db/schema";
 import { JOB_STATS_CONFIG } from "../../../constants/job-card-constants";
 import { STAT_COLORS } from "../../../constants/stat-colors";
 
@@ -40,12 +40,8 @@ export default function JobStatsGrid({ jobs }: Readonly<JobStatsGridProps>) {
             key={stat.key}
             className={`text-center p-3 ${colors.tint} rounded-lg`}
           >
-            <Icon
-              className={`h-5 w-5 ${colors.icon} mx-auto mb-1`}
-            />
-            <div className={`text-lg font-bold ${colors.value}`}>
-              {value}
-            </div>
+            <Icon className={`h-5 w-5 ${colors.icon} mx-auto mb-1`} />
+            <div className={`text-lg font-bold ${colors.value}`}>{value}</div>
             <div className={`text-xs ${colors.label}`}>{label}</div>
           </div>
         );

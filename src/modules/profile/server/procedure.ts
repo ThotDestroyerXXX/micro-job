@@ -1,13 +1,11 @@
 import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
 import { z } from "zod";
 import db from "@/db";
-import { dayEnum, user, user_availability } from "@/db/schema";
+import { DAYS } from "@/db/enums";
+import { user, user_availability } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
-import {
-  profileInputSchema,
-  userSkillsSchema,
-} from "../config/profile.config";
+import { profileInputSchema, userSkillsSchema } from "../config/profile.config";
 import { auth } from "@/lib/auth";
 import { TRPCError } from "@trpc/server";
 import { APIError } from "better-auth/api";
@@ -30,7 +28,7 @@ export const profileRouter = createTRPCRouter({
   updateUserAvailability: protectedProcedure
     .input(
       z.object({
-        dayOfWeek: z.enum(dayEnum.enumValues),
+        dayOfWeek: z.enum(DAYS),
         isBusy: z.boolean(),
       })
     )

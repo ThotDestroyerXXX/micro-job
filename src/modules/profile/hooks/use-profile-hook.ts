@@ -1,5 +1,6 @@
-import { dayEnum } from "@/db/schema";
-import { trpc } from "@/trpc/client";
+import { DAYS } from "@/db/enums";
+import { useTRPC } from "@/trpc/client";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
@@ -16,22 +17,25 @@ export function useChangeAcceptingJobs({
 }: {
   setLoading: (loading: boolean) => void;
 }) {
+  const trpc = useTRPC();
   const router = useRouter();
-  const { mutate } = trpc.profile.changeAccepting.useMutation({
-    onMutate: () => {
-      setLoading(true);
-    },
-    onSuccess: async () => {
-      toast.success("Successfully changed accepting jobs status");
-      router.refresh();
-      setLoading(false);
-    },
-    onError: (error) => {
-      setLoading(false);
-      toast.error("Failed to change accepting jobs status");
-      console.error("Failed to change accepting jobs status:", error);
-    },
-  });
+  const { mutate } = useMutation(
+    trpc.profile.changeAccepting.mutationOptions({
+      onMutate: () => {
+        setLoading(true);
+      },
+      onSuccess: async () => {
+        toast.success("Successfully changed accepting jobs status");
+        router.refresh();
+        setLoading(false);
+      },
+      onError: (error) => {
+        setLoading(false);
+        toast.error("Failed to change accepting jobs status");
+        console.error("Failed to change accepting jobs status:", error);
+      },
+    })
+  );
 
   const changeAcceptingJobs = (isAcceptingJobs: boolean) => {
     mutate({ isAcceptingJobs });
@@ -45,25 +49,28 @@ export function useUpdateUserAvailability({
 }: {
   setLoading: (loading: boolean) => void;
 }) {
-  const utils = trpc.useUtils();
-  const { mutate } = trpc.profile.updateUserAvailability.useMutation({
-    onMutate: () => {
-      setLoading(true);
-    },
-    onSuccess: async () => {
-      toast.success("Availability updated successfully");
-      await utils.invalidate();
-      setLoading(false);
-    },
-    onError: (error) => {
-      setLoading(false);
-      toast.error("Failed to update availability");
-      console.error("Failed to update availability:", error);
-    },
-  });
+  const trpc = useTRPC();
+  const queryClient = useQueryClient();
+  const { mutate } = useMutation(
+    trpc.profile.updateUserAvailability.mutationOptions({
+      onMutate: () => {
+        setLoading(true);
+      },
+      onSuccess: async () => {
+        toast.success("Availability updated successfully");
+        await queryClient.invalidateQueries();
+        setLoading(false);
+      },
+      onError: (error) => {
+        setLoading(false);
+        toast.error("Failed to update availability");
+        console.error("Failed to update availability:", error);
+      },
+    })
+  );
 
   const updateUserAvailability = (availability: {
-    dayOfWeek: (typeof dayEnum.enumValues)[number];
+    dayOfWeek: (typeof DAYS)[number];
     isBusy: boolean;
   }) => {
     mutate(availability);
@@ -90,22 +97,25 @@ export function useUpdateUserProfile({
   user: Session["user"];
   setIsEditingProfile: (isEditing: boolean) => void;
 }) {
+  const trpc = useTRPC();
   const form = useForm<BasicInformationFormData>({
     resolver: zodResolver(basicInformationSchema),
     defaultValues: toFormValues(user),
   });
-  const utils = trpc.useUtils();
+  const queryClient = useQueryClient();
   const router = useRouter();
-  const { mutateAsync } = trpc.profile.updateUserProfile.useMutation({
-    onSuccess: async () => {
-      toast.success("Profile updated successfully");
-      await utils.invalidate();
-      router.refresh();
-    },
-    onError: (error) => {
-      toast.error("Failed to update profile: " + error.message);
-    },
-  });
+  const { mutateAsync } = useMutation(
+    trpc.profile.updateUserProfile.mutationOptions({
+      onSuccess: async () => {
+        toast.success("Profile updated successfully");
+        await queryClient.invalidateQueries();
+        router.refresh();
+      },
+      onError: (error) => {
+        toast.error("Failed to update profile: " + error.message);
+      },
+    })
+  );
 
   const startEditing = () => {
     // Always start from what is currently saved
@@ -149,24 +159,27 @@ interface UseSkillsManagementProps {
 export function useSkillsManagement({
   initialSkills,
 }: UseSkillsManagementProps) {
+  const trpc = useTRPC();
   const [isEditing, setIsEditing] = useState(false);
   const [editSkills, setEditSkills] = useState<Skill[]>([]);
   const [newSkill, setNewSkill] = useState<Skill>({ name: "", years: 1 });
   const [isSaving, setIsSaving] = useState(false);
 
-  const utils = trpc.useUtils();
+  const queryClient = useQueryClient();
   const router = useRouter();
-  const { mutateAsync } = trpc.profile.updateUserSkills.useMutation({
-    onSuccess: async () => {
-      toast.success("Skills updated successfully");
-      await utils.invalidate();
-      router.refresh();
-    },
-    onError: (error) => {
-      toast.error("Failed to update skills");
-      console.error("Failed to update skills:", error);
-    },
-  });
+  const { mutateAsync } = useMutation(
+    trpc.profile.updateUserSkills.mutationOptions({
+      onSuccess: async () => {
+        toast.success("Skills updated successfully");
+        await queryClient.invalidateQueries();
+        router.refresh();
+      },
+      onError: (error) => {
+        toast.error("Failed to update skills");
+        console.error("Failed to update skills:", error);
+      },
+    })
+  );
 
   const handleEdit = useCallback(() => {
     setEditSkills([...initialSkills]);

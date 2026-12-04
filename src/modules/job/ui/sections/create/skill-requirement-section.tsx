@@ -18,7 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import SelectForm from "@/components/select-form";
-import { experienceLevel } from "@/db/schema";
+import { EXPERIENCE_LEVELS } from "@/db/enums";
 import { UseFormReturn } from "react-hook-form";
 import { JobFormData } from "../../../config/job.config";
 
@@ -85,23 +85,23 @@ export default function SkillRequirementSection({
                 render={({ field: { value } }) => (
                   <FormItem className='w-full'>
                     <div className='flex flex-wrap gap-2'>
-                    {value.map((skill) => (
-                      <Badge
-                        key={skill}
-                        className='flex items-center gap-1 text-sm'
-                      >
-                        {skill}
-                        <Button
-                          type='button'
-                          onClick={() => handleRemoveSkill(skill)}
-                          className='ml-1 hover:text-destructive size-5'
-                          variant='ghost'
-                          size='sm'
+                      {value.map((skill) => (
+                        <Badge
+                          key={skill}
+                          className='flex items-center gap-1 text-sm'
                         >
-                          <X className='h-3 w-3' />
-                        </Button>
-                      </Badge>
-                    ))}
+                          {skill}
+                          <Button
+                            type='button'
+                            onClick={() => handleRemoveSkill(skill)}
+                            className='ml-1 hover:text-destructive size-5'
+                            variant='ghost'
+                            size='sm'
+                          >
+                            <X className='h-3 w-3' />
+                          </Button>
+                        </Badge>
+                      ))}
                     </div>
                     <FormMessage />
                   </FormItem>
@@ -117,7 +117,7 @@ export default function SkillRequirementSection({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Experience Level</FormLabel>
-                  <SelectForm field={field} list={experienceLevel.enumValues} />
+                  <SelectForm field={field} list={EXPERIENCE_LEVELS} />
                   <FormMessage />
                 </FormItem>
               )}

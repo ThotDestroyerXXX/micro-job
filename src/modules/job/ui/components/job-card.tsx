@@ -2,8 +2,8 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { DollarSign, Clock, MapPin, Shield, Star } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { InferSelectModel } from "drizzle-orm";
-import { job as jobTable } from "@/db/schema"; // Adjust the import path as needed
+import type { InferSelectModel } from "drizzle-orm";
+import type { job as jobTable } from "@/db/schema";
 import type { PublicUser } from "@/db/selects";
 
 import { getCategoryGradient } from "@/lib/job-category-gradients";

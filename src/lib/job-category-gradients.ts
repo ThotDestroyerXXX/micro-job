@@ -1,8 +1,8 @@
-import { jobCategories } from "@/db/schema";
+import { JOB_CATEGORIES } from "@/db/enums";
 
 // Type-safe mapping of job categories to their gradients
 export const JOB_CATEGORY_GRADIENTS: Record<
-  (typeof jobCategories.enumValues)[number],
+  (typeof JOB_CATEGORIES)[number],
   {
     gradient: string;
     color: string;
@@ -62,22 +62,20 @@ export const JOB_CATEGORY_GRADIENTS: Record<
 } as const;
 
 // Helper function to get gradient for a category
-export function getCategoryGradient(
-  category: (typeof jobCategories.enumValues)[number]
-) {
+export function getCategoryGradient(category: (typeof JOB_CATEGORIES)[number]) {
   return JOB_CATEGORY_GRADIENTS[category];
 }
 
 // Helper function to get all categories with their gradients
 export function getAllCategoriesWithGradients() {
-  return jobCategories.enumValues.map((category) => ({
+  return JOB_CATEGORIES.map((category) => ({
     category,
     ...JOB_CATEGORY_GRADIENTS[category],
   }));
 }
 
 // Helper function for category selection components
-export const CATEGORY_OPTIONS = jobCategories.enumValues.map((category) => ({
+export const CATEGORY_OPTIONS = JOB_CATEGORIES.map((category) => ({
   value: category,
   label: category,
   gradient: JOB_CATEGORY_GRADIENTS[category].gradient,

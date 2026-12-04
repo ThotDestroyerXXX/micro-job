@@ -2,7 +2,7 @@ import { JobDetailSkeleton } from "@/components/page-skeletons";
 import { getSession } from "@/lib/session";
 import { findViewableJob } from "@/modules/job/server/access";
 import JobDetailView from "@/modules/job/ui/views/job-detail-view";
-import { HydrateClient, trpc } from "@/trpc/server";
+import { getQueryClient, HydrateClient, trpc } from "@/trpc/server";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
@@ -14,7 +14,9 @@ export default async function Page({
   // Checked before anything is streamed, so a missing job returns a real 404
   if (!(await findViewableJob(id, session?.user.id ?? null))) notFound();
 
-  void trpc.job.getOne.prefetch({ jobId: id });
+  void getQueryClient().prefetchQuery(
+    trpc.job.getOne.queryOptions({ jobId: id })
+  );
   return (
     <HydrateClient>
       <Suspense fallback={<JobDetailSkeleton />}>
