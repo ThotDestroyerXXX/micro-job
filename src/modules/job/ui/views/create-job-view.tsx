@@ -1,7 +1,8 @@
 "use client";
+import PageHeader from "@/components/page-header";
 import { useJobForm } from "../../hooks/use-job-hook";
 import { duplicateValues, EditableJob } from "../../utils/job-form";
-import JobForm from "./job-form";
+import JobStepsForm from "./job-steps-form";
 
 export default function CreateJobView({
   source,
@@ -11,16 +12,14 @@ export default function CreateJobView({
 }>) {
   const state = useJobForm(source && duplicateValues(source));
   return (
-    <JobForm
-      {...state}
-      title='Post a Job'
-      description={
-        source
-          ? "Check the copied details and set the new dates"
-          : "Create a new job posting to find the right worker"
-      }
-      submitLabel='Post Job'
-      busyLabel='Posting...'
-    />
+    <main className='mx-auto min-h-screen max-w-3xl space-y-4 p-4 sm:p-6'>
+      <PageHeader
+        title='Post a job'
+        description={
+          source ? "Check the copied details and set the new dates." : undefined
+        }
+      />
+      <JobStepsForm {...state} filled={!!source} />
+    </main>
   );
 }

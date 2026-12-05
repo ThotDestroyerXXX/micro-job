@@ -1,67 +1,63 @@
 "use client";
 import { Lock } from "lucide-react";
 import type { UseFormReturn } from "react-hook-form";
+import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import type { JobFormData } from "../../config/job.config";
-import BasicJobInformationSection from "../sections/create/basic-job-information-section";
-import CreateJobFooter from "../sections/create/create-job-footer";
-import CreateJobHeader from "../sections/create/create-job-header";
-import JobPhotosSection from "../sections/create/job-photos-section";
-import JobVisibilitySection from "../sections/create/job-visibility-section";
-import LocationTimeSection from "../sections/create/location-time-section";
-import PaymentBudgetSection from "../sections/create/payment-budget-section";
-import SkillRequirementSection from "../sections/create/skill-requirement-section";
+import CancelButton from "../components/cancel-button";
+import BasicsGroup from "../sections/form/basics-group";
+import PayGroup from "../sections/form/pay-group";
+import PhotosGroup from "../sections/form/photos-group";
+import PlaceTimeGroup from "../sections/form/place-time-group";
+import SkillsGroup from "../sections/form/skills-group";
+import VisibilityGroup from "../sections/form/visibility-group";
 
+/** Every part of a job on one page, for changing one of them quickly. */
 export default function JobForm({
   form,
   onSubmit,
   onInvalid,
   isLoading,
-  locked = false,
-  ...labels
+  locked,
 }: Readonly<{
   form: UseFormReturn<JobFormData>;
   onSubmit: (values: JobFormData) => Promise<void>;
   onInvalid: () => void;
   isLoading: boolean;
   /** Pay, dates, schedule, location and job type can no longer change */
-  locked?: boolean;
-  title: string;
-  description: string;
-  submitLabel: string;
-  busyLabel: string;
+  locked: boolean;
 }>) {
   return (
     <Form {...form}>
       <form
-        className='space-y-6 p-4 sm:p-6'
+        noValidate
+        className='space-y-4'
         onSubmit={form.handleSubmit(onSubmit, onInvalid)}
       >
-        <CreateJobHeader
-          title={labels.title}
-          description={labels.description}
-        />
         {locked && (
           <p
             role='note'
-            className='flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900'
+            className='flex items-start gap-3 rounded-md border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900'
           >
-            <Lock className='mt-0.5 h-4 w-4 shrink-0' />
+            <Lock className='mt-0.5 size-4 shrink-0' />
             Someone has been accepted, so the job type, pay, work dates,
             schedule and location are locked.
           </p>
         )}
-        <BasicJobInformationSection form={form} locked={locked} />
-        <SkillRequirementSection form={form} />
-        <LocationTimeSection form={form} locked={locked} />
-        <PaymentBudgetSection form={form} locked={locked} />
-        <JobVisibilitySection form={form} />
-        <JobPhotosSection form={form} />
-        <CreateJobFooter
-          isSubmitting={isLoading}
-          label={labels.submitLabel}
-          busyLabel={labels.busyLabel}
-        />
+        <div className='divide-y rounded-md border bg-card'>
+          <BasicsGroup form={form} locked={locked} />
+          <SkillsGroup form={form} />
+          <PlaceTimeGroup form={form} locked={locked} />
+          <PayGroup form={form} locked={locked} />
+          <VisibilityGroup form={form} />
+          <PhotosGroup form={form} />
+        </div>
+        <div className='flex flex-wrap items-center justify-between gap-2'>
+          <CancelButton />
+          <Button type='submit' size='lg' disabled={isLoading}>
+            {isLoading ? "Saving..." : "Save changes"}
+          </Button>
+        </div>
       </form>
     </Form>
   );

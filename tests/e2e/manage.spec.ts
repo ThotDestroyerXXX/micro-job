@@ -1,7 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { Pool } from "pg";
 import { createTestPool, removeTestData, resetRateLimits } from "../support/db";
-import { makeUser, newPage, PHOTO, register } from "./helpers";
+import {
+  fillJobBasics,
+  makeUser,
+  newPage,
+  nextStep,
+  PHOTO,
+  register,
+} from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
@@ -96,13 +103,11 @@ test("asks for a verified email before posting or applying", async () => {
 test("posts a job with photos and chooses the cover", async () => {
   const page = employerPage;
   await page.goto("/job/create");
-  await page.getByLabel("Job Title *").fill(title);
-  await page.getByLabel("Short Description *").fill("A short test description");
-  await page
-    .getByLabel("Detailed Description *")
-    .fill("A longer test description of the work to be done.");
-  await page.getByRole("button", { name: "Add Time Slot" }).click();
+  await fillJobBasics(page, title);
+  await page.getByRole("button", { name: "Add working hours" }).click();
+  await nextStep(page, "Pay and visibility");
   await page.getByPlaceholder("0.00").fill("40");
+  await nextStep(page, "Photos");
 
   const input = page.getByLabel("Add photos");
   await input.setInputFiles({ ...PHOTO, name: "a.gif", mimeType: "image/gif" });
@@ -111,7 +116,7 @@ test("posts a job with photos and chooses the cover", async () => {
   await expect(page.getByRole("img", { name: "Photo 2" })).toBeVisible();
   await page.getByRole("button", { name: "Make cover" }).click();
 
-  await page.getByRole("button", { name: "Post Job" }).click();
+  await page.getByRole("button", { name: "Post job" }).click();
   await page.waitForURL(/\/job\/(?!create)[\w-]+$/);
   jobId = new URL(page.url()).pathname.split("/").pop()!;
 
@@ -161,7 +166,7 @@ test("edits the terms and tells the applicant", async () => {
   await page.waitForURL(`**/job/${jobId}/edit`);
 
   // The form starts with what was saved
-  await expect(page.getByLabel("Job Title *")).toHaveValue(title);
+  await expect(page.getByLabel("Job title")).toHaveValue(title);
   await expect(page.getByPlaceholder("0.00")).toHaveValue("40");
   await page.getByPlaceholder("0.00").fill("45");
   await page.getByRole("button", { name: "Remove photo 2" }).click();
@@ -213,11 +218,11 @@ test("locks the terms after acceptance but not the text", async () => {
   await page.goto(`/job/${jobId}/edit`);
   await expect(page.getByRole("note")).toContainText("locked");
   await expect(page.getByPlaceholder("0.00")).toBeDisabled();
-  await expect(page.getByLabel("Job Type *")).toBeDisabled();
-  await expect(page.getByLabel("Start Date *")).toBeDisabled();
-  await expect(page.getByLabel("Apply Deadline Date")).toBeEnabled();
+  await expect(page.getByLabel("Job type")).toBeDisabled();
+  await expect(page.getByLabel("Start date")).toBeDisabled();
+  await expect(page.getByLabel("Application deadline")).toBeEnabled();
 
-  await page.getByLabel("Short Description *").fill("A clearer description");
+  await page.getByLabel("Short description").fill("A clearer description");
   await page.getByRole("button", { name: "Save Changes" }).click();
   await expect(page.getByText("Job updated")).toBeVisible();
   expect(
@@ -242,10 +247,16 @@ test("duplicates, closes, reopens and deletes a job", async () => {
   await page.goto("/job/manage-applications");
   await chooseAction(page, title, "Duplicate");
   await page.waitForURL(`**/job/create?from=${jobId}`);
-  await expect(page.getByLabel("Job Title *")).toHaveValue(title);
+  await expect(page.getByLabel("Job title")).toHaveValue(title);
+  // A copy is filled in already, so any step can be opened
+  await page.waitForLoadState("networkidle");
+  const step = (name: string) => page.getByRole("button", { name });
+  await step("Photos").click();
   await expect(page.getByRole("img", { name: "Photo 1" })).toBeVisible();
-  await page.getByLabel("Job Title *").fill(copyTitle);
-  await page.getByRole("button", { name: "Post Job" }).click();
+  await step("Basics").click();
+  await page.getByLabel("Job title").fill(copyTitle);
+  await step("Photos").click();
+  await page.getByRole("button", { name: "Post job" }).click();
   await page.waitForURL(/\/job\/(?!create)[\w-]+$/);
   const copyId = new URL(page.url()).pathname.split("/").pop()!;
   expect(await photosOf(copyId)).toEqual(await photosOf(jobId));

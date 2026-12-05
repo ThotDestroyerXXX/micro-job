@@ -4,15 +4,10 @@ import { Badge } from "@/components/ui/badge";
 import { pay } from "@/lib/money";
 import { areaLabel, formatDateShort } from "@/lib/utils";
 import LocationMap from "@/modules/location/ui/location-map";
+import { WORKPLACE_LABELS } from "../../../utils/labels";
 import Description from "./description";
 import { Facts, Section } from "./section";
 import type { JobPageData } from "./types";
-
-const WORKPLACES: Record<string, string> = {
-  remote: "Remote",
-  "on-site": "On-site",
-  hybrid: "Hybrid",
-};
 
 const hours = (slot: { startTime: unknown; endTime: unknown }) =>
   `${String(slot.startTime)} – ${String(slot.endTime)}`;
@@ -61,7 +56,12 @@ function Where({ data }: Readonly<{ data: JobPageData }>) {
     <Section title='Where'>
       <Facts
         items={[
-          ["Workplace", WORKPLACES[job.location_type ?? ""] ?? "Not specified"],
+          [
+            "Workplace",
+            job.location_type
+              ? WORKPLACE_LABELS[job.location_type]
+              : "Not specified",
+          ],
           !remote && [
             exactLocation?.address ? "Address" : "Area",
             exactLocation?.address ?? areaLabel(job),

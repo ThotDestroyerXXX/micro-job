@@ -1,3 +1,4 @@
+import { useId } from "react";
 import {
   FormField,
   FormItem,
@@ -9,162 +10,84 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import {
-  UseFormReturn,
-  FieldArrayWithId,
-  UseFieldArrayAppend,
-} from "react-hook-form";
-import { JobFormData } from "../../config/job.config";
 import { DAYS } from "@/db/enums";
+import type { ScheduleProps } from "./schedule-props";
 
-interface RecurringScheduleProps {
-  form: UseFormReturn<JobFormData>;
-  fields: FieldArrayWithId<JobFormData, "schedule", "id">[];
-  append: UseFieldArrayAppend<JobFormData, "schedule">;
-  remove: (index: number) => void;
-}
+const HOURS = { start_time: "09:00", end_time: "17:00" };
 
+/** The weekdays a recurring job takes, each with its own hours. */
 export function RecurringSchedule({
   form,
   fields,
   append,
   remove,
-}: Readonly<RecurringScheduleProps>) {
-  const handleSetWeekdays = () => {
-    // Clear existing schedule
-    const currentLength = fields.length;
-    for (let i = currentLength - 1; i >= 0; i--) {
-      remove(i);
-    }
+}: Readonly<ScheduleProps>) {
+  const id = useId();
 
-    // Add weekdays (Monday to Friday)
-    const weekdays = DAYS.slice(0, 5);
-    weekdays.forEach((day) => {
-      append({ day, start_time: "09:00", end_time: "17:00" });
-    });
-  };
-
-  const handleClearAll = () => {
-    // Clear all schedule items
-    const currentLength = fields.length;
-    for (let i = currentLength - 1; i >= 0; i--) {
-      remove(i);
-    }
-  };
-
-  const handleEnableDay = (day: (typeof DAYS)[number]) => {
-    append({
-      day,
-      start_time: "09:00",
-      end_time: "17:00",
-    });
-  };
-
-  const handleDisableDay = (scheduleIndex: number) => {
-    remove(scheduleIndex);
+  const setWeekdays = () => {
+    remove();
+    append(DAYS.slice(0, 5).map((day) => ({ day, ...HOURS })));
   };
 
   return (
-    <div className='space-y-4'>
-      <Label className='text-base font-medium'>Weekly Schedule</Label>
-      <div className='space-y-3'>
+    <fieldset className='space-y-3'>
+      <legend className='mb-2 text-sm font-medium'>Weekly schedule</legend>
+      <div className='divide-y rounded-md border'>
         {DAYS.map((day) => {
-          const scheduleIndex = fields.findIndex(
-            (field, index) => form.getValues(`schedule.${index}.day`) === day
+          const index = fields.findIndex(
+            (_, at) => form.getValues(`schedule.${at}.day`) === day
           );
-          const isEnabled = scheduleIndex !== -1;
+          const on = index !== -1;
 
           return (
-            <div key={day} className='border rounded-lg p-4'>
-              <div className='flex items-center justify-between mb-3'>
-                <div className='flex items-center space-x-3'>
-                  <Switch
-                    checked={isEnabled}
-                    onCheckedChange={() => {
-                      if (isEnabled) {
-                        handleDisableDay(scheduleIndex);
-                      } else {
-                        handleEnableDay(day);
-                      }
-                    }}
-                  />
-                  <Label className='text-sm font-medium capitalize'>
-                    {day}
-                  </Label>
-                </div>
-                {isEnabled && scheduleIndex !== -1 && (
-                  <div className='text-xs text-muted-foreground'>
-                    {form.getValues(`schedule.${scheduleIndex}.start_time`)} -{" "}
-                    {form.getValues(`schedule.${scheduleIndex}.end_time`)}
-                  </div>
-                )}
+            <div key={day} className='space-y-3 p-3'>
+              <div className='flex items-center gap-3'>
+                <Switch
+                  id={`${id}-${day}`}
+                  checked={on}
+                  onCheckedChange={() =>
+                    on ? remove(index) : append({ day, ...HOURS })
+                  }
+                />
+                <Label htmlFor={`${id}-${day}`}>{day}</Label>
               </div>
-
-              {isEnabled && scheduleIndex !== -1 && (
+              {on && (
                 <div className='grid grid-cols-2 gap-3'>
-                  <FormField
-                    control={form.control}
-                    name={`schedule.${scheduleIndex}.start_time` as const}
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className='text-xs'>Start Time</FormLabel>
-                        <FormControl>
-                          <Input
-                            {...field}
-                            type='time'
-                            className='h-8 text-sm'
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name={`schedule.${scheduleIndex}.end_time` as const}
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className='text-xs'>End Time</FormLabel>
-                        <FormControl>
-                          <Input
-                            {...field}
-                            type='time'
-                            className='h-8 text-sm'
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                  {(
+                    [
+                      ["start_time", "Start time"],
+                      ["end_time", "End time"],
+                    ] as const
+                  ).map(([key, label]) => (
+                    <FormField
+                      key={`${fields[index].id}-${key}`}
+                      control={form.control}
+                      name={`schedule.${index}.${key}` as const}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className='text-xs'>{label}</FormLabel>
+                          <FormControl>
+                            <Input {...field} type='time' />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  ))}
                 </div>
               )}
             </div>
           );
         })}
       </div>
-
-      {/* Quick Actions for Recurring Schedule */}
-      <div className='flex gap-2 pt-2'>
-        <Button
-          type='button'
-          variant='outline'
-          size='sm'
-          onClick={handleSetWeekdays}
-          className='text-xs'
-        >
-          Set Weekdays (9-5)
+      <div className='flex flex-wrap gap-2'>
+        <Button type='button' variant='outline' size='sm' onClick={setWeekdays}>
+          Weekdays, 9 to 5
         </Button>
-        <Button
-          type='button'
-          variant='outline'
-          size='sm'
-          onClick={handleClearAll}
-          className='text-xs'
-        >
-          Clear All
+        <Button type='button' variant='ghost' size='sm' onClick={() => remove()}>
+          Clear all
         </Button>
       </div>
-    </div>
+    </fieldset>
   );
 }

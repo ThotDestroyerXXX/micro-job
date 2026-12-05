@@ -19,6 +19,7 @@ import {
   DEFAULT_JOB_FILTERS,
   JobListFilters,
 } from "../../config/job-list.config";
+import { WORKPLACE_LABELS } from "../../utils/labels";
 
 /** Whether the visitor can filter by the days they are free. */
 export type AvailabilityState = "guest" | "unset" | "set";
@@ -59,6 +60,9 @@ const SELECTS = [
     options: MY_LEVELS,
   },
 ] as const;
+
+const optionLabel = (value: string) =>
+  (WORKPLACE_LABELS as Record<string, string>)[value] ?? value;
 
 type ChangeProps = Pick<FilterProps, "filters" | "onChange">;
 
@@ -127,7 +131,7 @@ export default function FilterContent({
               <SelectItem value={select.all}>{select.allLabel}</SelectItem>
               {select.options.map((option) => (
                 <SelectItem key={option} value={option}>
-                  {option}
+                  {optionLabel(option)}
                 </SelectItem>
               ))}
             </SelectContent>

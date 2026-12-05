@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import type { Pool } from "pg";
 import { greetingFor } from "../../src/modules/dashboard/utils/greeting";
 import { createTestPool, removeTestData, resetRateLimits } from "../support/db";
-import { makeUser, newPage, register } from "./helpers";
+import { fillJobBasics, makeUser, newPage, register } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
@@ -201,14 +201,15 @@ test("asks for working hours but no weekday when posting", async () => {
   const page = bossPage;
   await page.goto("/job/create");
   await page.waitForLoadState("networkidle");
-  await page.getByRole("button", { name: "Add Time Slot" }).click();
-  await expect(page.getByText("Working Hours")).toBeVisible();
-  await expect(page.getByText("Day", { exact: true })).toHaveCount(0);
-  await page.getByLabel("Job Type *").click();
+  await page.getByLabel("Job type").click();
   await expect(page.getByRole("option")).toHaveText([
     "One-time",
     "Recurring",
     "Project-based",
   ]);
   await page.keyboard.press("Escape");
+  await fillJobBasics(page, "Hours only");
+  await page.getByRole("button", { name: "Add working hours" }).click();
+  await expect(page.getByText("Working hours")).toBeVisible();
+  await expect(page.getByText("Day", { exact: true })).toHaveCount(0);
 });

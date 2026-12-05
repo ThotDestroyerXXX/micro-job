@@ -7,9 +7,11 @@ import {
   resetRateLimits,
 } from "../support/db";
 import {
+  fillJobBasics,
   login,
   makeUser,
   newPage,
+  nextStep,
   pickNextMonth15,
   pickPlace,
   register,
@@ -81,15 +83,12 @@ test("logs in with a username", async ({ browser }) => {
 test("posts a job", async () => {
   const page = employerPage;
   await page.goto("/job/create");
-  await page.getByLabel("Job Title *").fill(jobTitle);
-  await page.getByLabel("Short Description *").fill("A short test description");
-  await page
-    .getByLabel("Detailed Description *")
-    .fill("A longer test description of the work to be done.");
-  await page.getByRole("button", { name: "Add Time Slot" }).click();
+  await fillJobBasics(page, jobTitle);
+  await page.getByRole("button", { name: "Add working hours" }).click();
+  await nextStep(page, "Pay and visibility");
   await page.getByPlaceholder("0.00").fill("25");
-  await pickNextMonth15(page, "Apply Deadline Date");
-  await expect(page.getByLabel("Apply Deadline Date")).toContainText(" 15, ");
+  await pickNextMonth15(page, "Application deadline");
+  await expect(page.getByLabel("Application deadline")).toContainText(" 15, ");
 
   // The browser's own calendar: today, and the 15th of next month
   const expected = await page.evaluate(() => {
@@ -104,7 +103,8 @@ test("posts a job", async () => {
     };
   });
 
-  await page.getByRole("button", { name: "Post Job" }).click();
+  await nextStep(page, "Photos");
+  await page.getByRole("button", { name: "Post job" }).click();
   await expect(page.getByText("Job created successfully")).toBeVisible();
   // Straight to the new job
   await page.waitForURL(/\/job\/(?!create)[\w-]+$/);
@@ -123,28 +123,26 @@ test("posts a job", async () => {
 test("posts an on-site job at a picked place", async () => {
   const page = employerPage;
   await page.goto("/job/create");
-  await page.getByLabel("Job Title *").fill(localTitle);
-  await page.getByLabel("Short Description *").fill("A short test description");
-  await page
-    .getByLabel("Detailed Description *")
-    .fill("A longer test description of the work to be done.");
-  await page.getByLabel("Location Type *").click();
+  await fillJobBasics(page, localTitle);
+  await page.getByLabel("Workplace").click();
   await page.getByRole("option", { name: "on-site" }).click();
-  await page.getByRole("button", { name: "Add Time Slot" }).click();
-  await page.getByPlaceholder("0.00").fill("30");
+  await page.getByRole("button", { name: "Add working hours" }).click();
 
   // Typed text alone is not enough
-  await page.getByLabel("Exact Address *").fill(STREET);
-  await page.getByRole("button", { name: "Post Job" }).click();
+  await page.getByLabel("Exact address").fill(STREET);
+  await page.getByRole("button", { name: "Next", exact: true }).click();
   await expect(
     page.getByText("Pick a location from the suggestions")
   ).toBeVisible();
 
-  const find = page.getByLabel("Find the Location *");
+  const find = page.getByLabel("Find the location");
   await pickPlace(page, find, "Kebon", /Kebon Jeruk/);
   await expect(find).toHaveValue("Kebon Jeruk, Jakarta");
-  await page.getByLabel("Exact Address *").fill(STREET);
-  await page.getByRole("button", { name: "Post Job" }).click();
+  await page.getByLabel("Exact address").fill(STREET);
+  await nextStep(page, "Pay and visibility");
+  await page.getByPlaceholder("0.00").fill("30");
+  await nextStep(page, "Photos");
+  await page.getByRole("button", { name: "Post job" }).click();
   await page.waitForURL(/\/job\/(?!create)[\w-]+$/);
   localJobId = new URL(page.url()).pathname.split("/").pop()!;
 
@@ -253,8 +251,12 @@ test("lists saved jobs on their own page", async () => {
 test("explains what is missing from an incomplete job", async () => {
   const page = employerPage;
   await page.goto("/job/create");
-  await page.getByRole("button", { name: "Post Job" }).click();
+  await page.waitForLoadState("networkidle");
+  const next = page.getByRole("button", { name: "Next", exact: true });
+  await next.click();
   await expect(page.getByText("Job title is required")).toBeVisible();
+  await fillJobBasics(page, "Half a job");
+  await next.click();
   await expect(
     page.getByText("At least one schedule entry is required")
   ).toBeVisible();

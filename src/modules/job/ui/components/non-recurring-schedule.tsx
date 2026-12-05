@@ -6,106 +6,71 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Plus, Trash } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import {
-  UseFormReturn,
-  FieldArrayWithId,
-  UseFieldArrayAppend,
-} from "react-hook-form";
-import { JobFormData } from "../../config/job.config";
+import type { ScheduleProps } from "./schedule-props";
 
-interface NonRecurringScheduleProps {
-  form: UseFormReturn<JobFormData>;
-  fields: FieldArrayWithId<JobFormData, "schedule", "id">[];
-  append: UseFieldArrayAppend<JobFormData, "schedule">;
-  remove: (index: number) => void;
-}
-
+/** One set of working hours; the weekday follows from the dates. */
 export function NonRecurringSchedule({
   form,
   fields,
   append,
   remove,
-}: Readonly<NonRecurringScheduleProps>) {
+}: Readonly<ScheduleProps>) {
+  if (fields.length === 0) {
+    return (
+      <Button
+        type='button'
+        onClick={() =>
+          append({ day: "Monday", start_time: "09:00", end_time: "17:00" })
+        }
+        variant='outline'
+        className='w-full'
+      >
+        <Plus />
+        Add working hours
+      </Button>
+    );
+  }
+
   return (
-    <div className='space-y-4'>
-      <Label className='text-base font-medium'>Schedule</Label>
-      {fields.length === 0 && (
+    <fieldset className='space-y-3 rounded-md border p-4'>
+      <div className='flex items-center justify-between gap-3'>
+        <p className='text-sm font-medium'>Working hours</p>
         <Button
           type='button'
-          onClick={() =>
-            append({
-              day: "Monday",
-              start_time: "09:00",
-              end_time: "17:00",
-            })
-          }
-          variant='outline'
-          className='w-full'
+          onClick={() => remove(0)}
+          variant='ghost'
+          size='icon'
+          className='size-8'
+          aria-label='Remove working hours'
         >
-          <Plus className='h-4 w-4 mr-2' />
-          Add Time Slot
+          <Trash2 />
         </Button>
-      )}
-
-      {/* One set of working hours; the weekday follows from the dates */}
-      {fields.slice(0, 1).map((field, index) => (
-        <div key={field.id} className='border rounded-lg p-4'>
-          <div className='flex items-center justify-between mb-3'>
-            <Label className='text-sm font-medium'>Working Hours</Label>
-            <Button
-              type='button'
-              onClick={() => remove(index)}
-              variant='ghost'
-              size='sm'
-            >
-              <Trash className='h-4 w-4' />
-            </Button>
-          </div>
-
-          <div className='grid grid-cols-2 gap-4 max-sm:grid-cols-1'>
-            <FormField
-              control={form.control}
-              name={`schedule.${index}.start_time` as const}
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Start Time</FormLabel>
-                  <FormControl>
-                    <Input
-                      {...field}
-                      type='time'
-                      step='60'
-                      className='bg-background'
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name={`schedule.${index}.end_time` as const}
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>End Time</FormLabel>
-                  <FormControl>
-                    <Input
-                      {...field}
-                      type='time'
-                      step='60'
-                      className='bg-background'
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
-        </div>
-      ))}
-    </div>
+      </div>
+      <div className='grid gap-4 sm:grid-cols-2'>
+        {(
+          [
+            ["start_time", "Start time"],
+            ["end_time", "End time"],
+          ] as const
+        ).map(([key, label]) => (
+          <FormField
+            key={`${fields[0].id}-${key}`}
+            control={form.control}
+            name={`schedule.0.${key}` as const}
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{label}</FormLabel>
+                <FormControl>
+                  <Input {...field} type='time' step='60' />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        ))}
+      </div>
+    </fieldset>
   );
 }

@@ -137,3 +137,24 @@ export async function pickNextMonth15(page: Page, label: string) {
     .click();
   await page.keyboard.press("Escape");
 }
+
+/** The step a job being posted is on. */
+export const currentStep = (page: Page) => page.locator('[aria-current="step"]');
+
+/** Presses Next, and waits for the step it should lead to. */
+export async function nextStep(page: Page, title: string) {
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(currentStep(page)).toContainText(title);
+}
+
+/** Fills the first step of posting a job and moves past it and the skills. */
+export async function fillJobBasics(page: Page, title: string) {
+  await page.waitForLoadState("networkidle");
+  await page.getByLabel("Job title").fill(title);
+  await page.getByLabel("Short description").fill("A short test description");
+  await page
+    .getByLabel("Description", { exact: true })
+    .fill("A longer test description of the work to be done.");
+  await nextStep(page, "Skills");
+  await nextStep(page, "When and where");
+}

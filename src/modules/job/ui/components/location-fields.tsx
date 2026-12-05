@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { UseFormReturn } from "react-hook-form";
 import { JobFormData } from "../../config/job.config";
 import { LOCATION_TYPES } from "@/db/enums";
+import { WORKPLACE_LABELS } from "../../utils/labels";
 import SelectForm from "@/components/select-form";
 import type { Place } from "@/lib/geo";
 import PlaceSearch from "@/modules/location/ui/place-search";
@@ -32,14 +33,18 @@ export function LocationFields({
   };
 
   return (
-    <div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
+    <>
       <FormField
         control={form.control}
         name='location_type'
         render={({ field }) => (
           <FormItem>
-            <FormLabel>Location Type *</FormLabel>
-            <SelectForm field={field} list={LOCATION_TYPES} />
+            <FormLabel>Workplace</FormLabel>
+            <SelectForm
+              field={field}
+              list={LOCATION_TYPES}
+              labels={WORKPLACE_LABELS}
+            />
             <FormMessage />
           </FormItem>
         )}
@@ -52,7 +57,7 @@ export function LocationFields({
             name='area'
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Find the Location *</FormLabel>
+                <FormLabel>Find the location</FormLabel>
                 <FormControl>
                   <PlaceSearch
                     exact
@@ -62,7 +67,7 @@ export function LocationFields({
                     onBlur={field.onBlur}
                   />
                 </FormControl>
-                <FormDescription>Everyone sees only this area</FormDescription>
+                <FormDescription>Everyone sees only this area.</FormDescription>
                 <FormMessage />
               </FormItem>
             )}
@@ -71,13 +76,13 @@ export function LocationFields({
             control={form.control}
             name='address'
             render={({ field }) => (
-              <FormItem className='md:col-span-2'>
-                <FormLabel>Exact Address *</FormLabel>
+              <FormItem>
+                <FormLabel>Exact address</FormLabel>
                 <FormControl>
                   <Input placeholder='Street, number, unit' {...field} />
                 </FormControl>
                 <FormDescription>
-                  Shown only to you and to workers you accept
+                  Shown only to you and to workers you accept.
                 </FormDescription>
                 <FormMessage />
               </FormItem>
@@ -85,6 +90,6 @@ export function LocationFields({
           />
         </>
       )}
-    </div>
+    </>
   );
 }
