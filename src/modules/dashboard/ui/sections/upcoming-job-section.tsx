@@ -1,139 +1,119 @@
 "use client";
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardContent,
-} from "@/components/ui/card";
-import { Calendar, Briefcase } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import NotFound from "@/components/not-found";
-import { Suspense } from "react";
-import { ErrorBoundary } from "react-error-boundary";
-import { useTRPC } from "@/trpc/client";
-import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
-import LoadMore from "@/components/load-more";
-import { loadedItems, offsetPaging } from "@/lib/paging";
-import { formatDateShort } from "@/lib/utils";
 import Link from "next/link";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { Badge } from "@/components/ui/badge";
+import {
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemTitle,
+} from "@/components/ui/item";
+import { areaLabel, cn } from "@/lib/utils";
 import { getApplicationStatusColor } from "@/modules/job/utils/job-status";
+import { useTRPC } from "@/trpc/client";
+import { pay } from "../../utils/text";
+import Loaded from "../components/loaded";
+import { EmptyLine, LinkRow, Panel, Rows } from "../components/panel";
 
-// How accepted work stands, in the words of this list
-const STATE_LABELS: Record<string, string> = {
-  accepted: "Starts later",
-  "in progress": "In progress",
-  "awaiting confirmation": "Awaiting confirmation",
-  "work ended": "Needs to be marked done",
+// How accepted work stands, in the words of this list. The marked ones wait for
+// somebody
+const STATES: Record<string, { label: string; waiting?: boolean }> = {
+  accepted: { label: "Starts later" },
+  "in progress": { label: "In progress" },
+  "awaiting confirmation": { label: "Awaiting confirmation", waiting: true },
+  "work ended": { label: "Needs to be marked done", waiting: true },
 };
 
-function WorkState({
-  start,
-  end,
-  requested,
-}: Readonly<{ start: string | null; end: string | null; requested: boolean }>) {
-  const state = getApplicationStatusColor(
-    "accepted",
-    start ?? "",
-    end ?? "",
-    requested
-  );
+const part = (day: string, options: Intl.DateTimeFormatOptions) =>
+  new Date(`${day}T00:00:00Z`).toLocaleDateString("en-US", {
+    ...options,
+    timeZone: "UTC",
+  });
+
+/** The day a row is about, large enough to scan down the list. */
+function DayBlock({ day }: Readonly<{ day: string | null }>) {
   return (
-    <Badge className={`${state.color} rounded-full border-0`}>
-      {STATE_LABELS[state.status]}
-    </Badge>
+    <div className='flex w-11 shrink-0 flex-col items-center leading-tight'>
+      {day ? (
+        <>
+          <span className='text-xs text-muted-foreground'>
+            {part(day, { weekday: "short" })}
+          </span>{" "}
+          <span className='text-xl font-semibold'>
+            {part(day, { day: "numeric" })}
+          </span>{" "}
+          <span className='text-xs text-muted-foreground'>
+            {part(day, { month: "short" })}
+          </span>
+        </>
+      ) : (
+        <span className='text-xs text-muted-foreground'>No date</span>
+      )}
+    </div>
   );
 }
 
-function UpcomingJobSkeleton() {
+function UpcomingList() {
+  const trpc = useTRPC();
+  const {
+    data: { items },
+  } = useSuspenseQuery(trpc.dashboard.upcoming.queryOptions());
+
+  if (items.length === 0) {
+    return (
+      <EmptyLine>
+        No accepted work. <Link href='/job'>Find a job</Link>
+      </EmptyLine>
+    );
+  }
+
   return (
-    <div className='space-y-3'>
-      {Array.from({ length: 3 }).map((tes, index) => (
-        <div
-          key={`${tes}-${index}`}
-          className='w-full h-20 bg-gray-200 rounded-lg animate-pulse'
-        />
-      ))}
-    </div>
+    <Rows>
+      {items.map(({ job, job_application, employer, next }) => {
+        const { status } = getApplicationStatusColor(
+          "accepted",
+          job.start_date ?? "",
+          job.end_date ?? "",
+          !!job_application.completion_requested_at
+        );
+        const state = STATES[status];
+        return (
+          <LinkRow key={job_application.id} href='/applications?tab=accepted'>
+            <DayBlock day={next.date ?? job.start_date} />
+            <ItemContent className='min-w-0 items-start'>
+              <ItemTitle className='block w-full break-words'>
+                {job.title}
+              </ItemTitle>
+              <ItemDescription className='text-wrap break-words'>
+                {next.time ?? "Time to be agreed"} · {employer} ·{" "}
+                {areaLabel(job)}
+              </ItemDescription>
+              <Badge
+                variant='outline'
+                className={cn(
+                  state.waiting &&
+                    "border-amber-300 bg-amber-50 text-amber-900"
+                )}
+              >
+                {state.label}
+              </Badge>
+            </ItemContent>
+            <ItemActions className='text-sm font-medium tabular-nums'>
+              {pay(job.pay_amount, job.pay_type)}
+            </ItemActions>
+          </LinkRow>
+        );
+      })}
+    </Rows>
   );
 }
 
 export default function UpcomingJob() {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className='flex items-center gap-2'>
-          <Calendar className='h-5 w-5 text-blue-600' />
-          Upcoming Jobs
-        </CardTitle>
-        <CardDescription>Work you were accepted for</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <Suspense fallback={<UpcomingJobSkeleton />}>
-          <ErrorBoundary
-            fallback={<NotFound message='Internal Server Error' />}
-          >
-            <UpcomingJobSuspense />
-          </ErrorBoundary>
-        </Suspense>
-      </CardContent>
-    </Card>
-  );
-}
-
-function UpcomingJobSuspense() {
-  const trpc = useTRPC();
-  const query = useSuspenseInfiniteQuery(
-    trpc.dashboard.upcoming.infiniteQueryOptions({}, offsetPaging)
-  );
-  const upcomingJobs = loadedItems(
-    query.data.pages,
-    (item) => item.job_application.id
-  );
-
-  return (
-    <>
-      {upcomingJobs.length > 0 ? (
-        <div className='space-y-3'>
-          {upcomingJobs.map((job) => (
-            <Link
-              href='/applications'
-              key={job.job_application.id}
-              className='flex items-center justify-between gap-2 p-4 bg-gray-50 rounded-lg sm:flex-row flex-col hover:bg-gray-100'
-            >
-              <div className='flex items-center space-x-4 min-w-0 max-w-full'>
-                <div className='w-10 h-10 shrink-0 bg-blue-100 rounded-full flex items-center justify-center'>
-                  <Briefcase className='h-5 w-5 text-blue-600' />
-                </div>
-                <div className='min-w-0 break-words'>
-                  <h4 className='font-medium text-gray-900'>{job.job.title}</h4>
-                  <p className='text-sm text-gray-600'>with {job.employer}</p>
-                </div>
-              </div>
-              <div className='text-right sm:flex-col flex-row flex items-center gap-2 sm:gap-0'>
-                <p className='font-medium text-gray-900'>
-                  {formatDateShort(job.job.start_date ?? "")}
-                  {", "}
-                  {job.job.schedule?.[0]?.startTime?.toString() ?? "TBA"}
-                </p>
-                <p className='text-sm text-green-600'>$ {job.job.pay_amount}</p>
-              </div>
-              <WorkState
-                start={job.job.start_date}
-                end={job.job.end_date}
-                requested={!!job.job_application.completion_requested_at}
-              />
-            </Link>
-          ))}
-        </div>
-      ) : (
-        <div className='p-4 text-center text-gray-500'>
-          No upcoming jobs found.
-        </div>
-      )}
-      <div className='mt-3'>
-        <LoadMore query={query} label='Show More' />
-      </div>
-    </>
+    <Panel title='Upcoming work' href='/applications?tab=accepted'>
+      <Loaded rows={3}>
+        <UpcomingList />
+      </Loaded>
+    </Panel>
   );
 }

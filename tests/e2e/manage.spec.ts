@@ -281,7 +281,7 @@ test("duplicates, closes, reopens and deletes a job", async () => {
 test("returns from the form with Cancel", async () => {
   const page = employerPage;
   await page.goto("/dashboard");
-  await page.getByRole("link", { name: /Post a Job/ }).click();
+  await page.getByRole("link", { name: "Post a job", exact: true }).click();
   await page.waitForURL("**/job/create");
   await page.getByRole("button", { name: "Cancel" }).click();
   await page.waitForURL("**/dashboard");

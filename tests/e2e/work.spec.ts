@@ -192,7 +192,7 @@ test("records earnings and shows real figures", async () => {
   const page = workerPage;
   await page.goto("/dashboard");
   await expect(page.getByText("1 job completed")).toBeVisible();
-  await page.getByRole("link", { name: /Earnings Report/ }).click();
+  await page.getByRole("link", { name: "Earnings", exact: true }).click();
   await page.waitForURL("**/earnings");
   await expect(page.getByRole("definition").first()).toHaveText("$30.00");
   await page.getByRole("button", { name: "Mark Received" }).click();

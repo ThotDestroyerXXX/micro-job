@@ -155,6 +155,8 @@ describe("exact addresses", () => {
     expectNoSecret(await caller.job.getSaved());
     expectNoSecret(await caller.dashboard.getDashboardData());
     expectNoSecret(await caller.dashboard.recentActivity());
+    expectNoSecret(await caller.dashboard.upcoming());
+    expectNoSecret(await caller.dashboard.needsAction());
   });
 });
 

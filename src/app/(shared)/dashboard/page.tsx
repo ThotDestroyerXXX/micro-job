@@ -1,5 +1,8 @@
 import { unlisted } from "@/lib/page-metadata";
-import { offsetPaging } from "@/lib/paging";
+import {
+  calculateProfileCompletion,
+  getMissingProfileFields,
+} from "@/lib/profile-completion";
 import { requireSession } from "@/lib/session";
 import { getDistanceUnit } from "@/modules/location/server/unit";
 import DashboardView from "@/modules/dashboard/ui/views/dashboard-view";
@@ -9,26 +12,27 @@ export const metadata = unlisted("Dashboard");
 
 export default async function Page() {
   const { user } = await requireSession();
-
-  const reputation = await getQueryClient().fetchQuery(
-    trpc.application.reputation.queryOptions()
-  );
   const queryClient = getQueryClient();
-  void queryClient.prefetchQuery(
-    trpc.dashboard.getDashboardData.queryOptions()
-  );
-  void queryClient.prefetchInfiniteQuery(
-    trpc.dashboard.recentActivity.infiniteQueryOptions({}, offsetPaging)
-  );
-  void queryClient.prefetchInfiniteQuery(
-    trpc.dashboard.upcoming.infiniteQueryOptions({}, offsetPaging)
-  );
+
+  // First, because it completes overdue work before the lists below read it
+  await queryClient.fetchQuery(trpc.application.reputation.queryOptions());
+  // The layout depends on whether the member is new
+  await queryClient.fetchQuery(trpc.dashboard.getDashboardData.queryOptions());
+  void queryClient.prefetchQuery(trpc.dashboard.needsAction.queryOptions());
+  void queryClient.prefetchQuery(trpc.dashboard.upcoming.queryOptions());
+  void queryClient.prefetchQuery(trpc.dashboard.recentActivity.queryOptions());
+  void queryClient.prefetchQuery(trpc.dashboard.postedJobs.queryOptions());
+  void queryClient.prefetchQuery(trpc.application.earnings.queryOptions());
 
   return (
     <HydrateClient>
       <DashboardView
-        user={user}
-        reputation={reputation}
+        profile={{
+          name: user.name,
+          image: user.image ?? null,
+          completion: calculateProfileCompletion(user),
+          missing: getMissingProfileFields(user),
+        }}
         unit={await getDistanceUnit()}
       />
     </HydrateClient>

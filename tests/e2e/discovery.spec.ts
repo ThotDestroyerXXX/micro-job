@@ -127,7 +127,7 @@ test("greets by the clock and recommends jobs", async () => {
     page.getByRole("heading", { name: `${greetingFor(hour)}, Sari` })
   ).toBeVisible();
   await expect(page.getByText(mondays.title)).toBeVisible();
-  await expect(page.getByText("100% match")).toBeVisible();
+  await expect(page.getByText(/^1 of 1 skill · /).first()).toBeVisible();
 });
 
 test("pauses recommendations and reminds a worker who is not taking work", async () => {
@@ -191,7 +191,10 @@ test("shows the employer the fit, and the worker what is coming", async () => {
   });
   await expect(upcoming).toContainText("Starts later");
   await upcoming.click();
-  await seekerPage.waitForURL("**/applications");
+  await seekerPage.waitForURL("**/applications?tab=accepted");
+  await expect(
+    seekerPage.getByRole("tab", { name: /^Accepted/ })
+  ).toHaveAttribute("aria-selected", "true");
 });
 
 test("asks for working hours but no weekday when posting", async () => {

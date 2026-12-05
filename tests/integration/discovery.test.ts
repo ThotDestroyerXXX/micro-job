@@ -309,7 +309,7 @@ describe("what the job page tells a worker", () => {
 });
 
 describe("upcoming work", () => {
-  it("is only accepted work, the soonest first", async () => {
+  it("is only accepted work, what comes next before what is over", async () => {
     const someone = await person();
     for (const [key, status] of [
       ["week", "accepted"],
@@ -328,7 +328,8 @@ describe("upcoming work", () => {
       [jobs.monday]
     );
     const { items } = await callerFor(someone).dashboard.upcoming();
-    expect(items.map((item) => item.job.id)).toEqual([jobs.monday, jobs.week]);
+    expect(items.map((item) => item.job.id)).toEqual([jobs.week, jobs.monday]);
+    expect(items[1].next.date).toBeNull();
   });
 });
 

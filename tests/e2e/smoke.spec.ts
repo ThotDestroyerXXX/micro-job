@@ -74,7 +74,7 @@ test("logs in with a username", async ({ browser }) => {
   const page = await newPage(browser, pageErrors);
   await login(page, employer);
   await page.goto("/dashboard");
-  await expect(page.getByText("Quick Actions")).toBeVisible();
+  await expect(page.getByText("Getting started")).toBeVisible();
   await page.context().close();
 });
 
@@ -576,7 +576,7 @@ test("saves availability, accepting status and skills", async () => {
 test("renders the signed-in pages", async () => {
   for (const [url, text] of [
     ["/profile", "Contact Information"],
-    ["/dashboard", "Upcoming Jobs"],
+    ["/dashboard", "Upcoming work"],
     ["/job/manage-applications", "My Jobs"],
     ["/saved", "Saved Jobs"],
     ["/applications", "My Applications"],

@@ -1,7 +1,11 @@
 import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
 import { availabilityOf, fitsDays } from "@/modules/job/server/availability";
 import { kilometresFrom } from "@/modules/job/server/search";
-import { freeDays } from "@/modules/job/utils/availability";
+import {
+  availabilityFit,
+  freeDays,
+  jobDays,
+} from "@/modules/job/utils/availability";
 import db from "@/db";
 import { notBlocked } from "@/modules/block/server/blocks";
 import { job, job_application, user } from "@/db/schema";
@@ -12,16 +16,22 @@ import {
   isListed,
   isNotDeleted,
 } from "@/modules/job/server/access";
+import { FILLED_STATUSES } from "@/modules/job/utils/application-rules";
+import { getJobStatus } from "@/modules/job/utils/job-status";
 import { and, asc, desc, eq, ne, notExists, or, sql, SQL } from "drizzle-orm";
-import { pageSchema, toPage } from "@/lib/paging";
+import { currentDay } from "@/lib/dates";
+import { nextWork, shiftDay, workDates } from "../utils/work-dates";
+import { listNeededActions } from "./needs-action";
 
 const normalize = (skill: string) => skill.trim().toLowerCase();
 
 /** How far from the profile's place a recommended job may be. */
 const NEARBY_KM = 50;
 const RECOMMENDED = 3;
-/** How many applications each dashboard list shows at a time. */
+/** How many rows each list of the dashboard shows. */
 const LISTED = 5;
+/** How far back the calendar still marks work. */
+const MARKED_BACK = 62;
 
 /**
  * Open jobs the user has not applied to: near the place on their profile (or
@@ -41,7 +51,8 @@ async function getRecommendedJobs(userId: string) {
   if (profile?.accepting === false) return { paused: true, jobs: [] };
 
   const userSkills = (profile?.skills ?? []).map((s) => normalize(s.name));
-  const free = freeDays(await availabilityOf(userId));
+  const availability = await availabilityOf(userId);
+  const free = freeDays(availability);
   const near =
     profile?.latitude != null && profile.longitude != null
       ? {
@@ -116,9 +127,29 @@ async function getRecommendedJobs(userId: string) {
         ...row,
         /** Null when no skill is shared */
         matchPercent: score > 0 ? Math.round((score / required) * 100) : null,
+        matchedSkills: score,
+        requiredSkills: required,
+        fits: !!availabilityFit(jobDays(row.job), availability)?.fits,
       };
     }),
   };
+}
+
+/** Nothing applied for and nothing posted yet. */
+async function isNewMember(userId: string) {
+  const [applied, posted] = await Promise.all([
+    db
+      .select({ id: job_application.id })
+      .from(job_application)
+      .where(eq(job_application.userId, userId))
+      .limit(1),
+    db
+      .select({ id: job.id })
+      .from(job)
+      .where(and(eq(job.userId, userId), isNotDeleted()))
+      .limit(1),
+  ]);
+  return applied.length === 0 && posted.length === 0;
 }
 
 const applicationColumns = {
@@ -127,47 +158,124 @@ const applicationColumns = {
   employer: user.name,
 };
 
-/** The user's own applications, with the job and employer name. */
-function applications() {
+/** The user's own applications that match, with the job and employer name. */
+function ownApplications(userId: string, where: SQL) {
   return db
     .select(applicationColumns)
     .from(job_application)
     .innerJoin(job, eq(job.id, job_application.jobId))
-    .innerJoin(user, eq(user.id, job.userId));
+    .innerJoin(user, eq(user.id, job.userId))
+    .where(and(eq(job_application.userId, userId), isNotDeleted(), where))
+    .orderBy(desc(job_application.applied_at), asc(job_application.id));
 }
 
-/** A page of the user's applications that match. */
-async function pageOfApplications(
-  userId: string,
-  cursor: number | null | undefined,
-  { where, order }: { where?: SQL; order: SQL[] }
-) {
+/**
+ * Accepted work that is not completed: what comes next first, then what is over
+ * but still open. Also every day of it, for the calendar.
+ */
+async function getUpcoming(userId: string, now = new Date()) {
   await settleCompletions({ userId });
-  const offset = cursor ?? 0;
-  const rows = await applications()
-    .where(and(eq(job_application.userId, userId), isNotDeleted(), where))
-    .orderBy(...order, asc(job_application.id))
-    .limit(LISTED + 1)
-    .offset(offset);
-  return toPage(rows, offset, LISTED);
+  const rows = await ownApplications(
+    userId,
+    eq(job_application.status, "accepted")
+  );
+  const items = rows
+    .map((row) => ({ ...row, next: nextWork(row.job, now) }))
+    .sort((a, b) => {
+      if (!a.next.date !== !b.next.date) return a.next.date ? -1 : 1;
+      const when = (item: typeof a) =>
+        item.next.date ?? item.job.start_date ?? "";
+      return when(a).localeCompare(when(b));
+    });
+
+  const from = shiftDay(currentDay(now), -MARKED_BACK);
+  const marked = new Set(rows.flatMap((row) => workDates(row.job, from)));
+
+  return {
+    items: items.slice(0, LISTED),
+    workDates: [...marked].sort(),
+  };
+}
+
+/**
+ * The jobs this member posted that still need looking after: taking
+ * applications, or with someone waiting or working.
+ */
+async function getPostedJobs(userId: string) {
+  await settleCompletions({ userId });
+
+  const countStatus = (...statuses: string[]) =>
+    sql<number>`count(*) filter (where ${job_application.status} in (${sql.join(
+      statuses.map((status) => sql`${status}`),
+      sql`, `
+    )}))`.mapWith(Number);
+  const pending = countStatus("applied");
+  const working = countStatus("accepted");
+  const today = currentDay();
+
+  const rows = await db
+    .select({
+      id: job.id,
+      title: job.title,
+      expiresAt: job.expires_at,
+      endDate: job.end_date,
+      isActive: job.is_active,
+      hiddenAt: job.hidden_at,
+      workersNeeded: job.workers_needed,
+      filled: countStatus(...FILLED_STATUSES),
+      pending,
+      working,
+    })
+    .from(job)
+    .leftJoin(job_application, eq(job_application.jobId, job.id))
+    .where(and(eq(job.userId, userId), isNotDeleted()))
+    .groupBy(job.id)
+    .having(
+      sql`(${job.is_active} is not false and ${job.expires_at} >= ${today})
+        or ${pending} > 0 or ${working} > 0`
+    )
+    .orderBy(sql`${pending} desc`, asc(job.expires_at), asc(job.id))
+    .limit(LISTED);
+
+  return {
+    items: rows.map(({ endDate, isActive, hiddenAt, ...row }) => ({
+      ...row,
+      hidden: !!hiddenAt,
+      status: getJobStatus(
+        row.expiresAt,
+        endDate,
+        row.filled,
+        isActive,
+        row.working
+      ).status,
+    })),
+  };
 }
 
 export const dashboardRouter = createTRPCRouter({
-  getDashboardData: protectedProcedure.query(async ({ ctx }) => ({
-    recommended: await getRecommendedJobs(ctx.userId),
+  getDashboardData: protectedProcedure.query(async ({ ctx }) => {
+    const [recommended, isNew] = await Promise.all([
+      getRecommendedJobs(ctx.userId),
+      isNewMember(ctx.userId),
+    ]);
+    return { recommended, isNew };
+  }),
+
+  needsAction: protectedProcedure.query(async ({ ctx }) => ({
+    items: await listNeededActions(ctx.userId),
   })),
 
-  recentActivity: protectedProcedure.input(pageSchema).query(({ input, ctx }) =>
-    pageOfApplications(ctx.userId, input.cursor, {
-      order: [desc(job_application.applied_at)],
-    })
-  ),
+  upcoming: protectedProcedure.query(({ ctx }) => getUpcoming(ctx.userId)),
 
-  upcoming: protectedProcedure.input(pageSchema).query(({ input, ctx }) =>
-    pageOfApplications(ctx.userId, input.cursor, {
-      // Accepted work that is not completed, the soonest first
-      where: eq(job_application.status, "accepted"),
-      order: [asc(job.start_date), asc(job_application.applied_at)],
-    })
-  ),
+  /** The latest applications; accepted work is listed as upcoming */
+  recentActivity: protectedProcedure.query(async ({ ctx }) => {
+    await settleCompletions({ userId: ctx.userId });
+    const items = await ownApplications(
+      ctx.userId,
+      ne(job_application.status, "accepted")
+    ).limit(LISTED);
+    return { items };
+  }),
+
+  postedJobs: protectedProcedure.query(({ ctx }) => getPostedJobs(ctx.userId)),
 });

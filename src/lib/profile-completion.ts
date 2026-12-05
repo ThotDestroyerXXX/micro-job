@@ -65,9 +65,3 @@ export function getMissingProfileFields(user: Session["user"]): string[] {
       .filter((name, index, arr) => arr.indexOf(name) === index)
   );
 }
-
-export function progressColor(percentage: number): string {
-  if (percentage < 33) return "bg-red-500";
-  if (percentage < 66) return "bg-yellow-500";
-  return "bg-green-500";
-}

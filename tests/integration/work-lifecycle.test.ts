@@ -359,6 +359,8 @@ describe("reviews", () => {
       await callerFor(worker).dashboard.getDashboardData(),
       await callerFor(worker).dashboard.recentActivity(),
       await callerFor(worker).dashboard.upcoming(),
+      await callerFor(worker).dashboard.needsAction(),
+      await callerFor(worker).dashboard.postedJobs(),
       await callerFor(worker).user.reviews({ userId: worker }),
       await callerFor(worker).application.reputation(),
       await callerFor(worker).job.getOne({ jobId }),

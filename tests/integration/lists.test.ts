@@ -158,7 +158,7 @@ describe("long lists", () => {
     expect((await mine.mine({ tab: "closed" })).items).toHaveLength(2);
   });
 
-  it("page saved jobs, open jobs and the dashboard", async () => {
+  it("page saved jobs and open jobs, and keep the dashboard short", async () => {
     const [owner, viewer] = [await person(), await person()];
     for (const index of times(22)) {
       const jobId = await addJob(owner, index);
@@ -183,14 +183,13 @@ describe("long lists", () => {
       new Set([...profile.openJobs, ...rest.items].map((job) => job.id)).size
     ).toBe(22);
 
-    for (const list of ["upcoming", "recentActivity"] as const) {
-      const read = await readAll(
-        (cursor) => callerFor(viewer).dashboard[list]({ cursor }),
-        (item) => item.job_application.id
-      );
-      expect(read.sizes, list).toEqual([5, 2]);
-      expect(new Set(read.found).size).toBe(7);
+    // The dashboard shows the first few and links to the rest
+    const dashboard = callerFor(viewer).dashboard;
+    expect((await dashboard.upcoming()).items).toHaveLength(5);
+    for (const index of times(7)) {
+      await addApplication(await addJob(owner, 100 + index), viewer);
     }
+    expect((await dashboard.recentActivity()).items).toHaveLength(5);
   });
 
   it("count every review, not only those shown", async () => {

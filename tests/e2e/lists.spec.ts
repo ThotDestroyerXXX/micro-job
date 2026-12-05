@@ -144,15 +144,24 @@ test("loads more saved jobs and notifications", async () => {
   await page.keyboard.press("Escape");
 });
 
-test("shows more on the dashboard", async () => {
+test("keeps the dashboard short, with the rest a click away", async () => {
   const page = handPage;
   await page.goto("/dashboard");
   await page.waitForLoadState("networkidle");
-  const upcoming = page.getByRole("link", { name: /Starts later/ });
-  await expect(upcoming).toHaveCount(5);
-  await more(page, "Show More").last().click();
-  await expect(upcoming).toHaveCount(7);
+  await expect(page.getByRole("link", { name: /Starts later/ })).toHaveCount(5);
+
+  // 12 unpaid pieces of work and one conversation: five show at first
+  const needed = page.getByRole("region", { name: "Needs your action" });
+  await expect(needed.getByRole("listitem")).toHaveCount(5);
+  await needed.getByRole("button", { name: "Show all (13)" }).click();
+  await expect(needed.getByRole("listitem")).toHaveCount(13);
   await expectNoSidewaysScroll(page);
+
+  await page.getByRole("link", { name: "View all: Upcoming work" }).click();
+  await expect(page.getByRole("tab", { name: "Accepted (7)" })).toHaveAttribute(
+    "aria-selected",
+    "true"
+  );
 });
 
 test("loads earlier chat messages", async () => {

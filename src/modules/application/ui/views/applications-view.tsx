@@ -16,9 +16,11 @@ import { useTRPC } from "@/trpc/client";
 import { APPLICATION_TABS, ApplicationTab } from "../../config/lists";
 import EngagementPanel from "../components/engagement-panel";
 
-export default function ApplicationsView() {
+export default function ApplicationsView({
+  initialTab,
+}: Readonly<{ initialTab: ApplicationTab }>) {
   const trpc = useTRPC();
-  const [tab, setTab] = useState<ApplicationTab>("all");
+  const [tab, setTab] = useState<ApplicationTab>(initialTab);
   // The previous tab stays on screen while the next one loads
   const shownTab = useDeferredValue(tab);
   const query = useSuspenseInfiniteQuery(

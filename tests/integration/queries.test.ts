@@ -170,6 +170,7 @@ describe("saving and recommendations", () => {
     );
     const dashboard = callerFor(viewer).dashboard;
     expect((await dashboard.upcoming()).items).toHaveLength(1);
-    expect((await dashboard.recentActivity()).items).toHaveLength(1);
+    // The accepted application is listed there, not repeated here
+    expect((await dashboard.recentActivity()).items).toHaveLength(0);
   });
 });
