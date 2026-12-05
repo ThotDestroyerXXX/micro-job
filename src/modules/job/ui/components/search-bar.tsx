@@ -1,8 +1,10 @@
 "use client";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -10,6 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { DistanceUnit, RADIUS_OPTIONS } from "@/lib/geo";
 import PlaceSearch from "@/modules/location/ui/place-search";
 import { JobListFilters } from "../../config/job-list.config";
@@ -29,6 +32,7 @@ export default function SearchBar({
   /** For the radius and remote options; they search at once unless given */
   onOptionChange?: (changes: Partial<JobListFilters>) => void;
 }>) {
+  const remoteId = useId();
   const [q, setQ] = useState(filters.q);
   const [where, setWhere] = useState({
     place: filters.place,
@@ -47,13 +51,13 @@ export default function SearchBar({
     <form
       onSubmit={submit}
       role='search'
-      className='rounded-xl bg-white p-3 shadow-lg space-y-3'
+      className='space-y-3 rounded-md border bg-card p-3'
     >
-      <div className='flex flex-col gap-3 md:flex-row'>
+      <div className='flex flex-col gap-2 md:flex-row'>
         <Input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder='What? e.g. gardening, tutoring'
+          placeholder='What? For example gardening or tutoring'
           aria-label='What job are you looking for?'
           maxLength={100}
           className='bg-white md:flex-1'
@@ -72,14 +76,14 @@ export default function SearchBar({
             }
           />
         </div>
-        <Button type='submit'>
-          <Search className='h-4 w-4 mr-2' />
+        <Button type='submit' size='lg'>
+          <Search />
           Search
         </Button>
       </div>
 
       {located && (
-        <div className='flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-gray-600'>
+        <div className='flex flex-wrap items-center gap-x-5 gap-y-2 text-sm'>
           <div className='flex items-center gap-2'>
             Within
             <Select
@@ -99,30 +103,33 @@ export default function SearchBar({
                 ))}
               </SelectContent>
             </Select>
+            <ToggleGroup
+              type='single'
+              variant='outline'
+              size='sm'
+              value={unit}
+              // Pressing the chosen one again would otherwise choose neither
+              onValueChange={(value) =>
+                value && onUnitChange(value as DistanceUnit)
+              }
+              aria-label='Distance unit'
+            >
+              <ToggleGroupItem value='km'>km</ToggleGroupItem>
+              <ToggleGroupItem value='mi'>mi</ToggleGroupItem>
+            </ToggleGroup>
           </div>
-          <div className='flex overflow-hidden rounded-md border'>
-            {(["km", "mi"] as const).map((option) => (
-              <button
-                key={option}
-                type='button'
-                aria-pressed={unit === option}
-                onClick={() => onUnitChange(option)}
-                className={`px-3 py-1 ${unit === option ? "bg-gray-900 text-white" : "bg-white"}`}
-              >
-                {option}
-              </button>
-            ))}
-          </div>
-          <label className='flex items-center gap-2'>
-            <input
-              type='checkbox'
+          <div className='flex items-center gap-2'>
+            <Checkbox
+              id={remoteId}
               checked={filters.includeRemote}
-              onChange={(e) =>
-                onOptionChange({ includeRemote: e.target.checked })
+              onCheckedChange={(checked) =>
+                onOptionChange({ includeRemote: checked === true })
               }
             />
-            Include remote jobs
-          </label>
+            <Label htmlFor={remoteId} className='font-normal'>
+              Include remote jobs
+            </Label>
+          </div>
         </div>
       )}
     </form>

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { DashboardProfile } from "../../utils/profile";
-import { ActionRow, Panel, Rows } from "../components/panel";
+import { ActionRow, Panel, Rows } from "@/components/panel";
 
 /** What a member with no work yet sees in place of empty lists. */
 export default function GettingStarted({

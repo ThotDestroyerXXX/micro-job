@@ -12,9 +12,10 @@ import {
 } from "@/modules/application/ui/components/engagement-dialogs";
 import { useTRPC } from "@/trpc/client";
 import { Action, actionKey } from "../../utils/actions";
-import { money, weekdayDate } from "../../utils/text";
-import Loaded from "../components/loaded";
-import { ActionRow, EmptyLine, Panel, Rows } from "../components/panel";
+import { money } from "@/lib/money";
+import { weekdayDate } from "../../utils/text";
+import Loaded from "@/components/loaded";
+import { ActionRow, EmptyLine, Panel, Rows } from "@/components/panel";
 
 /** How many are shown before "Show all". */
 const SHOWN = 5;

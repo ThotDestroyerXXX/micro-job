@@ -10,8 +10,9 @@ import {
 import type { DistanceUnit } from "@/lib/geo";
 import { areaLabel } from "@/lib/utils";
 import { useTRPC } from "@/trpc/client";
-import { pay, recommendationReason } from "../../utils/text";
-import { EmptyLine, LinkRow, Panel, Rows } from "../components/panel";
+import { pay } from "@/lib/money";
+import { recommendationReason } from "../../utils/text";
+import { EmptyLine, LinkRow, Panel, Rows } from "@/components/panel";
 
 /** Suggestions. The dashboard has loaded them before it shows. */
 export default function RecommendedJob({

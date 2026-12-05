@@ -11,8 +11,8 @@ import {
 import { cn, formatDateShort } from "@/lib/utils";
 import { getApplicationStatusColor } from "@/modules/job/utils/job-status";
 import { useTRPC } from "@/trpc/client";
-import Loaded from "../components/loaded";
-import { EmptyLine, LinkRow, Panel, Rows } from "../components/panel";
+import Loaded from "@/components/loaded";
+import { EmptyLine, LinkRow, Panel, Rows } from "@/components/panel";
 
 const TURNED_DOWN = ["rejected", "cancelled"];
 

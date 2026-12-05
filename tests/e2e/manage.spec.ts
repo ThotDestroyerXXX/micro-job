@@ -127,7 +127,7 @@ test("posts a job with photos and chooses the cover", async () => {
   await page.goto("/job");
   await expect(
     page
-      .locator(`a[href="/job/${jobId}"] img[src*="res.cloudinary.com"]`)
+      .locator(`[data-job="${jobId}"] img[src*="res.cloudinary.com"]`)
       .first()
   ).toBeVisible();
 });

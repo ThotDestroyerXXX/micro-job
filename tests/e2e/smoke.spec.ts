@@ -212,7 +212,7 @@ test("searches by keyword and place from the home page", async ({
   await expect(remote).toBeHidden();
   // An American browser starts with miles; the choice can be changed
   await expect(page.getByText("· < 1 mi")).toBeVisible();
-  await page.getByRole("button", { name: "km", exact: true }).click();
+  await page.getByRole("radio", { name: "km", exact: true }).click();
   await expect(page.getByText("· < 1 km")).toBeVisible();
 
   await page.getByLabel("Include remote jobs").check();
@@ -274,12 +274,12 @@ test("loads the job list one page at a time", async () => {
   const page = workerPage;
   await page.goto("/job");
   await expect(
-    page.getByText(/^Showing 12 of \d+ available jobs$/)
+    page.getByRole("status").filter({ hasText: /^\d+ jobs$/ })
   ).toBeVisible();
-  const cards = page.locator('a[href^="/job/"] [data-slot="card"]');
+  const cards = page.locator("[data-job]");
   await expect(cards).toHaveCount(12);
 
-  await page.getByRole("button", { name: "Load More Opportunities" }).click();
+  await page.getByRole("button", { name: "Load more" }).click();
   await expect(cards).not.toHaveCount(12);
   await expect(page.getByText("E2E filler 14", { exact: true })).toBeVisible();
 
@@ -298,7 +298,7 @@ test("remembers a saved job", async () => {
 
   // Both the list and the detail page show it after a reload
   await page.goto("/job");
-  const card = page.locator(`a[href="/job/${jobId}"]`);
+  const card = page.locator(`[data-job="${jobId}"]`);
   const savedCard = card.getByRole("button", {
     name: "Remove from saved jobs",
   });
@@ -481,7 +481,7 @@ test("closes the job once its position is filled", async ({ browser }) => {
     page.getByRole("button", { name: "Position Filled" })
   ).toBeDisabled();
   await page.goto("/job");
-  await page.getByText("Find Your Next Side Job").waitFor();
+  await page.getByRole("heading", { name: "Find work" }).waitFor();
   await expect(page.getByText(jobTitle)).toBeHidden();
   await page.context().close();
 });

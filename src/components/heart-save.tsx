@@ -2,6 +2,7 @@
 import { Heart } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
+import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
 import { useToggleSaveJob } from "@/modules/job/hooks/use-job-hook";
 
@@ -19,25 +20,24 @@ export default function HeartSave({
   return (
     <Button
       variant='ghost'
-      size='sm'
+      size='icon'
       aria-label={isSaved ? "Remove from saved jobs" : "Save job"}
       aria-pressed={isSaved}
       disabled={isPending}
       onClick={(e) => {
-        // The heart sits inside the card's link
+        // The heart may sit inside a link
         e.stopPropagation();
         e.preventDefault();
         if (!session && !isLoadingSession) return router.push("/login");
         toggle(jobId);
       }}
-      className='p-2 hover:bg-red-50 shrink-0 transition-colors'
+      className='size-8 shrink-0'
     >
       <Heart
-        className={`h-5 w-5 transition-colors ${
-          isSaved
-            ? "text-red-500 fill-red-500 hover:text-red-600 hover:fill-red-600"
-            : "text-gray-400 hover:text-red-500"
-        }`}
+        className={cn(
+          "size-5",
+          isSaved ? "fill-red-600 text-red-600" : "text-muted-foreground"
+        )}
       />
     </Button>
   );

@@ -1,11 +1,8 @@
 "use client";
 import { useEffect, useRef } from "react";
 import L from "leaflet";
-import "leaflet/dist/leaflet.css";
 import type { Coordinates } from "@/lib/geo";
-
-const ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors | <a href="https://www.geoapify.com/">Powered by Geoapify</a>';
+import { addTiles, MAP_COLOR } from "./map-base";
 
 /** Browser only: import through `location-map`. */
 export default function LeafletMap({
@@ -22,13 +19,10 @@ export default function LeafletMap({
       position,
       exact ? 16 : 13
     );
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      attribution: ATTRIBUTION,
-    }).addTo(map);
+    addTiles(map);
 
     // A pin for the real spot; a wide circle when only the area is known
-    const style = { color: "#7c3aed", fillOpacity: exact ? 0.9 : 0.15 };
+    const style = { color: MAP_COLOR, fillOpacity: exact ? 0.9 : 0.15 };
     if (exact) L.circleMarker(position, { ...style, radius: 9 }).addTo(map);
     else L.circle(position, { ...style, radius: 900 }).addTo(map);
 
@@ -42,7 +36,7 @@ export default function LeafletMap({
       ref={ref}
       role='img'
       aria-label={exact ? "Map of the job address" : "Map of the job area"}
-      className='relative z-0 h-64 w-full overflow-hidden rounded-lg'
+      className='relative z-0 h-64 w-full overflow-hidden rounded-md border'
     />
   );
 }

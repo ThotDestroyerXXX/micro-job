@@ -11,8 +11,8 @@ import {
 import type { JobStatus } from "@/modules/job/utils/job-status";
 import { useTRPC } from "@/trpc/client";
 import { weekdayDate } from "../../utils/text";
-import Loaded from "../components/loaded";
-import { EmptyLine, LinkRow, Panel, Rows } from "../components/panel";
+import Loaded from "@/components/loaded";
+import { EmptyLine, LinkRow, Panel, Rows } from "@/components/panel";
 
 const STATES: Record<JobStatus, string> = {
   active: "Open",

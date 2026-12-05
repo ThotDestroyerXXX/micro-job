@@ -1,15 +1,14 @@
 "use client";
 import Link from "next/link";
 import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
-import { Heart } from "lucide-react";
 import LoadMore from "@/components/load-more";
-import { Badge } from "@/components/ui/badge";
+import PageHeader from "@/components/page-header";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Empty, EmptyContent, EmptyDescription } from "@/components/ui/empty";
 import { loadedItems, offsetPaging } from "@/lib/paging";
 import { useTRPC } from "@/trpc/client";
-import JobCard from "../components/job-card";
 import { CLOSED_LABELS } from "../../utils/application-rules";
+import JobRow, { JobRows } from "../components/job-row";
 
 export default function SavedJobsView() {
   const trpc = useTRPC();
@@ -19,44 +18,41 @@ export default function SavedJobsView() {
   const saved = loadedItems(query.data.pages, (item) => item.job.id);
 
   return (
-    <div className='min-h-screen max-w-7xl mx-auto p-4 sm:p-6'>
-      <h1 className='text-3xl font-bold text-gray-900 mb-2'>Saved Jobs</h1>
-      <p className='text-gray-600 mb-8'>Jobs you marked with a heart.</p>
+    <main className='mx-auto min-h-screen max-w-4xl space-y-4 p-4 sm:p-6'>
+      <PageHeader
+        title='Saved jobs'
+        description='Jobs you marked with a heart.'
+      />
 
       {saved.length === 0 ? (
-        <Card className='p-12 text-center border-0 shadow-lg bg-white items-center'>
-          <Heart className='h-12 w-12 text-gray-300' />
-          <p className='text-gray-600'>You have not saved any jobs yet.</p>
-          <Button asChild>
-            <Link href='/job'>Browse jobs</Link>
-          </Button>
-        </Card>
+        <Empty className='rounded-md border bg-card'>
+          <EmptyDescription>You have not saved any jobs yet.</EmptyDescription>
+          <EmptyContent>
+            <Button asChild>
+              <Link href='/job'>Browse jobs</Link>
+            </Button>
+          </EmptyContent>
+        </Empty>
       ) : (
-        <div className='space-y-8'>
-          <div className='grid grid-cols-1 xl:grid-cols-2 gap-8'>
+        <>
+          <JobRows label='Saved jobs'>
             {saved.map((item) => (
-              <Link
+              <JobRow
                 key={item.job.id}
-                href={`/job/${item.job.id}`}
-                className='relative block'
-              >
-                {item.closedReason && (
-                  <Badge className='absolute -top-2 left-4 z-10 bg-gray-700 text-white'>
-                    {CLOSED_LABELS[item.closedReason]}
-                  </Badge>
-                )}
-                <JobCard
-                  job={item.job}
-                  userJob={item.user}
-                  viewMode='grid'
-                  isSaved={item.isSaved}
-                />
-              </Link>
+                job={item.job}
+                employer={item.user}
+                isSaved={item.isSaved}
+                note={
+                  item.closedReason
+                    ? CLOSED_LABELS[item.closedReason]
+                    : undefined
+                }
+              />
             ))}
-          </div>
-          <LoadMore query={query} />
-        </div>
+          </JobRows>
+          <LoadMore query={query} label='Load more' />
+        </>
       )}
-    </div>
+    </main>
   );
 }

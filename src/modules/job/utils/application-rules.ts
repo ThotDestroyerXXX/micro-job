@@ -13,10 +13,10 @@ export const CLOSED_MESSAGES: Record<ClosedReason, string> = {
 };
 
 export const CLOSED_LABELS: Record<ClosedReason, string> = {
-  removed: "Not Available",
-  inactive: "Applications Closed",
-  expired: "Deadline Passed",
-  filled: "Position Filled",
+  removed: "Not available",
+  inactive: "Applications closed",
+  expired: "Deadline passed",
+  filled: "Position filled",
 };
 
 /** Why a job takes no new applications, or null while it is open. */

@@ -21,7 +21,7 @@ export default async function Navbar() {
   return (
     <>
       <header className='fixed inset-x-0 top-0 z-50 border-b bg-white'>
-        <div className='mx-auto flex h-18 w-full max-w-7xl items-center gap-3 px-4 sm:gap-4 sm:px-6'>
+        <div className='mx-auto flex h-18 w-full max-w-7xl items-center gap-3 px-4 sm:gap-4 sm:px-6 [body:has([data-wide])_&]:max-w-[100rem]'>
           <Link href='/' className='font-baumans shrink-0 text-2xl'>
             MicroJob
           </Link>

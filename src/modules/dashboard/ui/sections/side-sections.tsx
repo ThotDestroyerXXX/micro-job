@@ -10,9 +10,10 @@ import Rating from "@/components/rating";
 import UserAvatar from "@/components/user-avatar";
 import { useTRPC } from "@/trpc/client";
 import type { DashboardProfile } from "../../utils/profile";
-import { earningsSummary, money } from "../../utils/text";
-import Loaded from "../components/loaded";
-import { Panel } from "../components/panel";
+import { money } from "@/lib/money";
+import { earningsSummary } from "../../utils/text";
+import Loaded from "@/components/loaded";
+import { Panel } from "@/components/panel";
 
 function Records() {
   const trpc = useTRPC();

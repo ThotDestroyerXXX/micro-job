@@ -11,9 +11,9 @@ import {
 import { areaLabel, cn } from "@/lib/utils";
 import { getApplicationStatusColor } from "@/modules/job/utils/job-status";
 import { useTRPC } from "@/trpc/client";
-import { pay } from "../../utils/text";
-import Loaded from "../components/loaded";
-import { EmptyLine, LinkRow, Panel, Rows } from "../components/panel";
+import { pay } from "@/lib/money";
+import Loaded from "@/components/loaded";
+import { EmptyLine, LinkRow, Panel, Rows } from "@/components/panel";
 
 // How accepted work stands, in the words of this list. The marked ones wait for
 // somebody

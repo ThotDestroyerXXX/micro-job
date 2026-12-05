@@ -6,9 +6,9 @@ const Block = ({ className }: Readonly<{ className: string }>) => (
 
 export function JobListSkeleton() {
   return (
-    <div className='grid grid-cols-1 xl:grid-cols-2 gap-8' aria-label='Loading'>
+    <div className='space-y-2' aria-label='Loading'>
       {[0, 1, 2, 3].map((item) => (
-        <Block key={item} className='h-64' />
+        <Block key={item} className='h-32' />
       ))}
     </div>
   );

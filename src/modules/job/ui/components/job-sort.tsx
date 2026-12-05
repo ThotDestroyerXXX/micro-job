@@ -1,11 +1,11 @@
 "use client";
 import {
-  Popover,
-  PopoverTrigger,
-  PopoverContent,
-} from "@/components/ui/popover";
-import { ChevronDown } from "lucide-react";
-import { Button } from "@/components/ui/button";
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { jobSortOptions } from "@/constant";
 import {
   effectiveSort,
@@ -21,42 +21,34 @@ export default function JobSort({
   filters: JobListFilters;
   onSort: (sort: SortOption) => void;
 }>) {
-  const current = effectiveSort(filters);
+  // Relevance means nothing without words to be relevant to
   const options = jobSortOptions.filter(
     (option) => option.value !== "relevance" || filters.q
   );
 
   return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <Button variant='outline' className='bg-white shadow-sm'>
-          Sort by
-          <ChevronDown className='h-4 w-4 ml-2' />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className='w-56' align='start'>
-        <div className='space-y-2'>
-          {options.map((option) => {
-            const needsPlace = option.value === "nearest" && !hasPlace(filters);
-            return (
-              <Button
-                key={option.value}
-                variant={current === option.value ? "default" : "ghost"}
-                className='w-full justify-start text-left p-3 h-auto'
-                disabled={needsPlace}
-                onClick={() => onSort(option.value)}
-              >
-                <div>
-                  <div className='font-medium'>{option.label}</div>
-                  <div className='text-xs'>
-                    {needsPlace ? "Choose a place first" : option.desc}
-                  </div>
-                </div>
-              </Button>
-            );
-          })}
-        </div>
-      </PopoverContent>
-    </Popover>
+    <Select
+      value={effectiveSort(filters)}
+      onValueChange={(value) => onSort(value as SortOption)}
+    >
+      <SelectTrigger className='w-36 bg-card' aria-label='Sort by'>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent align='end'>
+        {options.map((option) => {
+          const needsPlace = option.value === "nearest" && !hasPlace(filters);
+          return (
+            <SelectItem
+              key={option.value}
+              value={option.value}
+              disabled={needsPlace}
+            >
+              {option.label}
+              {needsPlace && " (choose a place)"}
+            </SelectItem>
+          );
+        })}
+      </SelectContent>
+    </Select>
   );
 }

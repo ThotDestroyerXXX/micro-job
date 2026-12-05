@@ -122,11 +122,11 @@ test("loads more saved jobs and notifications", async () => {
   await page.waitForLoadState("networkidle");
   const cards = page.getByRole("heading", { name: /^Listed \d\d$/ });
   await expect(cards).toHaveCount(20);
-  await more(page).click();
+  await more(page, "Load more").click();
   await expect(cards).toHaveCount(25);
   // A heart still answers at once on the second page
   await page
-    .getByRole("link")
+    .locator("[data-job]")
     .filter({ has: page.getByRole("heading", { name: "Listed 24" }) })
     .getByRole("button")
     .first()

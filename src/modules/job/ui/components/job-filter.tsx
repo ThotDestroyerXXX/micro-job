@@ -1,5 +1,6 @@
 "use client";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { SlidersHorizontal } from "lucide-react";
+import { Panel } from "@/components/panel";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -7,24 +8,19 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { Filter } from "lucide-react";
 import FilterContent, { FilterProps } from "./filter-content";
 
 /** The filter column on wide screens. */
 export default function JobFilter(props: Readonly<FilterProps>) {
   return (
-    <div className='hidden lg:block w-80 shrink-0'>
-      <Card className='sticky top-24 shadow-lg border-0 bg-white/90 backdrop-blur-sm'>
-        <CardHeader>
-          <CardTitle className='flex items-center gap-2 text-lg'>
-            <Filter className='h-5 w-5 text-blue-600' />
-            Refine Your Search
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <FilterContent {...props} />
-        </CardContent>
-      </Card>
+    <div className='max-lg:hidden'>
+      <div className='sticky top-24'>
+        <Panel title='Filters'>
+          <div className='p-4'>
+            <FilterContent {...props} />
+          </div>
+        </Panel>
+      </div>
     </div>
   );
 }
@@ -34,13 +30,13 @@ export function JobFilterSheet(props: Readonly<FilterProps>) {
   return (
     <Sheet>
       <SheetTrigger asChild>
-        <Button variant='outline' className='bg-white shadow-sm lg:hidden'>
-          <Filter className='h-4 w-4 mr-2' />
+        <Button variant='outline' className='lg:hidden'>
+          <SlidersHorizontal />
           Filters
         </Button>
       </SheetTrigger>
       <SheetContent aria-describedby={undefined}>
-        <SheetTitle>Refine your search</SheetTitle>
+        <SheetTitle>Filters</SheetTitle>
         <FilterContent {...props} />
       </SheetContent>
     </Sheet>

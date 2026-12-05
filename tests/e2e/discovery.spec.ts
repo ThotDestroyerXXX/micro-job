@@ -97,7 +97,7 @@ test("filters jobs by experience and free days", async () => {
   await page.waitForURL("**level=Entry**");
   await expect(heading(midweek.title)).toBeHidden();
   await expect(heading(mondays.title)).toBeVisible();
-  await page.getByRole("button", { name: "Clear All Filters" }).click();
+  await page.getByRole("button", { name: "Clear filters" }).click();
   await expect(heading(midweek.title)).toBeVisible();
 
   const fits = page.getByLabel("Fits my availability");

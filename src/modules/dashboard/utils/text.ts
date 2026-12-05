@@ -1,13 +1,6 @@
 /** The dashboard's sentences and sums. No database here. */
 import { DistanceUnit, formatDistance } from "@/lib/geo";
 
-export const money = (amount: number | string | null) =>
-  `$${Number(amount ?? 0).toFixed(2)}`;
-
-/** What a job pays, as a row shows it. */
-export const pay = (amount: number | string | null, type: string | null) =>
-  type === "Hourly" ? `${money(amount)}/hr` : money(amount);
-
 /** A calendar day written "yyyy-MM-dd", with its weekday: "Tue, Dec 8". */
 export const weekdayDate = (day: string) =>
   new Date(`${day}T00:00:00Z`).toLocaleDateString("en-US", {

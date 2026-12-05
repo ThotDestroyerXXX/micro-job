@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { DistanceUnit } from "@/lib/geo";
 import { jobListPaging } from "@/modules/job/config/job-list.config";
-import JobCard from "@/modules/job/ui/components/job-card";
+import JobRow, { JobRows } from "@/modules/job/ui/components/job-row";
 import { useTRPC } from "@/trpc/client";
 import { homeJobsInput, HomeLocation } from "../../config/home.config";
 
@@ -56,19 +56,17 @@ function Jobs({ near, unit }: Readonly<Props>) {
   }
 
   return (
-    <div className='grid grid-cols-1 lg:grid-cols-2 gap-6'>
+    <JobRows label='Jobs'>
       {jobs.map((item) => (
-        <Link key={item.job.id} href={`/job/${item.job.id}`}>
-          <JobCard
-            job={item.job}
-            userJob={item.user}
-            viewMode='grid'
-            isSaved={item.isSaved}
-            distanceKm={item.distanceKm}
-            unit={unit}
-          />
-        </Link>
+        <JobRow
+          key={item.job.id}
+          job={item.job}
+          employer={item.user}
+          isSaved={item.isSaved}
+          distanceKm={item.distanceKm}
+          unit={unit}
+        />
       ))}
-    </div>
+    </JobRows>
   );
 }

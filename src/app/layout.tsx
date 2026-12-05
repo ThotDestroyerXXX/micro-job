@@ -54,7 +54,10 @@ export default function RootLayout({
     >
       <body className='font-sans antialiased bg-gray-50'>
         <TRPCProvider>
-          <div className='w-full max-w-7xl mx-auto'>{children}</div>
+          {/* A page marked `data-wide` may use more of a large screen */}
+          <div className='mx-auto w-full max-w-7xl has-[[data-wide]]:max-w-[100rem]'>
+            {children}
+          </div>
           <Toaster
             richColors
             expand={true}
