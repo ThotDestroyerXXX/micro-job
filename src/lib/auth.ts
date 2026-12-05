@@ -6,6 +6,7 @@ import { admin, emailOTP, username } from "better-auth/plugins";
 import { sendEmail } from "@/lib/send-email";
 import { EmailTemplate } from "@/components/email-template";
 import { nextCookies } from "better-auth/next-js";
+import { MUST_AGREE, TERMS_VERSION } from "@/modules/legal/config/legal";
 
 // `input: false` means sign-up and update-user requests cannot set the field.
 // These are only changed by the server (through tRPC, or not at all).
@@ -73,10 +74,25 @@ export const auth = betterAuth({
     // upload. The auth API would accept any address.
     user: {
       create: {
-        before: async (data) => ({ data: { ...data, image: null } }),
+        // Nobody gets an account without agreeing to the terms in force
+        before: async (data) => {
+          const { termsVersion } = data as { termsVersion?: string };
+          if (termsVersion !== TERMS_VERSION) {
+            throw new APIError("BAD_REQUEST", { message: MUST_AGREE });
+          }
+          return {
+            data: { ...data, image: null, termsAcceptedAt: new Date() },
+          };
+        },
       },
       update: {
         before: async (data) => {
+          // Agreeing again goes through our own procedure, which notes when
+          if ("termsVersion" in data) {
+            throw new APIError("BAD_REQUEST", {
+              message: "Agree to the terms with the button on the site.",
+            });
+          }
           if (data.image) {
             throw new APIError("BAD_REQUEST", {
               message: "Change your photo from the profile page.",
@@ -96,6 +112,9 @@ export const auth = betterAuth({
       skills: { type: "string[]", ...readOnly },
       // Never verified; changed through our own procedure
       phoneNumber: { type: "string", ...readOnly },
+      // Sent when signing up; afterwards only the server changes it
+      termsVersion: { type: "string", required: false },
+      termsAcceptedAt: { type: "date", ...readOnly },
     },
   },
   plugins: [

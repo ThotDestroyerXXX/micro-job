@@ -8,6 +8,8 @@ import { jobListPaging } from "@/modules/job/config/job-list.config";
 import { getDistanceUnit } from "@/modules/location/server/unit";
 import { getQueryClient, HydrateClient, trpc } from "@/trpc/server";
 
+export const metadata = { alternates: { canonical: "/" } };
+
 export default async function Home() {
   const session = await getSession();
   const unit = await getDistanceUnit();

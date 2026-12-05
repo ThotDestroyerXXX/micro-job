@@ -1,4 +1,5 @@
 import { getSession } from "@/lib/session";
+import { AGREE_FIRST, TERMS_VERSION } from "@/modules/legal/config/legal";
 import { headers } from "next/headers";
 import { initTRPC, TRPCError } from "@trpc/server";
 import { cache } from "react";
@@ -26,14 +27,20 @@ export const createTRPCContext = cache(async () => {
     userRole: session?.user.role ?? null,
     isBanned: isBanned(session?.user),
     emailVerified: session?.user.emailVerified ?? false,
+    termsAccepted: session?.user.termsVersion === TERMS_VERSION,
     ip: await clientAddress(),
   };
 });
 
 type RequestContext = Awaited<ReturnType<typeof createTRPCContext>>;
-export type Context = Omit<RequestContext, "ip" | "emailVerified"> & {
+export type Context = Omit<
+  RequestContext,
+  "ip" | "emailVerified" | "termsAccepted"
+> & {
   ip?: string | null;
   emailVerified?: boolean;
+  /** Always set for real requests */
+  termsAccepted?: boolean;
 };
 
 // Avoid exporting the entire t-object
@@ -70,14 +77,27 @@ export const protectedProcedure = t.procedure.use(
   }
 );
 
-/** For actions that put something in front of other people. */
-export const verifiedProcedure = protectedProcedure.use(
+/** For people whose email address is proven. */
+export const provenProcedure = protectedProcedure.use(
   async function isVerified(opts) {
     if (!opts.ctx.emailVerified) {
       throw new TRPCError({
         code: "FORBIDDEN",
         message: "Verify your email address first.",
       });
+    }
+    return opts.next();
+  }
+);
+
+/**
+ * For actions that put something in front of other people: posting, applying,
+ * messaging and reviewing. The current terms must have been agreed to.
+ */
+export const verifiedProcedure = provenProcedure.use(
+  async function hasAgreed(opts) {
+    if (opts.ctx.termsAccepted === false) {
+      throw new TRPCError({ code: "FORBIDDEN", message: AGREE_FIRST });
     }
     return opts.next();
   }

@@ -99,6 +99,7 @@ export async function register(page: Page, pool: Pool, user: TestUser) {
   await page.getByLabel("Username").fill(user.username);
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByLabel("Confirm Password").fill(PASSWORD);
+  await page.getByRole("checkbox", { name: /18 or older/ }).check();
   await page.getByRole("button", { name: "Register" }).click();
   await page.waitForURL("**/otp-verification");
 

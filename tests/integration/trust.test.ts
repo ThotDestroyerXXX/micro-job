@@ -4,6 +4,7 @@ import { promisify } from "node:util";
 import type { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { auth } from "@/lib/auth";
+import { TERMS_VERSION } from "@/modules/legal/config/legal";
 import { createCallerFactory } from "@/trpc/init";
 import { appRouter } from "@/trpc/routers/_app";
 import { createTestPool, removeTestData, testEmail } from "../support/db";
@@ -461,7 +462,12 @@ describe("accounts", () => {
   const signUp = async () => {
     const email = testEmail("itest", randomUUID());
     const { user } = await auth.api.signUpEmail({
-      body: { email, password, name: "Reset Tester" },
+      body: {
+        email,
+        password,
+        name: "Reset Tester",
+        termsVersion: TERMS_VERSION,
+      },
     });
     return { email, id: user.id };
   };

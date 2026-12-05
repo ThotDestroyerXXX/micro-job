@@ -5,6 +5,7 @@ import { FormFieldWrapper } from "../components/form-field-wrapper";
 import { AuthCard } from "../components/auth-card";
 import { useRegisterForm } from "../../hooks/use-auth-form";
 import { REGISTER_FORM_FIELDS } from "../../config/auth-form.config";
+import TermsCheckbox from "../components/terms-checkbox";
 
 export default function RegisterForm() {
   const { form, onSubmit, isLoading } = useRegisterForm();
@@ -30,6 +31,7 @@ export default function RegisterForm() {
                 type={field.type}
               />
             ))}
+            <TermsCheckbox control={form.control} />
             <Button
               type='submit'
               className='w-full col-span-2'

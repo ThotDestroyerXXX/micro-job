@@ -34,6 +34,7 @@ export default defineConfig({
       GEOCODER: "fake",
       IMAGES: "fake",
       CRON_SECRET: "e2e-cron-secret",
+      SUPPORT_EMAIL: "help@example.test",
       BETTER_AUTH_URL: baseURL,
     },
   },

@@ -1,8 +1,11 @@
+import { unlisted } from "@/lib/page-metadata";
 import { requireSession } from "@/lib/session";
 import AdminView from "@/modules/admin/ui/admin-view";
 import { ADMIN_TABS } from "@/modules/admin/ui/tabs";
 import { HydrateClient } from "@/trpc/server";
 import { notFound } from "next/navigation";
+
+export const metadata = unlisted("Moderation");
 
 export default async function Page({
   searchParams,

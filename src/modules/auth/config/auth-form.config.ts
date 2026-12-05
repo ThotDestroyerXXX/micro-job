@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MUST_AGREE } from "@/modules/legal/config/legal";
 
 /** Matches the rules Better Auth enforces when a username is created. */
 export const usernameSchema = z
@@ -47,6 +48,7 @@ export const registerSchema = loginSchema
     lastName: z.string().min(1, "Last name is required").max(50),
     email: z.email("Invalid email address"),
     confirmPassword: z.string(),
+    agreed: z.boolean().refine((agreed) => agreed, MUST_AGREE),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: "Passwords don't match",

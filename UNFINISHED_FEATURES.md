@@ -1,8 +1,8 @@
 # Unfinished features
 
 Checked against commit `b4bcdeb` on 4 December 2026 by reading the code.
-Sections 1, 2 and 4 have been fixed since. The other sections list what is still
-incomplete or missing.
+Sections 1 to 4 have been fixed since. What remains is work outside the code
+(section 6).
 
 **Priority:** High = misleads users or blocks a public launch. Medium = a flow
 people will find incomplete. Low = polish.
@@ -68,14 +68,14 @@ people will find incomplete. Low = polish.
 |---|---|---|
 | 29 | Cleanup of abandoned uploads | Every upload is recorded, and the daily job deletes those that nothing uses after a day, retrying failures. Files abandoned before this stay in Cloudinary. |
 
-## 3. Needed before a public launch
+## 3. Needed before a public launch (built)
 
-| # | Missing | Priority |
+| # | Was missing | What was done |
 |---|---|---|
-| 30 | **Terms of service and privacy policy** pages, and agreeing to them at sign-up. The site stores addresses, phone numbers and chats. | High |
-| 31 | A **help or contact page** and a footer. | Medium |
-| 32 | **Search engine basics:** every page has the same title, and there is no sitemap, `robots.txt` or social preview image. | Medium |
-| 33 | **README** is still the default Next.js text, and there is no `.env.example` listing the required settings. | Medium |
+| 30 | Terms of service and privacy policy | `/terms` and `/privacy`, an 18+ agreement required at registration, and asking again when the version changes. **The texts are drafts that still need a legal review.** |
+| 31 | Help page and footer | `/help` with common questions and the address from `SUPPORT_EMAIL`; a footer everywhere but an open chat. |
+| 32 | Search engine basics | Titles per page, sitemap, `robots.txt`, and preview images for the site and for each public job. Only public pages are listed. |
+| 33 | README and `.env.example` | Both written. |
 
 ## 4. Left over in the code (fixed)
 
@@ -101,6 +101,11 @@ Not unfinished work. Listed so they are not mistaken for it.
 
 ## 6. To do outside the code
 
+The README has the same list as a checklist.
+
+- Have the terms and privacy policy reviewed, including whether Indonesian law
+  requires an Indonesian-language version.
+- Set `SUPPORT_EMAIL` in `.env` and in Vercel.
 - Apply the **Next.js security release of 15 December 2026** once it is out.
 - Confirm on the live site that all database migrations ran, your account is an
   admin, and the daily job succeeds. This check could not see production.
@@ -111,5 +116,5 @@ Not unfinished work. Listed so they are not mistaken for it.
 
 ## Suggested order
 
-1. **Make it safe to open to the public:** 30.
-2. **The rest of section 3:** 31, 32, 33.
+1. Legal review of the terms and privacy policy.
+2. The rest of section 6, before inviting people.

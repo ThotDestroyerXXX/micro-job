@@ -14,6 +14,7 @@ import { sendEmail } from "@/lib/send-email";
 import type { JobUpdate } from "@/modules/job/config/job.config";
 import { findEditableJob } from "@/modules/job/server/manage";
 import { fakeDestroyed, signParams } from "@/modules/photo/server/cloudinary";
+import { TERMS_VERSION } from "@/modules/legal/config/legal";
 import { createCallerFactory } from "@/trpc/init";
 import { appRouter } from "@/trpc/routers/_app";
 import { createTestPool, removeTestData, testEmail } from "../support/db";
@@ -506,6 +507,7 @@ describe("photos", () => {
         email,
         password: "Itest-password-123",
         name: "Sign Up",
+        termsVersion: TERMS_VERSION,
         image: "https://example.com/tracker.png",
       },
     });

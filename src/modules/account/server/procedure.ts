@@ -1,3 +1,8 @@
+import { eq } from "drizzle-orm";
+import { z } from "zod";
+import db from "@/db";
+import { user } from "@/db/schema";
+import { TERMS_VERSION } from "@/modules/legal/config/legal";
 import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
 import {
   confirmEmailChangeSchema,
@@ -8,6 +13,16 @@ import { deleteAccount, deletionBlockers } from "./delete";
 import { confirmEmailChange, requestEmailChange } from "./email";
 
 export const accountRouter = createTRPCRouter({
+  acceptTerms: protectedProcedure
+    // Only the version in force can be agreed to
+    .input(z.object({ version: z.literal(TERMS_VERSION) }))
+    .mutation(async ({ input, ctx }) => {
+      await db
+        .update(user)
+        .set({ termsVersion: input.version, termsAcceptedAt: new Date() })
+        .where(eq(user.id, ctx.userId));
+    }),
+
   deletionBlockers: protectedProcedure.query(({ ctx }) =>
     deletionBlockers(ctx.userId)
   ),

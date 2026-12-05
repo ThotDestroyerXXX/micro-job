@@ -89,6 +89,9 @@ export const user = pgTable("user", {
    * personal, so that other people keep their shared history.
    */
   deletedAt: timestamp("deleted_at"),
+  /** The version of the terms and privacy policy last agreed to, and when */
+  termsVersion: text("terms_version"),
+  termsAcceptedAt: timestamp("terms_accepted_at"),
 });
 
 export const session = pgTable(

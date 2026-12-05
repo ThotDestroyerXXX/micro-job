@@ -1,8 +1,11 @@
+import { unlisted } from "@/lib/page-metadata";
 import { requireSession } from "@/lib/session";
 import ThreadView from "@/modules/chat/ui/views/thread-view";
 import { getQueryClient, HydrateClient, trpc } from "@/trpc/server";
 import { TRPCError } from "@trpc/server";
 import { notFound } from "next/navigation";
+
+export const metadata = unlisted("Conversation");
 
 export default async function Page({
   params,

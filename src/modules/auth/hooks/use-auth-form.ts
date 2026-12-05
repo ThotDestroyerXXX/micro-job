@@ -7,6 +7,7 @@ import {
   loginSchema,
 } from "../config/auth-form.config";
 import { authClient } from "@/lib/auth-client";
+import { TERMS_VERSION } from "@/modules/legal/config/legal";
 import { reloadAt } from "@/lib/full-reload";
 import { toast } from "sonner";
 import { authErrorMessage } from "../lib/auth-error";
@@ -21,6 +22,7 @@ export const useRegisterForm = () => {
       email: "",
       password: "",
       confirmPassword: "",
+      agreed: false,
     },
   });
 
@@ -32,6 +34,8 @@ export const useRegisterForm = () => {
       displayUsername: username,
       email,
       password,
+      // The form does not submit without the box ticked
+      termsVersion: TERMS_VERSION,
     });
 
     if (error) {

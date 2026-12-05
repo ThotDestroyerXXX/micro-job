@@ -38,6 +38,8 @@ async function profileOf(userId: string) {
       skills: user.skills,
       isAcceptingJobs: user.isAcceptingJobs,
       joinedAt: user.createdAt,
+      termsVersion: user.termsVersion,
+      termsAcceptedAt: user.termsAcceptedAt,
     })
     .from(user)
     .where(eq(user.id, userId));

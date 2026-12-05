@@ -7,6 +7,7 @@ import { sendEmail } from "@/lib/send-email";
 import { exportAccount } from "@/modules/account/server/export";
 import { fakeDestroyed } from "@/modules/photo/server/cloudinary";
 import { isDeletedAccount } from "@/modules/user/server/profile";
+import { TERMS_VERSION } from "@/modules/legal/config/legal";
 import { createCallerFactory } from "@/trpc/init";
 import { appRouter } from "@/trpc/routers/_app";
 import {
@@ -52,7 +53,7 @@ const signIn = (email: string) =>
 async function member(name = "Account Tester", email?: string) {
   const address = email ?? testEmail("itest", randomUUID());
   const { user } = await auth.api.signUpEmail({
-    body: { email: address, password, name },
+    body: { email: address, password, name, termsVersion: TERMS_VERSION },
   });
   made.push(user.id);
   await pool.query(

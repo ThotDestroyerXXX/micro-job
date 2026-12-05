@@ -1,8 +1,11 @@
+import { unlisted } from "@/lib/page-metadata";
 import { requireSession } from "@/lib/session";
 import VerifyEmailNotice from "@/modules/auth/ui/components/verify-email-notice";
 import { findEditableJob } from "@/modules/job/server/manage";
 import CreateJobView from "@/modules/job/ui/views/create-job-view";
 import { notFound } from "next/navigation";
+
+export const metadata = unlisted("Post a job");
 
 export default async function Page({
   searchParams,

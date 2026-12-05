@@ -1,7 +1,10 @@
+import { unlisted } from "@/lib/page-metadata";
 import { requireSession } from "@/lib/session";
 import { findEditableJob } from "@/modules/job/server/manage";
 import EditJobView from "@/modules/job/ui/views/edit-job-view";
 import { notFound } from "next/navigation";
+
+export const metadata = unlisted("Edit job");
 
 export default async function Page({
   params,

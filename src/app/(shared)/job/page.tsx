@@ -1,3 +1,4 @@
+import { listed } from "@/lib/page-metadata";
 import { getSession } from "@/lib/session";
 import {
   jobListPaging,
@@ -7,6 +8,13 @@ import {
 import JobView from "@/modules/job/ui/views/job-view";
 import { getDistanceUnit } from "@/modules/location/server/unit";
 import { getQueryClient, HydrateClient, trpc } from "@/trpc/server";
+
+// Every search is the same page to a search engine
+export const metadata = listed(
+  "Find jobs",
+  "Search small and local jobs by place, category, pay and your free days.",
+  "/job"
+);
 
 /** Whether this visitor can filter by the days they are free. */
 async function availabilityState() {

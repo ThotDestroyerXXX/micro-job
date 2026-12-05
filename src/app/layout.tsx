@@ -5,6 +5,12 @@ import { Toaster } from "@/components/ui/sonner";
 
 import { TRPCProvider } from "@/trpc/client";
 import localFont from "next/font/local";
+import {
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  SITE_TAGLINE,
+  siteOrigin,
+} from "@/lib/site";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -25,8 +31,14 @@ const baumans = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "MicroJob",
-  description: "A micro job platform for quick tasks",
+  metadataBase: new URL(siteOrigin()),
+  title: {
+    default: `${SITE_NAME}: ${SITE_TAGLINE}`,
+    template: `%s | ${SITE_NAME}`,
+  },
+  description: SITE_DESCRIPTION,
+  openGraph: { siteName: SITE_NAME, type: "website" },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({

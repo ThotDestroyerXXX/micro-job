@@ -1,8 +1,11 @@
+import { unlisted } from "@/lib/page-metadata";
 import { offsetPaging } from "@/lib/paging";
 import { requireSession } from "@/lib/session";
 import { getDistanceUnit } from "@/modules/location/server/unit";
 import DashboardView from "@/modules/dashboard/ui/views/dashboard-view";
 import { getQueryClient, HydrateClient, trpc } from "@/trpc/server";
+
+export const metadata = unlisted("Dashboard");
 
 export default async function Page() {
   const { user } = await requireSession();

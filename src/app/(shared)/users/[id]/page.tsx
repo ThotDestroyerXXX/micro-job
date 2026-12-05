@@ -1,3 +1,4 @@
+import { unlisted } from "@/lib/page-metadata";
 import { requireSession } from "@/lib/session";
 import DeletedAccount from "@/modules/user/ui/deleted-account";
 import MemberProfileView from "@/modules/user/ui/profile-view";
@@ -5,6 +6,8 @@ import { isDeletedAccount } from "@/modules/user/server/profile";
 import { getQueryClient, HydrateClient, trpc } from "@/trpc/server";
 import { TRPCError } from "@trpc/server";
 import { notFound } from "next/navigation";
+
+export const metadata = unlisted("Member profile");
 
 export default async function Page({
   params,
