@@ -88,7 +88,7 @@ export default function NotificationBell() {
         <DropdownMenuLabel>Notifications</DropdownMenuLabel>
         {unread > 0 && (
           <DropdownMenuItem
-            className='text-blue-600'
+            className='text-primary focus:text-primary'
             onSelect={(event) => {
               // The list stays open
               event.preventDefault();
@@ -100,11 +100,11 @@ export default function NotificationBell() {
         )}
         <DropdownMenuSeparator />
         {!items ? (
-          <p className='p-4 text-center text-sm text-gray-500'>
+          <p className='p-4 text-center text-sm text-muted-foreground'>
             {list.error ? "Could not load notifications." : "Loading..."}
           </p>
         ) : items.length === 0 ? (
-          <p className='p-4 text-center text-sm text-gray-500'>
+          <p className='p-4 text-center text-sm text-muted-foreground'>
             Nothing here yet.
           </p>
         ) : (
@@ -114,16 +114,15 @@ export default function NotificationBell() {
               onSelect={() => follow(item)}
               className={cn(
                 "flex flex-col items-start gap-1 whitespace-normal",
-                !item.readAt && "bg-blue-50"
+                !item.readAt &&
+                  "rounded-l-none border-l-2 border-primary bg-accent/60"
               )}
             >
-              <span className='font-medium text-gray-900 break-words'>
-                {item.title}
-              </span>
-              <span className='text-xs text-gray-600 break-words'>
+              <span className='font-medium break-words'>{item.title}</span>
+              <span className='text-xs text-muted-foreground break-words'>
                 {item.body}
               </span>
-              <span className='text-[11px] text-gray-400'>
+              <span className='text-[11px] text-muted-foreground'>
                 {getTimeAgo(item.createdAt)}
               </span>
             </DropdownMenuItem>
@@ -131,7 +130,7 @@ export default function NotificationBell() {
         )}
         {list.hasNextPage && (
           <DropdownMenuItem
-            className='justify-center text-blue-600'
+            className='justify-center text-primary focus:text-primary'
             disabled={list.isFetchingNextPage}
             onSelect={(event) => {
               // The list stays open

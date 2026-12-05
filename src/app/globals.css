@@ -6,7 +6,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-plex-sans);
   --font-mono: var(--font-geist-mono);
   --font-baumans: var(--font-baumans-file);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -45,25 +45,26 @@
 }
 
 :root {
-  --radius: 0.625rem;
+  /* Plain and practical: deep green for actions, neutrals for the rest */
+  --radius: 0.5rem;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: hsl(279, 97, 52);
+  --primary: #1f6b45;
   --primary-foreground: oklch(0.985 0 0);
-  --secondary: hsl(314, 97, 71);
-  --secondary-foreground: oklch(0.205 0 0);
+  --secondary: #f1f3f2;
+  --secondary-foreground: #1c2420;
   --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: hsl(326, 97, 64);
-  --accent-foreground: oklch(0.205 0 0);
+  --muted-foreground: oklch(0.52 0 0);
+  --accent: #ebf3ee;
+  --accent-foreground: #143323;
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --border: oklch(0.912 0 0);
+  --input: oklch(0.87 0 0);
+  --ring: #2f8a5b;
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
@@ -123,9 +124,5 @@
 
   h1 {
     @apply text-4xl font-semibold;
-  }
-
-  span {
-    @apply text-sm text-gray-500;
   }
 }

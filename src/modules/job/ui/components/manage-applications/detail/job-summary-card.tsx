@@ -36,12 +36,12 @@ export default function JobSummaryCard({
   return (
     <Card className='border-0 shadow-lg bg-white/90 backdrop-blur-sm mb-8'>
       <CardContent>
-        <div className='flex items-start justify-between mb-6'>
-          <div>
-            <h1 className='text-3xl font-bold text-gray-900 mb-2 break-all'>
+        <div className='flex items-start justify-between gap-3 mb-6'>
+          <div className='min-w-0'>
+            <h1 className='text-3xl font-bold text-gray-900 mb-2 break-words'>
               {jobs.title}
             </h1>
-            <div className='flex items-center gap-4 text-sm text-gray-600'>
+            <div className='flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-600'>
               <Badge
                 variant='outline'
                 className='bg-blue-50 text-blue-700 border-blue-200'

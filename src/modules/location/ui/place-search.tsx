@@ -126,7 +126,7 @@ export default function PlaceSearch({
           type='button'
           variant='outline'
           size='icon'
-          className='shrink-0 bg-white'
+          className='size-10 shrink-0 bg-white'
           aria-label='Use my location'
           title='Use my location'
           disabled={isLocating || reverse.isPending}
@@ -150,7 +150,7 @@ export default function PlaceSearch({
                 aria-selected={index === active}
                 className={cn(
                   "flex cursor-pointer gap-2 px-3 py-2 text-sm",
-                  index === active && "bg-blue-50"
+                  index === active && "bg-accent"
                 )}
                 onMouseEnter={() => setActive(index)}
                 onClick={() => choose(place)}

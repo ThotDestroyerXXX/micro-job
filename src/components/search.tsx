@@ -63,8 +63,9 @@ export default function Search() {
       </div>
       <Button
         type='submit'
+        variant='outline'
         size='icon'
-        className='shrink-0'
+        className='size-10 shrink-0'
         aria-label='Search'
       >
         <SearchIcon />

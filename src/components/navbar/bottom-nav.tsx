@@ -2,7 +2,14 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, MessageCircle, PlusCircle, Search, User } from "lucide-react";
+import {
+  Home,
+  LayoutDashboard,
+  MessageCircle,
+  PlusCircle,
+  Search,
+  User,
+} from "lucide-react";
 import UnreadBadge from "@/modules/chat/ui/unread-badge";
 import { useUnreadMessages } from "@/modules/chat/ui/use-unread-messages";
 import {
@@ -16,17 +23,24 @@ import SignOutButton from "../sign-out-button";
 import UserAvatar from "../user-avatar";
 import { accountLinks } from "./links";
 
+/** A member's first tab is their dashboard; a guest's is the front page. */
+const HOME = { href: "/", label: "Home", icon: Home };
+const DASHBOARD = {
+  href: "/dashboard",
+  label: "Dashboard",
+  icon: LayoutDashboard,
+};
+
 const TABS = [
-  { href: "/", label: "Home", icon: Home },
   { href: "/job", label: "Jobs", icon: Search },
   { href: "/job/create", label: "Post", icon: PlusCircle },
   { href: "/messages", label: "Messages", icon: MessageCircle },
-] as const;
+];
 
 const tabStyle = (active: boolean) =>
   cn(
     "flex flex-1 flex-col items-center gap-1 py-2 text-xs",
-    active ? "text-blue-600 font-medium" : "text-gray-500"
+    active ? "text-primary font-semibold" : "text-muted-foreground"
   );
 
 /** The phone's main navigation, fixed to the bottom of the screen. */
@@ -38,7 +52,10 @@ export default function BottomNav({
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const unread = useUnreadMessages(!!user);
-  const links = accountLinks(!!user?.isAdmin);
+  // The dashboard has a tab of its own
+  const links = accountLinks(!!user?.isAdmin).filter(
+    (link) => link.href !== DASHBOARD.href
+  );
   const inAccount = links.some((link) => pathname.startsWith(link.href));
 
   return (
@@ -46,7 +63,7 @@ export default function BottomNav({
       aria-label='Main'
       className='sm:hidden fixed inset-x-0 bottom-0 z-40 flex border-t bg-white pb-[env(safe-area-inset-bottom)]'
     >
-      {TABS.map(({ href, label, icon: Icon }) => (
+      {[user ? DASHBOARD : HOME, ...TABS].map(({ href, label, icon: Icon }) => (
         <Link
           key={href}
           href={href}
@@ -71,15 +88,15 @@ export default function BottomNav({
               <UserAvatar image={user.image ?? null} alt='' />
               <span className='truncate'>{user.name}</span>
             </SheetTitle>
-            <ul className='my-3'>
+            <ul className='divide-y border-y'>
               {links.map(({ href, label, icon: Icon }) => (
                 <li key={href}>
                   <Link
                     href={href}
                     onClick={() => setOpen(false)}
-                    className='flex items-center gap-3 py-3 text-gray-800'
+                    className='flex items-center gap-3 py-3'
                   >
-                    <Icon className='h-5 w-5 text-gray-500' />
+                    <Icon className='h-5 w-5 text-muted-foreground' />
                     {label}
                   </Link>
                 </li>

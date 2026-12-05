@@ -32,11 +32,11 @@ export default function TermsBanner() {
     >
       <p>
         Please agree to our{" "}
-        <Link href='/terms' className='text-blue-600 underline'>
+        <Link href='/terms' className='text-primary underline'>
           Terms of Service
         </Link>{" "}
         and{" "}
-        <Link href='/privacy' className='text-blue-600 underline'>
+        <Link href='/privacy' className='text-primary underline'>
           Privacy Policy
         </Link>{" "}
         to post, apply, message or review. By pressing the button you confirm:{" "}

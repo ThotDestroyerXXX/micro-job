@@ -6,7 +6,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Plus } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import SignOutButton from "../sign-out-button";
 import Link from "next/link";
 import UserAvatar from "../user-avatar";
@@ -35,6 +35,12 @@ export default function ProfileDropdown({
             </Link>
           </DropdownMenuItem>
         ))}
+        <DropdownMenuItem asChild>
+          <Link href='/job'>
+            <Search />
+            Find work
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link href='/job/create'>
             <Plus />

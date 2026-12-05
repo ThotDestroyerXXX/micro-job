@@ -20,17 +20,23 @@ export default function Footer({
   return (
     <footer
       className={cn(
-        "border-t bg-white px-4 py-6 text-sm text-gray-600",
+        "border-t px-4 py-5 text-sm text-muted-foreground sm:px-6",
         className
       )}
     >
       <nav
         aria-label='About'
-        className='flex flex-wrap items-center justify-center gap-x-6 gap-y-2'
+        className='flex flex-wrap items-center gap-x-6 gap-y-2 max-sm:justify-center'
       >
-        <span className='font-baumans text-lg text-gray-900'>{SITE_NAME}</span>
+        <span className='font-baumans text-lg text-foreground sm:mr-auto'>
+          {SITE_NAME}
+        </span>
         {LINKS.map((item) => (
-          <Link key={item.href} href={item.href} className='hover:underline'>
+          <Link
+            key={item.href}
+            href={item.href}
+            className='hover:text-foreground hover:underline'
+          >
             {item.label}
           </Link>
         ))}
