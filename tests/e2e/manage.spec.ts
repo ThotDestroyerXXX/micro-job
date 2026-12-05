@@ -56,10 +56,10 @@ const photosOf = async (id: string) =>
 const bell = (page: Page) =>
   page.getByRole("button", { name: /^Notifications/ });
 
-/** The card of one of the user's own jobs. */
+/** The row of one of the user's own jobs. */
 const ownCard = (page: Page, name: string) =>
-  page.locator('[data-slot="card"]').filter({
-    has: page.getByRole("heading", { name }),
+  page.locator("tr[data-job]").filter({
+    has: page.getByRole("link", { name, exact: true }),
   });
 
 async function chooseAction(page: Page, name: string, action: string) {
@@ -197,12 +197,15 @@ test("edits the terms and tells the applicant", async () => {
 test("accepts from the applicant's details", async () => {
   const page = employerPage;
   await page.goto(`/job/manage-applications/${jobId}`);
-  await page.getByRole("button", { name: "View Details" }).click();
-  await page.getByRole("button", { name: "Accept Application" }).click();
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Accept", exact: true }).click();
   await expect(
     page.getByText(/Application status updated successfully/)
   ).toBeVisible();
-  await expect(page.getByRole("dialog")).toBeHidden();
+  // The one just decided stays in view
+  await expect(
+    page.getByRole("button", { name: "Cancel work" })
+  ).toBeVisible();
 
   await workerPage.goto("/");
   await bell(workerPage).click();
@@ -276,7 +279,7 @@ test("duplicates, closes, reopens and deletes a job", async () => {
   ).toBeVisible();
   expect(await isActive()).toBe(true);
 
-  await page.getByRole("tab", { name: /^All Jobs/ }).click();
+  await page.getByRole("tab", { name: /^All/ }).click();
   await chooseAction(page, copyTitle, "Delete");
   // Backing out leaves the page usable
   await page.getByRole("button", { name: "Keep Job" }).click();

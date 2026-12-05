@@ -43,7 +43,7 @@ function describe(action: Action, actions: Actions) {
               disabled={actions.isBusy}
               onClick={() => actions.confirm.mutate({ applicationId })}
             >
-              Confirm Done
+              Confirm done
             </Button>
             <ReasonDialog
               applicationId={applicationId}
@@ -64,7 +64,7 @@ function describe(action: Action, actions: Actions) {
         controls: (
           <Button asChild size='sm' variant='outline'>
             <Link href={`/job/manage-applications/${action.jobId}`}>
-              See Applicants
+              See applicants
             </Link>
           </Button>
         ),
@@ -120,7 +120,7 @@ function describe(action: Action, actions: Actions) {
               })
             }
           >
-            Mark Payment Received
+            Mark payment received
           </Button>
         ),
       };

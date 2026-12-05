@@ -1,14 +1,25 @@
 "use client";
 import Link from "next/link";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { DollarSign } from "lucide-react";
+import { Check, Download } from "lucide-react";
+import PageHeader from "@/components/page-header";
+import { Panel } from "@/components/panel";
+import { STACKED } from "@/components/stacked-table";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatDateShort } from "@/lib/utils";
+import { Empty, EmptyContent, EmptyDescription } from "@/components/ui/empty";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { money } from "@/lib/money";
+import { cn, formatDateShort } from "@/lib/utils";
 import { useTRPC } from "@/trpc/client";
 import { useApplicationActions } from "../../hooks/use-application-actions";
-
-const money = (amount: number) => `$${amount.toFixed(2)}`;
+import { earningsCsv } from "../../utils/csv";
 
 const monthName = (month: string) =>
   new Date(`${month}-01T00:00:00Z`).toLocaleDateString("en-US", {
@@ -16,6 +27,21 @@ const monthName = (month: string) =>
     year: "numeric",
     timeZone: "UTC",
   });
+
+/** Hands the browser a file to save. Made here: nothing is sent anywhere. */
+function save(name: string, text: string) {
+  // The mark at the start tells Excel the file is UTF-8
+  const url = URL.createObjectURL(
+    new Blob(["﻿", text], { type: "text/csv;charset=utf-8" })
+  );
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+const NUMBER = "text-right tabular-nums";
 
 export default function EarningsView() {
   const trpc = useTRPC();
@@ -28,113 +54,142 @@ export default function EarningsView() {
   const received = months.reduce((sum, month) => sum + month.received, 0);
 
   return (
-    <div className='min-h-screen max-w-4xl mx-auto p-4 sm:p-6 space-y-6'>
-      <div>
-        <h1 className='text-3xl font-bold text-gray-900 mb-2'>Earnings</h1>
-        <p className='text-gray-600'>
-          Completed work. You are paid directly by the employer; mark it here
-          when the money arrives.
-        </p>
-      </div>
+    <main className='mx-auto min-h-screen max-w-5xl space-y-4 p-4 sm:p-6'>
+      <PageHeader
+        title='Earnings'
+        description='Completed work. Employers pay you directly; mark it here when the money arrives.'
+      >
+        {items.length > 0 && (
+          <Button
+            variant='outline'
+            onClick={() => save("microjob-earnings.csv", earningsCsv(items))}
+          >
+            <Download />
+            Download CSV
+          </Button>
+        )}
+      </PageHeader>
 
       {items.length === 0 ? (
-        <Card className='p-12 text-center border-0 shadow-lg bg-white items-center'>
-          <DollarSign className='h-12 w-12 text-gray-300' />
-          <p className='text-gray-600'>No completed work yet.</p>
-          <Button asChild>
-            <Link href='/applications'>My applications</Link>
-          </Button>
-        </Card>
+        <Empty className='rounded-md border bg-card'>
+          <EmptyDescription>No completed work yet.</EmptyDescription>
+          <EmptyContent>
+            <Button asChild>
+              <Link href='/applications'>My applications</Link>
+            </Button>
+          </EmptyContent>
+        </Empty>
       ) : (
         <>
-          <dl className='grid grid-cols-1 sm:grid-cols-3 gap-4'>
+          <dl className='grid divide-y rounded-md border bg-card sm:grid-cols-3 sm:divide-x sm:divide-y-0'>
             {[
               { label: "Total earned", value: total },
               { label: "Payment received", value: received },
               { label: "Awaiting payment", value: total - received },
             ].map(({ label, value }) => (
-              <div key={label} className='rounded-xl bg-white p-4 shadow'>
-                <dt className='text-sm text-gray-600'>{label}</dt>
-                <dd className='text-2xl font-bold text-gray-900'>
+              <div key={label} className='p-4'>
+                <dt className='text-sm text-muted-foreground'>{label}</dt>
+                <dd className='text-xl font-semibold tabular-nums'>
                   {money(value)}
                 </dd>
               </div>
             ))}
           </dl>
 
-          <Card className='border-0 shadow-lg bg-white py-5'>
-            <CardHeader>
-              <CardTitle>By month</CardTitle>
-            </CardHeader>
-            <CardContent className='overflow-x-auto'>
-              <table className='w-full text-sm'>
-                <thead className='text-left text-gray-600'>
-                  <tr>
-                    <th className='py-2 pr-3 font-medium'>Month</th>
-                    <th className='py-2 pr-3 font-medium'>Jobs</th>
-                    <th className='py-2 pr-3 text-right font-medium'>Earned</th>
-                    <th className='py-2 text-right font-medium'>Received</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {months.map((month) => (
-                    <tr key={month.month} className='border-t'>
-                      <td className='py-2 pr-3'>{monthName(month.month)}</td>
-                      <td className='py-2 pr-3'>{month.jobs}</td>
-                      <td className='py-2 pr-3 text-right'>
-                        {money(month.total)}
-                      </td>
-                      <td className='py-2 text-right'>
-                        {money(month.received)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </CardContent>
-          </Card>
+          <Panel title='By month'>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className='px-4'>Month</TableHead>
+                  <TableHead className={NUMBER}>Jobs</TableHead>
+                  <TableHead className={NUMBER}>Earned</TableHead>
+                  <TableHead className={cn(NUMBER, "px-4")}>Received</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {months.map((month) => (
+                  <TableRow key={month.month}>
+                    <TableCell className='px-4 whitespace-normal'>
+                      {monthName(month.month)}
+                    </TableCell>
+                    <TableCell className={NUMBER}>{month.jobs}</TableCell>
+                    <TableCell className={NUMBER}>
+                      {money(month.total)}
+                    </TableCell>
+                    <TableCell className={cn(NUMBER, "px-4")}>
+                      {money(month.received)}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </Panel>
 
-          <ul className='space-y-3'>
-            {items.map((item) => (
-              <li
-                key={item.applicationId}
-                className='flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white p-4 shadow'
-              >
-                <div className='min-w-0'>
-                  <Link
-                    href={`/job/${item.jobId}`}
-                    className='font-medium break-words hover:underline'
-                  >
-                    {item.title}
-                  </Link>
-                  <p className='text-sm text-gray-600'>
-                    {item.employer} · {formatDateShort(item.completedAt)} ·{" "}
-                    {item.paymentMethod}
-                    {item.hours && ` · ${item.hours} hours`}
-                  </p>
-                </div>
-                <div className='flex items-center gap-3'>
-                  <span className='font-semibold'>{money(item.amount)}</span>
-                  <Button
-                    size='sm'
-                    variant={item.received ? "ghost" : "outline"}
-                    aria-pressed={item.received}
-                    disabled={isBusy}
-                    onClick={() =>
-                      payment.mutate({
-                        applicationId: item.applicationId,
-                        received: !item.received,
-                      })
-                    }
-                  >
-                    {item.received ? "Received ✓" : "Mark Received"}
-                  </Button>
-                </div>
-              </li>
-            ))}
-          </ul>
+          <Panel title='By job'>
+            <Table className={STACKED.table}>
+              <TableHeader className={STACKED.header}>
+                <TableRow>
+                  <TableHead className='px-4'>Job</TableHead>
+                  <TableHead>Completed</TableHead>
+                  <TableHead>Method</TableHead>
+                  <TableHead className={NUMBER}>Amount</TableHead>
+                  <TableHead className='px-4 text-right'>Payment</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className={STACKED.body}>
+                {items.map((item) => (
+                  <TableRow key={item.applicationId} className={STACKED.row}>
+                    <TableCell className={cn(STACKED.lead, "md:px-4")}>
+                      <Link
+                        href={`/job/${item.jobId}`}
+                        className='font-medium break-words hover:underline'
+                      >
+                        {item.title}
+                      </Link>
+                      <p className='text-muted-foreground break-words'>
+                        {item.employer}
+                        {item.hours ? ` · ${item.hours} hours` : ""}
+                      </p>
+                    </TableCell>
+                    <TableCell data-label='Completed' className={STACKED.cell}>
+                      {formatDateShort(item.completedAt)}
+                    </TableCell>
+                    <TableCell data-label='Method' className={STACKED.cell}>
+                      {item.paymentMethod ?? "Not specified"}
+                    </TableCell>
+                    <TableCell
+                      data-label='Amount'
+                      className={cn(STACKED.cell, NUMBER, "font-medium")}
+                    >
+                      {money(item.amount)}
+                    </TableCell>
+                    <TableCell
+                      data-label='Payment'
+                      className={cn(STACKED.cell, "text-right md:px-4")}
+                    >
+                      <Button
+                        size='sm'
+                        variant={item.received ? "ghost" : "outline"}
+                        aria-pressed={item.received}
+                        disabled={isBusy}
+                        onClick={() =>
+                          payment.mutate({
+                            applicationId: item.applicationId,
+                            received: !item.received,
+                          })
+                        }
+                      >
+                        {item.received && <Check />}
+                        {item.received ? "Received" : "Mark received"}
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </Panel>
         </>
       )}
-    </div>
+    </main>
   );
 }

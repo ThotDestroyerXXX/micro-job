@@ -77,7 +77,7 @@ export function CompletionPanel({
           Still missing: {profile.missing.join(", ")}.
         </p>
         <Button asChild size='sm' variant='outline'>
-          <Link href='/profile'>Complete Profile</Link>
+          <Link href='/profile'>Complete profile</Link>
         </Button>
       </div>
     </Panel>

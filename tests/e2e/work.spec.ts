@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import type { Pool } from "pg";
 import { createTestPool, removeTestData, resetRateLimits } from "../support/db";
@@ -56,6 +57,10 @@ const dialog = (page: Page) => page.getByRole("dialog");
 const card = (page: Page, title: string) =>
   page.getByRole("article", { name: title });
 
+/** Opens the rest of one application. */
+const open = (page: Page, title: string) =>
+  card(page, title).getByRole("button", { name: "Details" }).click();
+
 async function apply(page: Page, jobId: string, button = "Apply Now") {
   await page.goto(`/job/${jobId}`);
   await page.getByRole("button", { name: button }).click();
@@ -111,6 +116,7 @@ test("lets a worker withdraw and apply again", async () => {
   await page.getByRole("link", { name: "Manage in My Applications" }).click();
   await page.waitForURL("**/applications");
 
+  await open(page, hourly.title);
   await card(page, hourly.title)
     .getByRole("button", { name: "Withdraw" })
     .click();
@@ -181,6 +187,7 @@ test("keeps reviews hidden until both are written", async () => {
   expect(await page.content()).not.toContain("Tidy work and good company.");
 
   await review(page, 5, "Clear instructions and paid at once.");
+  await open(page, hourly.title);
   await expect(mine).toContainText("Tidy work and good company.");
   expect(await applicationOf(hourly.id)).toMatchObject({
     employer_rating: 4,
@@ -195,8 +202,19 @@ test("records earnings and shows real figures", async () => {
   await page.getByRole("link", { name: "Earnings", exact: true }).click();
   await page.waitForURL("**/earnings");
   await expect(page.getByRole("definition").first()).toHaveText("$30.00");
-  await page.getByRole("button", { name: "Mark Received" }).click();
-  await expect(page.getByRole("button", { name: "Received ✓" })).toBeVisible();
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download CSV" }).click();
+  const file = await (await download).path();
+  const csv = readFileSync(file, "utf8");
+  expect(csv).toContain(
+    "Completed,Job,Employer,Payment method,Hours,Amount,Received"
+  );
+  expect(csv).toContain(`${hourly.title},Elena Hirer,Cash,2.5,30.00,No`);
+
+  await page.getByRole("button", { name: "Mark received" }).click();
+  await expect(
+    page.getByRole("button", { name: "Received", exact: true })
+  ).toBeVisible();
   expect((await applicationOf(hourly.id)).payment_received_at).not.toBeNull();
 
   await page.goto("/profile");

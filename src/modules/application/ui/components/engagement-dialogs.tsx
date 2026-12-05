@@ -13,6 +13,7 @@ import {
 import { useApplicationActions } from "../../hooks/use-application-actions";
 import { completionAmount } from "../../utils/engagement";
 import ActionDialog from "@/components/action-dialog";
+import { money } from "@/lib/money";
 
 type Actions = ReturnType<typeof useApplicationActions>;
 
@@ -36,8 +37,8 @@ export function ReasonDialog({
   return (
     <ActionDialog
       trigger={
-        <Button size='sm' variant='outline' className='text-red-600'>
-          {isCancel ? "Cancel Work" : "Not Done"}
+        <Button size='sm' variant='outline' className='text-destructive'>
+          {isCancel ? "Cancel work" : "Not done"}
         </Button>
       }
       title={isCancel ? "Cancel this work?" : "The work is not done?"}
@@ -46,7 +47,7 @@ export function ReasonDialog({
           ? `This cannot be undone. It counts on your record, ${other} sees your reason, and the worker cannot apply to this job again.`
           : `${other} sees your reason. The request is cleared and either of you can mark the work as done later.`
       }
-      submitLabel={isCancel ? "Cancel Work" : "Send"}
+      submitLabel={isCancel ? "Cancel work" : "Send"}
       destructive={isCancel}
       disabled={actions.isBusy}
       submit={() => {
@@ -83,10 +84,10 @@ export function DoneDialog({
 
   return (
     <ActionDialog
-      trigger={<Button size='sm'>Mark as Done</Button>}
+      trigger={<Button size='sm'>Mark as done</Button>}
       title='Mark the work as done'
       description='The other side is asked to confirm. Without an answer it takes effect 7 days after the request or the end date, whichever is later.'
-      submitLabel='Send for Confirmation'
+      submitLabel='Send for confirmation'
       disabled={actions.isBusy}
       submit={() => {
         if (typed === undefined) {
@@ -115,11 +116,9 @@ export function DoneDialog({
           onChange={(event) => setValue(event.target.value)}
         />
         {hourly && (
-          <p className='text-sm text-gray-600'>
-            At ${payAmount.toFixed(2)} an hour:{" "}
-            <strong>
-              {"amount" in worth ? `$${worth.amount.toFixed(2)}` : "—"}
-            </strong>
+          <p className='text-sm text-muted-foreground'>
+            At {money(payAmount)} an hour:{" "}
+            <strong>{"amount" in worth ? money(worth.amount) : "—"}</strong>
           </p>
         )}
       </div>
@@ -138,10 +137,10 @@ export function ReviewDialog({
 
   return (
     <ActionDialog
-      trigger={<Button size='sm'>Leave a Review</Button>}
+      trigger={<Button size='sm'>Leave a review</Button>}
       title={`Review ${other}`}
       description='It stays hidden until you have both written one, or reviewing closes. It cannot be changed.'
-      submitLabel='Submit Review'
+      submitLabel='Submit review'
       disabled={actions.isBusy}
       submit={() => {
         const parsed = reviewSchema.safeParse({ rating, text });
@@ -167,7 +166,7 @@ export function ReviewDialog({
               />
               <Star
                 aria-hidden
-                className={`h-7 w-7 ${stars <= rating ? "fill-yellow-400 text-yellow-400" : "text-gray-300"}`}
+                className={`h-7 w-7 ${stars <= rating ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground/40"}`}
               />
             </label>
           ))}
@@ -196,7 +195,7 @@ export function WithdrawDialog({ applicationId, actions }: Readonly<Props>) {
       }
       title='Withdraw your application?'
       description='You can apply again while the job is open.'
-      submitLabel='Withdraw Application'
+      submitLabel='Withdraw application'
       destructive
       disabled={actions.isBusy}
       submit={() => actions.withdraw.mutateAsync({ applicationId })}

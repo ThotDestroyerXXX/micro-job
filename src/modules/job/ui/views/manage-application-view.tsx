@@ -1,104 +1,141 @@
 "use client";
 import { useState } from "react";
-import { useTRPC } from "@/trpc/client";
+import Link from "next/link";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { getJobStatus } from "../../utils/job-status";
-import { useDebouncedCallback } from "use-debounce";
-import ManageApplicationHeader from "../sections/manage-applications/manage-application-header-section";
-import SummaryStats from "../sections/manage-applications/summary-stats-section";
-import JobFilters from "../sections/manage-applications/job-filters";
-import JobTabsDisplay from "../sections/manage-applications/job-tabs-display";
+import { Plus } from "lucide-react";
+import PageHeader from "@/components/page-header";
+import { Button } from "@/components/ui/button";
+import { Empty, EmptyContent, EmptyDescription } from "@/components/ui/empty";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { JOB_CATEGORIES } from "@/db/enums";
+import { useTRPC } from "@/trpc/client";
+import {
+  OWN_SORTS,
+  OWN_TABS,
+  OwnSort,
+  OwnTab,
+  shownJobs,
+  statusOf,
+} from "../../utils/own-jobs";
+import OwnJobsTable from "../components/manage-applications/own-jobs-table";
+
+const ANY_CATEGORY = "All categories";
 
 export default function ManageApplicationView() {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("All Categories");
-  const [sortBy, setSortBy] = useState("newest");
-  const [activeTab, setActiveTab] = useState("all");
   const trpc = useTRPC();
   const { data } = useSuspenseQuery(trpc.job.getOwnJobs.queryOptions());
-  const debouncedSearch = useDebouncedCallback(
-    // function
-    (value) => {
-      setSearchQuery(value);
-    },
-    // delay in ms
-    500
-  );
+  const [tab, setTab] = useState<OwnTab>("all");
+  const [words, setWords] = useState("");
+  const [category, setCategory] = useState(ANY_CATEGORY);
+  const [sort, setSort] = useState<OwnSort>("newest");
+  const { jobs } = data;
 
-  const getJobsByTab = (tab: string) => {
-    return data.jobs.filter((job) => {
-      if (tab === "all") return true;
-      const { status } = getJobStatus(
-        job.expires_at,
-        job.end_date,
-        job.acceptedCount,
-        job.is_active,
-        job.workingCount
-      );
-      return status === tab;
-    });
-  };
-
-  const filteredJobs = getJobsByTab(activeTab)
-    .filter((job) => {
-      if (
-        searchQuery &&
-        !job.title?.toLowerCase().includes(searchQuery.toLowerCase())
-      ) {
-        return false;
-      }
-      if (
-        selectedCategory !== "All Categories" &&
-        job.category !== selectedCategory
-      ) {
-        return false;
-      }
-      return true;
-    })
-    .sort((a, b) => {
-      const payA = Number(a.pay_amount ?? 0);
-      const payB = Number(b.pay_amount ?? 0);
-      switch (sortBy) {
-        case "newest":
-          return (
-            new Date(b.createdAt ?? "").getTime() -
-            new Date(a.createdAt ?? "").getTime()
-          );
-        case "oldest":
-          return (
-            new Date(a.createdAt ?? "").getTime() -
-            new Date(b.createdAt ?? "").getTime()
-          );
-        case "most-applications":
-          return b.applicationCount - a.applicationCount;
-        case "highest-pay":
-          return payB - payA;
-        default:
-          return 0;
-      }
-    });
+  const shown = shownJobs(jobs, {
+    tab,
+    words,
+    category: category === ANY_CATEGORY ? null : category,
+    sort,
+  });
+  // Counted by the same rule that labels each row
+  const countOf = (id: OwnTab) =>
+    id === "all" ? jobs.length : jobs.filter((j) => statusOf(j) === id).length;
 
   return (
-    <div className='min-h-screen bg-gradient-to-br from-gray-50 to-blue-50'>
-      <div className='max-w-7xl mx-auto p-6'>
-        <ManageApplicationHeader />
-        <SummaryStats />
+    <main className='mx-auto min-h-screen max-w-6xl space-y-4 p-4 sm:p-6'>
+      <PageHeader title='My jobs'>
+        <Button asChild>
+          <Link href='/job/create'>
+            <Plus />
+            Post a job
+          </Link>
+        </Button>
+      </PageHeader>
 
-        <JobFilters
-          selectedCategory={selectedCategory}
-          sortBy={sortBy}
-          onSearchChange={debouncedSearch}
-          onCategoryChange={setSelectedCategory}
-          onSortChange={setSortBy}
-        />
+      {jobs.length === 0 ? (
+        <Empty className='rounded-md border bg-card'>
+          <EmptyDescription>You have not posted a job yet.</EmptyDescription>
+          <EmptyContent>
+            <Button asChild variant='outline'>
+              <Link href='/job/create'>Describe a task</Link>
+            </Button>
+          </EmptyContent>
+        </Empty>
+      ) : (
+        <Tabs value={tab} onValueChange={(value) => setTab(value as OwnTab)}>
+          <TabsList className='h-auto w-full flex-wrap justify-start gap-1 border bg-card p-1'>
+            {OWN_TABS.map(({ id, label }) => (
+              <TabsTrigger
+                key={id}
+                value={id}
+                className='flex-none data-[state=active]:bg-accent data-[state=active]:shadow-none'
+              >
+                {label} ({countOf(id)})
+              </TabsTrigger>
+            ))}
+          </TabsList>
 
-        <JobTabsDisplay
-          activeTab={activeTab}
-          onTabChange={setActiveTab}
-          filteredJobs={filteredJobs}
-          allJobs={data.jobs}
-        />
-      </div>
-    </div>
+          <div className='flex flex-col gap-2 py-2 md:flex-row'>
+            <Input
+              value={words}
+              onChange={(event) => setWords(event.target.value)}
+              placeholder='Search your jobs'
+              aria-label='Search your jobs'
+              className='bg-card md:flex-1'
+            />
+            <Select value={category} onValueChange={setCategory}>
+              <SelectTrigger
+                aria-label='Category'
+                className='w-full bg-card md:w-56'
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {[ANY_CATEGORY, ...JOB_CATEGORIES].map((item) => (
+                  <SelectItem key={item} value={item}>
+                    {item}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select
+              value={sort}
+              onValueChange={(value) => setSort(value as OwnSort)}
+            >
+              <SelectTrigger
+                aria-label='Sort by'
+                className='w-full bg-card md:w-48'
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent align='end'>
+                {OWN_SORTS.map(({ id, label }) => (
+                  <SelectItem key={id} value={id}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <TabsContent value={tab}>
+            {shown.length === 0 ? (
+              <Empty className='rounded-md border bg-card'>
+                <EmptyDescription>No jobs match.</EmptyDescription>
+              </Empty>
+            ) : (
+              <OwnJobsTable jobs={shown} />
+            )}
+          </TabsContent>
+        </Tabs>
+      )}
+    </main>
   );
 }

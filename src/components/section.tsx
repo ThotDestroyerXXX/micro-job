@@ -1,6 +1,6 @@
 import { useId } from "react";
 
-/** One headed part of the job page. */
+/** One headed part of a page. */
 export function Section({
   title,
   children,

@@ -16,20 +16,20 @@ export default function GettingStarted({
         ? "Your profile is complete."
         : `Still missing: ${profile.missing.join(", ")}.`,
       href: "/profile",
-      action: "Edit Profile",
+      action: "Edit profile",
       done: complete,
     },
     {
       title: "Find a job and apply",
       detail: "Search by what you can do and where you are.",
       href: "/job",
-      action: "Browse Jobs",
+      action: "Browse jobs",
     },
     {
       title: "Or get help with a task",
       detail: "Describe it, then choose who does it.",
       href: "/job/create",
-      action: "Describe a Task",
+      action: "Describe a task",
     },
   ];
 

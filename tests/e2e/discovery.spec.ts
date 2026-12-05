@@ -174,12 +174,6 @@ test("shows the employer the fit, and the worker what is coming", async () => {
   await expect(page.getByText("Free 1 of 2 job days")).toBeVisible();
   await expect(page.getByText("Not taking new work")).toBeVisible();
   await page.waitForLoadState("networkidle");
-  await page.getByRole("button", { name: "View Details" }).click();
-  const details = page.getByRole("dialog");
-  await expect(details.getByText("Not taking new work")).toBeVisible();
-  await expect(details.getByText("This job")).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(details).toBeHidden();
   await page.getByRole("button", { name: "Accept", exact: true }).click();
   await expect(
     page.getByText(/Application status updated successfully/)

@@ -46,7 +46,6 @@ import { availabilityFit, jobDays } from "../utils/availability";
 import { decideApplication, submitApplication } from "./applications";
 import { FILLED_STATUSES, getClosedReason } from "../utils/application-rules";
 import { jobListSchema } from "../config/job-list.config";
-import { currentDay } from "@/lib/dates";
 import { PAGE_SIZE, pageSchema, toPage } from "@/lib/paging";
 import {
   and,
@@ -345,29 +344,7 @@ export const jobRouter = createTRPCRouter({
       ...counts,
     }));
 
-    // The summary is derived from the same rows, without further queries
-    const today = currentDay();
-    const sum = (pick: (row: (typeof jobs)[number]) => number) =>
-      jobs.reduce((total, row) => total + pick(row), 0);
-
-    return {
-      jobs,
-      summary: {
-        totalJobs: jobs.length,
-        activeJobs: sum((row) =>
-          Number(
-            row.is_active !== false &&
-              !!row.expires_at &&
-              row.expires_at >= today
-          )
-        ),
-        expiredJobs: sum((row) =>
-          Number(!!row.expires_at && row.expires_at < today)
-        ),
-        totalApplicants: sum((row) => row.applicationCount),
-        pendingReview: sum((row) => row.pendingCount),
-      },
-    };
+    return { jobs };
   }),
 
   getOwnJob: protectedProcedure

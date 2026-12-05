@@ -2,19 +2,119 @@
 import { useDeferredValue, useState } from "react";
 import Link from "next/link";
 import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
-import { Calendar, DollarSign, MapPin, Send } from "lucide-react";
+import type { inferRouterOutputs } from "@trpc/server";
 import LoadMore from "@/components/load-more";
-import { Badge } from "@/components/ui/badge";
+import PageHeader from "@/components/page-header";
+import { Facts } from "@/components/section";
+import StatusBadge from "@/components/status-badge";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Empty, EmptyContent, EmptyDescription } from "@/components/ui/empty";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { pay } from "@/lib/money";
 import { loadedItems, offsetPaging } from "@/lib/paging";
-import { areaLabel, formatDateShort } from "@/lib/utils";
+import { areaLabel, cn, formatDateShort } from "@/lib/utils";
 import ContactButtons from "@/modules/chat/ui/contact-buttons";
-import { getApplicationStatusColor } from "@/modules/job/utils/job-status";
 import { useTRPC } from "@/trpc/client";
+import type { AppRouter } from "@/trpc/routers/_app";
 import { APPLICATION_TABS, ApplicationTab } from "../../config/lists";
-import EngagementPanel from "../components/engagement-panel";
+import { applicationState } from "../../utils/status";
+import {
+  EngagementNow,
+  EngagementRest,
+} from "../components/engagement-panel";
+
+type Item =
+  inferRouterOutputs<AppRouter>["application"]["mine"]["items"][number];
+
+/**
+ * One application. How it stands and what it asks stay in view; the rest opens.
+ */
+function Application({ item }: Readonly<{ item: Item }>) {
+  const { application, job, employer, engagement, contact } = item;
+  const state = applicationState(
+    application.status,
+    job.start_date,
+    job.end_date,
+    !!application.completion_requested_at
+  );
+  const end =
+    job.end_date && job.end_date !== job.start_date
+      ? ` – ${formatDateShort(job.end_date)}`
+      : "";
+  const shared = {
+    engagement,
+    payType: job.pay_type,
+    payAmount: Number(job.pay_amount ?? 0),
+    other: employer.name,
+  };
+
+  return (
+    <AccordionItem
+      value={application.id}
+      role='article'
+      aria-label={job.title ?? "Application"}
+    >
+      {/* A gap, not margins: an empty part then takes no room */}
+      <div className='flex flex-col gap-3 p-4 pb-2'>
+        <div className='flex flex-wrap items-start justify-between gap-2'>
+          <div className='min-w-0 flex-1 basis-56'>
+            <h2 className='font-semibold break-words'>
+              <Link href={`/job/${job.id}`} className='hover:underline'>
+                {job.title}
+              </Link>
+            </h2>
+            <p className='text-sm text-muted-foreground break-words'>
+              <Link href={`/users/${employer.id}`} className='hover:underline'>
+                {employer.name}
+              </Link>{" "}
+              · applied {formatDateShort(application.applied_at ?? "")}
+            </p>
+          </div>
+          <div className='flex items-center gap-3'>
+            <span className='text-sm font-medium tabular-nums'>
+              {pay(job.pay_amount, job.pay_type)}
+            </span>
+            <StatusBadge tone={state.tone}>{state.label}</StatusBadge>
+          </div>
+        </div>
+        <EngagementNow {...shared} />
+      </div>
+
+      <AccordionTrigger className='flex-none items-center justify-start gap-1 px-4 pt-0 pb-3 text-muted-foreground'>
+        Details
+      </AccordionTrigger>
+      <AccordionContent className='space-y-4 border-t px-4 pt-4'>
+        <Facts
+          items={[
+            [
+              "Work dates",
+              job.start_date
+                ? `${formatDateShort(job.start_date)}${end}`
+                : "Not set",
+            ],
+            ["Where", areaLabel(job)],
+            application.application_reason
+              ? ["Your message", application.application_reason]
+              : null,
+          ]}
+        />
+        <ContactButtons applicationId={application.id} contact={contact} />
+        <EngagementRest {...shared} />
+        {application.status === "withdrawn" && (
+          <Button asChild size='sm' variant='outline'>
+            <Link href={`/job/${job.id}`}>View job to apply again</Link>
+          </Button>
+        )}
+      </AccordionContent>
+    </AccordionItem>
+  );
+}
 
 export default function ApplicationsView({
   initialTab,
@@ -31,117 +131,53 @@ export default function ApplicationsView({
   const shown = loadedItems(pages, (item) => item.application.id);
 
   return (
-    <div className='min-h-screen max-w-4xl mx-auto p-4 sm:p-6'>
-      <h1 className='text-3xl font-bold text-gray-900 mb-2'>My Applications</h1>
-      <p className='text-gray-600 mb-6'>The work you asked for and took on.</p>
+    <main className='mx-auto min-h-screen max-w-4xl space-y-4 p-4 sm:p-6'>
+      <PageHeader
+        title='My applications'
+        description='The work you asked for and took on.'
+      />
 
       <Tabs
         value={tab}
         onValueChange={(next) => setTab(next as ApplicationTab)}
       >
-        <TabsList className='grid h-full w-full grid-cols-3 sm:grid-cols-5 bg-white shadow'>
+        <TabsList className='h-auto w-full flex-wrap justify-start gap-1 border bg-card p-1'>
           {APPLICATION_TABS.map(({ id, label }) => (
-            <TabsTrigger key={id} value={id}>
+            <TabsTrigger
+              key={id}
+              value={id}
+              className='flex-none data-[state=active]:bg-accent data-[state=active]:shadow-none'
+            >
               {label} ({counts[id]})
             </TabsTrigger>
           ))}
         </TabsList>
         <TabsContent
           value={tab}
-          className={`mt-6 space-y-4 transition-opacity ${tab === shownTab ? "" : "opacity-60"}`}
+          className={cn(
+            "space-y-4 pt-2 transition-opacity",
+            tab !== shownTab && "opacity-60"
+          )}
         >
           {shown.length === 0 ? (
-            <Card className='p-12 text-center border-0 shadow-lg bg-white items-center'>
-              <Send className='h-12 w-12 text-gray-300' />
-              <p className='text-gray-600'>Nothing here yet.</p>
-              <Button asChild>
-                <Link href='/job'>Browse jobs</Link>
-              </Button>
-            </Card>
+            <Empty className='rounded-md border bg-card'>
+              <EmptyDescription>Nothing here yet.</EmptyDescription>
+              <EmptyContent>
+                <Button asChild>
+                  <Link href='/job'>Browse jobs</Link>
+                </Button>
+              </EmptyContent>
+            </Empty>
           ) : (
-            shown.map((item) => {
-              const { application, job, employer, engagement, contact } = item;
-              const label = getApplicationStatusColor(
-                application.status ?? "",
-                job.start_date ?? "",
-                job.end_date ?? "",
-                !!application.completion_requested_at
-              );
-              return (
-                <Card
-                  key={application.id}
-                  aria-label={job.title ?? "Application"}
-                  role='article'
-                  className='border-0 shadow-lg bg-white py-5'
-                >
-                  <CardContent className='space-y-3'>
-                    <div className='flex flex-wrap items-start justify-between gap-2'>
-                      <div className='min-w-0'>
-                        <h2 className='text-lg font-semibold break-words'>
-                          <Link
-                            href={`/job/${job.id}`}
-                            className='hover:underline'
-                          >
-                            {job.title}
-                          </Link>
-                        </h2>
-                        <p className='text-sm text-gray-600'>
-                          by{" "}
-                          <Link
-                            href={`/users/${employer.id}`}
-                            className='hover:underline'
-                          >
-                            {employer.name}
-                          </Link>{" "}
-                          · applied{" "}
-                          {formatDateShort(application.applied_at ?? "")}
-                        </p>
-                      </div>
-                      <Badge className={`${label.color} border-0 capitalize`}>
-                        {label.status}
-                      </Badge>
-                    </div>
-                    <div className='flex flex-wrap gap-x-4 gap-y-1 text-sm text-gray-600'>
-                      <span className='flex items-center gap-1'>
-                        <DollarSign className='h-4 w-4' />
-                        {job.pay_amount}
-                        {job.pay_type === "Hourly" && " / hour"}
-                      </span>
-                      <span className='flex items-center gap-1'>
-                        <Calendar className='h-4 w-4' />
-                        {formatDateShort(job.start_date ?? "")} –{" "}
-                        {formatDateShort(job.end_date ?? "")}
-                      </span>
-                      <span className='flex items-center gap-1 min-w-0'>
-                        <MapPin className='h-4 w-4 shrink-0' />
-                        <span className='break-words'>{areaLabel(job)}</span>
-                      </span>
-                    </div>
-                    <ContactButtons
-                      applicationId={application.id}
-                      contact={contact}
-                    />
-                    <EngagementPanel
-                      engagement={engagement}
-                      payType={job.pay_type}
-                      payAmount={Number(job.pay_amount ?? 0)}
-                      other={employer.name}
-                    />
-                    {application.status === "withdrawn" && (
-                      <Button asChild size='sm' variant='outline'>
-                        <Link href={`/job/${job.id}`}>
-                          View job to apply again
-                        </Link>
-                      </Button>
-                    )}
-                  </CardContent>
-                </Card>
-              );
-            })
+            <Accordion type='multiple' className='rounded-md border bg-card'>
+              {shown.map((item) => (
+                <Application key={item.application.id} item={item} />
+              ))}
+            </Accordion>
           )}
-          <LoadMore query={query} />
+          <LoadMore query={query} label='Load more' />
         </TabsContent>
       </Tabs>
-    </div>
+    </main>
   );
 }

@@ -6,7 +6,7 @@ import { areaLabel, formatDateShort } from "@/lib/utils";
 import LocationMap from "@/modules/location/ui/location-map";
 import { WORKPLACE_LABELS } from "../../../utils/labels";
 import Description from "./description";
-import { Facts, Section } from "./section";
+import { Facts, Section } from "@/components/section";
 import type { JobPageData } from "./types";
 
 const hours = (slot: { startTime: unknown; endTime: unknown }) =>

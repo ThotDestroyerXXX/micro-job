@@ -143,6 +143,14 @@ test("fits jobs to free days on a phone", async () => {
   await expectNoSidewaysScroll();
 
   await page.goto(`/job/manage-applications/e2e-phone-${stamp}`);
+  await page.waitForLoadState("networkidle");
+  // On a phone the list comes first, then the chosen applicant
+  await expectNoSidewaysScroll();
+  await page
+    .getByRole("list", { name: "Applicants" })
+    .getByRole("button")
+    .first()
+    .click();
   await expect(page.getByText("Availability not given")).toBeVisible();
   await expect(page.getByText("Not taking new work")).toBeVisible();
   await expectNoSidewaysScroll();

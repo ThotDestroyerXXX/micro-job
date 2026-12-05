@@ -139,6 +139,8 @@ test("shares contact details only after acceptance", async () => {
 
   const page = workerPage;
   await page.goto("/applications");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Details" }).click();
   await expect(
     page.getByRole("link", { name: "Message", exact: true })
   ).toBeVisible();
@@ -151,6 +153,8 @@ test("shares contact details only after acceptance", async () => {
   ).toBeVisible();
 
   await page.reload();
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Details" }).click();
   await expect(page.getByRole("link", { name: "Call" })).toHaveAttribute(
     "href",
     "tel:+628111111111"

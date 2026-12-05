@@ -116,19 +116,13 @@ describe("combined counts", () => {
     });
   });
 
-  it("summarise the owner's jobs", async () => {
-    const { jobs, summary } = await callerFor(owner).job.getOwnJobs();
+  it("count the applications of the owner's jobs", async () => {
+    const { jobs } = await callerFor(owner).job.getOwnJobs();
+    expect(jobs).toHaveLength(15);
     expect(jobs.find((job) => job.id === jobIds[0])).toMatchObject({
       applicationCount: 2,
       acceptedCount: 1,
       pendingCount: 1,
-    });
-    expect(summary).toEqual({
-      totalJobs: 15,
-      activeJobs: 15,
-      expiredJobs: 0,
-      totalApplicants: 2,
-      pendingReview: 1,
     });
   });
 

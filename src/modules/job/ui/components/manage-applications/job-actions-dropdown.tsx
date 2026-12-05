@@ -58,13 +58,13 @@ export default function JobActionsDropdown({
   };
 
   const links = [
-    { href: `/job/${jobId}`, label: "View Details", icon: Eye },
+    { href: `/job/${jobId}`, label: "View job", icon: Eye },
     {
       href: `/job/manage-applications/${jobId}`,
-      label: "View Applicants",
+      label: "Applicants",
       icon: Users,
     },
-    { href: `/job/${jobId}/edit`, label: "Edit Job", icon: Edit },
+    { href: `/job/${jobId}/edit`, label: "Edit job", icon: Edit },
     { href: `/job/create?from=${jobId}`, label: "Duplicate", icon: Copy },
   ];
 
@@ -73,39 +73,39 @@ export default function JobActionsDropdown({
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
-            variant='link'
-            size='sm'
-            className='p-2'
+            variant='ghost'
+            size='icon'
+            className='size-8'
             aria-label='Job actions'
           >
-            <MoreVertical className='h-4 w-4' />
+            <MoreVertical />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align='end'>
           {links.map(({ href, label, icon: Icon }) => (
             <DropdownMenuItem key={label} asChild>
               <Link href={href}>
-                <Icon className='h-4 w-4 mr-2' />
+                <Icon />
                 {label}
               </Link>
             </DropdownMenuItem>
           ))}
           <DropdownMenuItem onSelect={() => setOpen(jobId, !isActive)}>
             {isActive ? (
-              <PauseCircle className='h-4 w-4 mr-2' />
+              <PauseCircle />
             ) : (
-              <PlayCircle className='h-4 w-4 mr-2' />
+              <PlayCircle />
             )}
-            {isActive ? "Close Applications" : "Reopen Applications"}
+            {isActive ? "Close applications" : "Reopen applications"}
           </DropdownMenuItem>
           {!hasWorkers && (
             <>
               <DropdownMenuSeparator />
               <DropdownMenuItem
-                className='text-red-600 focus:text-red-600'
+                className='text-destructive focus:text-destructive'
                 onSelect={() => setConfirming(true)}
               >
-                <Trash2 className='h-4 w-4 mr-2' />
+                <Trash2 />
                 Delete
               </DropdownMenuItem>
             </>
@@ -126,14 +126,14 @@ export default function JobActionsDropdown({
           </DialogHeader>
           <div className='flex justify-end gap-3'>
             <Button variant='outline' onClick={() => setConfirming(false)}>
-              Keep Job
+              Keep job
             </Button>
             <Button
               variant='destructive'
               onClick={confirmDelete}
               disabled={isDeleting}
             >
-              {isDeleting ? "Deleting..." : "Delete Job"}
+              {isDeleting ? "Deleting..." : "Delete job"}
             </Button>
           </div>
         </DialogContent>

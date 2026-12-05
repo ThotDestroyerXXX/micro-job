@@ -105,9 +105,9 @@ test("loads more applications, by tab", async () => {
   await page.waitForLoadState("networkidle");
   await expect(page.getByRole("tab", { name: "All (25)" })).toBeVisible();
   await expect(page.getByRole("article")).toHaveCount(20);
-  await more(page).click();
+  await more(page, "Load more").click();
   await expect(page.getByRole("article")).toHaveCount(25);
-  await expect(more(page)).toBeHidden();
+  await expect(more(page, "Load more")).toBeHidden();
   await expectNoSidewaysScroll(page);
 
   await page.getByRole("tab", { name: "Accepted (7)" }).click();

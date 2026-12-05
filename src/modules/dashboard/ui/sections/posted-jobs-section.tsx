@@ -8,18 +8,11 @@ import {
   ItemDescription,
   ItemTitle,
 } from "@/components/ui/item";
-import type { JobStatus } from "@/modules/job/utils/job-status";
+import { JOB_STATUS_LABELS } from "@/modules/job/utils/labels";
 import { useTRPC } from "@/trpc/client";
 import { weekdayDate } from "../../utils/text";
 import Loaded from "@/components/loaded";
 import { EmptyLine, LinkRow, Panel, Rows } from "@/components/panel";
-
-const STATES: Record<JobStatus, string> = {
-  active: "Open",
-  closed: "Closed",
-  completed: "Completed",
-  expired: "Deadline passed",
-};
 
 function PostedList() {
   const trpc = useTRPC();
@@ -60,7 +53,7 @@ function PostedList() {
               </Badge>
             ) : (
               <Badge variant='outline'>
-                {job.hidden ? "Hidden by a moderator" : STATES[job.status]}
+                {job.hidden ? "Hidden by a moderator" : JOB_STATUS_LABELS[job.status]}
               </Badge>
             )}
           </ItemActions>

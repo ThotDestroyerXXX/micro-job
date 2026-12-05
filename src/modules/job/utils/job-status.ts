@@ -66,21 +66,6 @@ export function isWithinDays(date: string | Date, days: number): boolean {
   return new Date(date).getTime() - Date.now() < days * 24 * 60 * 60 * 1000;
 }
 
-export function getStatusIcon(status: JobStatus) {
-  switch (status) {
-    case "active":
-      return "🟢";
-    case "closed":
-      return "⏸️";
-    case "completed":
-      return "✅";
-    case "expired":
-      return "⏰";
-    default:
-      return "⚪";
-  }
-}
-
 const APPLICATION_COLORS = {
   applied: "bg-blue-100 text-blue-800",
   accepted: "bg-green-100 text-green-800",
