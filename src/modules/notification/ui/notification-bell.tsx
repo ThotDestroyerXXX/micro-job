@@ -1,7 +1,12 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { Bell } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,6 +17,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { loadedItems, offsetPaging } from "@/lib/paging";
 import { cn, getTimeAgo } from "@/lib/utils";
 import { useTRPC } from "@/trpc/client";
 
@@ -28,12 +34,13 @@ export default function NotificationBell() {
       refetchInterval: A_MINUTE,
     })
   );
-  const list = useQuery(
-    trpc.notification.list.queryOptions(undefined, {
-      enabled: open,
-      staleTime: 0,
-    })
+  const list = useInfiniteQuery(
+    trpc.notification.list.infiniteQueryOptions(
+      {},
+      { ...offsetPaging, enabled: open, staleTime: 0 }
+    )
   );
+  const items = list.data && loadedItems(list.data.pages, (item) => item.id);
 
   const refresh = () =>
     queryClient.invalidateQueries(trpc.notification.pathFilter());
@@ -92,16 +99,16 @@ export default function NotificationBell() {
           </DropdownMenuItem>
         )}
         <DropdownMenuSeparator />
-        {!list.data ? (
+        {!items ? (
           <p className='p-4 text-center text-sm text-gray-500'>
             {list.error ? "Could not load notifications." : "Loading..."}
           </p>
-        ) : list.data.length === 0 ? (
+        ) : items.length === 0 ? (
           <p className='p-4 text-center text-sm text-gray-500'>
             Nothing here yet.
           </p>
         ) : (
-          list.data.map((item) => (
+          items.map((item) => (
             <DropdownMenuItem
               key={item.id}
               onSelect={() => follow(item)}
@@ -121,6 +128,19 @@ export default function NotificationBell() {
               </span>
             </DropdownMenuItem>
           ))
+        )}
+        {list.hasNextPage && (
+          <DropdownMenuItem
+            className='justify-center text-blue-600'
+            disabled={list.isFetchingNextPage}
+            onSelect={(event) => {
+              // The list stays open
+              event.preventDefault();
+              list.fetchNextPage();
+            }}
+          >
+            {list.isFetchingNextPage ? "Loading..." : "Load More"}
+          </DropdownMenuItem>
         )}
       </DropdownMenuContent>
     </DropdownMenu>

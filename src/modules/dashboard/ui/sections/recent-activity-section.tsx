@@ -5,7 +5,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { useTRPC } from "@/trpc/client";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
+import LoadMore from "@/components/load-more";
+import { loadedItems, offsetPaging } from "@/lib/paging";
 import { Suspense } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 import NotFound from "@/components/not-found";
@@ -60,9 +62,13 @@ export default function RecentActivity() {
 
 function RecentActivitySuspense() {
   const trpc = useTRPC();
-  const {
-    data: { recentActivity },
-  } = useSuspenseQuery(trpc.dashboard.getDashboardData.queryOptions());
+  const query = useSuspenseInfiniteQuery(
+    trpc.dashboard.recentActivity.infiniteQueryOptions({}, offsetPaging)
+  );
+  const recentActivity = loadedItems(
+    query.data.pages,
+    (item) => item.job_application.id
+  );
 
   return (
     <div className='space-y-3'>
@@ -138,6 +144,7 @@ function RecentActivitySuspense() {
           No recent activity found.
         </div>
       )}
+      <LoadMore query={query} label='Show More' />
     </div>
   );
 }

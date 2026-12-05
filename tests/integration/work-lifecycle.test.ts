@@ -110,10 +110,10 @@ const age = (column: string, applicationId: string, days: number) =>
   );
 
 const typesFor = async (userId: string) =>
-  (await callerFor(userId).notification.list()).map((item) => item.type);
+  (await callerFor(userId).notification.list()).items.map((item) => item.type);
 
 const mine = async (userId: string, applicationId: string) =>
-  (await callerFor(userId).application.mine()).find(
+  (await callerFor(userId).application.mine()).items.find(
     (item) => item.application.id === applicationId
   )!;
 
@@ -357,6 +357,9 @@ describe("reviews", () => {
     const workerSees = [
       await callerFor(worker).application.mine(),
       await callerFor(worker).dashboard.getDashboardData(),
+      await callerFor(worker).dashboard.recentActivity(),
+      await callerFor(worker).dashboard.upcoming(),
+      await callerFor(worker).user.reviews({ userId: worker }),
       await callerFor(worker).application.reputation(),
       await callerFor(worker).job.getOne({ jobId }),
       await callerFor(worker).notification.list(),

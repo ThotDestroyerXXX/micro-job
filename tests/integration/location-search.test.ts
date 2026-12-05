@@ -154,6 +154,7 @@ describe("exact addresses", () => {
     await caller.job.toogleSaveJob({ jobId: near });
     expectNoSecret(await caller.job.getSaved());
     expectNoSecret(await caller.dashboard.getDashboardData());
+    expectNoSecret(await caller.dashboard.recentActivity());
   });
 });
 
@@ -240,10 +241,12 @@ describe("saved jobs", () => {
     const caller = callerFor(applicant);
     await caller.job.toogleSaveJob({ jobId: full });
     const saved = await caller.job.getSaved();
-    expect(saved.map((item) => [item.job.id, item.closedReason])).toEqual([
-      [full, "filled"],
-      [near, null],
-    ]);
+    expect(saved.items.map((item) => [item.job.id, item.closedReason])).toEqual(
+      [
+        [full, "filled"],
+        [near, null],
+      ]
+    );
   });
 
   it("does not reveal hidden jobs", async () => {
@@ -251,7 +254,7 @@ describe("saved jobs", () => {
       `insert into job_favorite (id, user_id, job_id, created_at) values ($1, $2, $3, now())`,
       [randomUUID(), stranger, hidden]
     );
-    expect(await callerFor(stranger).job.getSaved()).toEqual([]);
+    expect((await callerFor(stranger).job.getSaved()).items).toEqual([]);
   });
 });
 

@@ -46,8 +46,10 @@ import { decideApplication, submitApplication } from "./applications";
 import { FILLED_STATUSES, getClosedReason } from "../utils/application-rules";
 import { jobListSchema } from "../config/job-list.config";
 import { currentDay } from "@/lib/dates";
+import { PAGE_SIZE, pageSchema, toPage } from "@/lib/paging";
 import {
   and,
+  asc,
   count,
   desc,
   eq,
@@ -115,22 +117,25 @@ export const jobRouter = createTRPCRouter({
     .query(({ input, ctx }) => searchJobs(input, ctx.userId)),
 
   /** Jobs the user marked with a heart, including ones that have closed. */
-  getSaved: protectedProcedure.query(async ({ ctx }) => {
-    const appliedByViewer = db
-      .select({ one: sql`1` })
-      .from(job_application)
-      .where(
-        and(
-          eq(job_application.jobId, job.id),
-          eq(job_application.userId, ctx.userId)
-        )
-      );
+  getSaved: protectedProcedure
+    .input(pageSchema)
+    .query(async ({ input, ctx }) => {
+      const offset = input.cursor ?? 0;
+      const appliedByViewer = db
+        .select({ one: sql`1` })
+        .from(job_application)
+        .where(
+          and(
+            eq(job_application.jobId, job.id),
+            eq(job_application.userId, ctx.userId)
+          )
+        );
 
-    const rows = await db
-      .select({
-        job: publicJobColumns,
-        user: publicUserColumns,
-        filled: sql<number>`(
+      const rows = await db
+        .select({
+          job: publicJobColumns,
+          user: publicUserColumns,
+          filled: sql<number>`(
           select count(*) from ${job_application}
            where ${job_application.jobId} = ${job.id}
              and ${job_application.status} in (${sql.join(
@@ -138,31 +143,36 @@ export const jobRouter = createTRPCRouter({
                sql`, `
              )})
         )`.mapWith(Number),
-      })
-      .from(job_favorite)
-      .innerJoin(job, eq(job.id, job_favorite.jobId))
-      .innerJoin(user, eq(user.id, job.userId))
-      .where(
-        and(
-          eq(job_favorite.userId, ctx.userId),
-          isNotDeleted(),
-          // The same rule as opening a job: restricted ones stay private
-          or(
-            and(ne(job.is_visible, false), isPublic()),
-            eq(job.userId, ctx.userId),
-            exists(appliedByViewer)
+        })
+        .from(job_favorite)
+        .innerJoin(job, eq(job.id, job_favorite.jobId))
+        .innerJoin(user, eq(user.id, job.userId))
+        .where(
+          and(
+            eq(job_favorite.userId, ctx.userId),
+            isNotDeleted(),
+            // The same rule as opening a job: restricted ones stay private
+            or(
+              and(ne(job.is_visible, false), isPublic()),
+              eq(job.userId, ctx.userId),
+              exists(appliedByViewer)
+            )
           )
         )
-      )
-      .orderBy(desc(job_favorite.createdAt))
-      .limit(100);
+        .orderBy(desc(job_favorite.createdAt), asc(job.id))
+        .limit(PAGE_SIZE + 1)
+        .offset(offset);
 
-    return rows.map(({ filled, ...item }) => ({
-      ...item,
-      isSaved: true,
-      closedReason: getClosedReason(item.job, filled),
-    }));
-  }),
+      const page = toPage(rows, offset);
+      return {
+        nextCursor: page.nextCursor,
+        items: page.items.map(({ filled, ...item }) => ({
+          ...item,
+          isSaved: true,
+          closedReason: getClosedReason(item.job, filled),
+        })),
+      };
+    }),
 
   toogleSaveJob: protectedProcedure
     .input(z.object({ jobId: idSchema }))

@@ -58,7 +58,9 @@ async function finishedWork() {
     jobId,
     coverLetter: "I have done this kind of work many times.",
   });
-  const [{ application }] = await callerFor(worker).application.mine();
+  const {
+    items: [{ application }],
+  } = await callerFor(worker).application.mine();
   const applicationId = application.id;
   await callerFor(owner).job.updateApplicationStatus({
     applicationId,
@@ -79,7 +81,7 @@ const report = (targetType: "job" | "user" | "review", targetId: string) => ({
 });
 
 const notifications = async (userId: string) =>
-  (await callerFor(userId).notification.list()).map((item) => ({
+  (await callerFor(userId).notification.list()).items.map((item) => ({
     type: item.type,
     body: item.body,
     link: item.link,
@@ -123,7 +125,7 @@ describe("new reports", () => {
     const jobId = await addJob(owner);
     await callerFor(reporter).report.create(report("job", jobId));
 
-    const [open] = (await moderator().reports({ status: "open" })).filter(
+    const [open] = (await moderator().reports({ status: "open" })).items.filter(
       (item) => item.job?.id === jobId
     );
     expect(await notifications(admin)).toContainEqual(
@@ -167,7 +169,7 @@ describe("reporting a review", () => {
     ).rejects.toMatchObject({ code: "BAD_REQUEST" });
     await callerFor(worker).report.create(report("review", target));
 
-    const [open] = (await moderator().reports({ status: "open" })).filter(
+    const [open] = (await moderator().reports({ status: "open" })).items.filter(
       (item) => item.review?.applicationId === applicationId
     );
     expect(open.reported.id).toBe(owner);
@@ -260,7 +262,7 @@ describe("suspension and appeal", () => {
     return { id, mail, token: mail?.url?.split("/appeal/")[1] ?? "" };
   }
   const appealOf = async (userId: string) =>
-    (await moderator().appeals({ status: "open" })).find(
+    (await moderator().appeals({ status: "open" })).items.find(
       (item) => item.userId === userId
     );
 
@@ -312,7 +314,7 @@ describe("suspension and appeal", () => {
     expect(answer.subject).toBe("Your appeal was reviewed");
     expect(answer.body).not.toContain(note);
     expect(
-      (await moderator().moderation()).actions.map((entry) => entry.action)
+      (await moderator().log()).items.map((entry) => entry.action)
     ).toContain("uphold_ban");
   });
 

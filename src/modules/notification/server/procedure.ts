@@ -1,7 +1,8 @@
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import db from "@/db";
 import { notification } from "@/db/schema";
+import { PAGE_SIZE, pageSchema, toPage } from "@/lib/paging";
 import {
   baseProcedure,
   createTRPCRouter,
@@ -45,8 +46,9 @@ export const notificationRouter = createTRPCRouter({
     db.$count(notification, unreadOf(ctx.userId))
   ),
 
-  list: protectedProcedure.query(({ ctx }) =>
-    db
+  list: protectedProcedure.input(pageSchema).query(async ({ input, ctx }) => {
+    const offset = input.cursor ?? 0;
+    const rows = await db
       .select({
         id: notification.id,
         type: notification.type,
@@ -58,9 +60,11 @@ export const notificationRouter = createTRPCRouter({
       })
       .from(notification)
       .where(eq(notification.userId, ctx.userId))
-      .orderBy(desc(notification.createdAt))
-      .limit(20)
-  ),
+      .orderBy(desc(notification.createdAt), asc(notification.id))
+      .limit(PAGE_SIZE + 1)
+      .offset(offset);
+    return toPage(rows, offset);
+  }),
 
   markRead: protectedProcedure
     .input(z.object({ id: z.string().min(1).max(100) }))

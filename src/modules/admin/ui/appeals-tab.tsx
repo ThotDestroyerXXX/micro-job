@@ -1,8 +1,10 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import LoadMore from "@/components/load-more";
 import { Card, CardContent } from "@/components/ui/card";
+import { loadedItems, offsetPaging } from "@/lib/paging";
 import { formatDateShort } from "@/lib/utils";
 import { useTRPC } from "@/trpc/client";
 import Empty from "./empty";
@@ -16,7 +18,11 @@ export default function AppealsTab({
 }: Readonly<{ actions: AdminActions }>) {
   const trpc = useTRPC();
   const [status, setStatus] = useState<Status>("open");
-  const appeals = useQuery(trpc.admin.appeals.queryOptions({ status }));
+  const query = useInfiniteQuery(
+    trpc.admin.appeals.infiniteQueryOptions({ status }, offsetPaging)
+  );
+  const appeals =
+    query.data && loadedItems(query.data.pages, (item) => item.id);
 
   return (
     <div className='space-y-4'>
@@ -33,12 +39,12 @@ export default function AppealsTab({
         appeals
       </label>
 
-      {!appeals.data ? (
-        <Empty text={appeals.error?.message ?? "Loading..."} />
-      ) : appeals.data.length === 0 ? (
+      {!appeals ? (
+        <Empty text={query.error?.message ?? "Loading..."} />
+      ) : appeals.length === 0 ? (
         <Empty text={`No ${status} appeals.`} />
       ) : (
-        appeals.data.map((item) => (
+        appeals.map((item) => (
           <Card
             key={item.id}
             role='article'
@@ -105,6 +111,7 @@ export default function AppealsTab({
           </Card>
         ))
       )}
+      <LoadMore query={query} />
     </div>
   );
 }

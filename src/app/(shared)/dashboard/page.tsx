@@ -1,3 +1,4 @@
+import { offsetPaging } from "@/lib/paging";
 import { requireSession } from "@/lib/session";
 import { getDistanceUnit } from "@/modules/location/server/unit";
 import DashboardView from "@/modules/dashboard/ui/views/dashboard-view";
@@ -9,8 +10,15 @@ export default async function Page() {
   const reputation = await getQueryClient().fetchQuery(
     trpc.application.reputation.queryOptions()
   );
-  void getQueryClient().prefetchQuery(
+  const queryClient = getQueryClient();
+  void queryClient.prefetchQuery(
     trpc.dashboard.getDashboardData.queryOptions()
+  );
+  void queryClient.prefetchInfiniteQuery(
+    trpc.dashboard.recentActivity.infiniteQueryOptions({}, offsetPaging)
+  );
+  void queryClient.prefetchInfiniteQuery(
+    trpc.dashboard.upcoming.infiniteQueryOptions({}, offsetPaging)
   );
 
   return (

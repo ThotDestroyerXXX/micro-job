@@ -1,8 +1,8 @@
 # Unfinished features
 
-Checked against commit `b4bcdeb` on 4 December 2026 by reading the code. All four
-planned phases are built. Section 1 was fixed the same day. The other sections
-list what is still incomplete, missing or left over.
+Checked against commit `b4bcdeb` on 4 December 2026 by reading the code.
+Sections 1 and 2 have been fixed since. The other sections list what is still
+incomplete, missing or left over.
 
 **Priority:** High = misleads users or blocks a public launch. Medium = a flow
 people will find incomplete. Low = polish.
@@ -51,22 +51,22 @@ people will find incomplete. Low = polish.
 | 21 | Reminders | Deadline passed with nobody accepted, work starting tomorrow, ended work not marked done, reviews closing in 3 days. The daily job runs at 11:00 UTC and sends at most 50 a day. |
 | 22 | Photos in chat, editing and deleting | One private photo per message. Text can be edited for 15 minutes and messages deleted while the chat is open; moderators still see originals of reported conversations. |
 
-### Long lists with no "load more"
+### Long lists (fixed)
 
-| # | List | Only shows | Priority |
-|---|---|---|---|
-| 23 | Notifications | latest 20 | Medium |
-| 24 | Chat history | latest 200 messages | Low |
-| 25 | My applications / saved jobs | 200 / 100 | Low |
-| 26 | Reviews on a profile / open jobs on a profile | 100 / 12 | Low |
-| 27 | Reports and appeals / moderation log | 50 / 50 | Low |
-| 28 | Dashboard recent activity and upcoming jobs | 10 each | Low |
-
-### Housekeeping
-
-| # | Missing | Priority |
+| # | List | Now shows at first, with more on request |
 |---|---|---|
-| 29 | Photos uploaded in a form that is then abandoned are **never deleted from Cloudinary**, so they use up the free plan. The daily job does not clean them. | Medium |
+| 23 | Notifications | 20 |
+| 24 | Chat history | latest 50, then earlier ones |
+| 25 | My applications (counted per tab) / saved jobs | 20 / 20 |
+| 26 | Reviews on a profile / open jobs on a profile | 10 / 20. Star totals count every review. |
+| 27 | Reports, appeals and moderation log | 20 each |
+| 28 | Dashboard recent activity and upcoming jobs | 5 each |
+
+### Housekeeping (fixed)
+
+| # | Was missing | What was done |
+|---|---|---|
+| 29 | Cleanup of abandoned uploads | Every upload is recorded, and the daily job deletes those that nothing uses after a day, retrying failures. Files abandoned before this stay in Cloudinary. |
 
 ## 3. Needed before a public launch
 

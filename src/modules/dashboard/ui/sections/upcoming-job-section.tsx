@@ -12,7 +12,9 @@ import NotFound from "@/components/not-found";
 import { Suspense } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 import { useTRPC } from "@/trpc/client";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
+import LoadMore from "@/components/load-more";
+import { loadedItems, offsetPaging } from "@/lib/paging";
 import { formatDateShort } from "@/lib/utils";
 import Link from "next/link";
 import { getApplicationStatusColor } from "@/modules/job/utils/job-status";
@@ -81,9 +83,13 @@ export default function UpcomingJob() {
 
 function UpcomingJobSuspense() {
   const trpc = useTRPC();
-  const {
-    data: { upcomingJobs },
-  } = useSuspenseQuery(trpc.dashboard.getDashboardData.queryOptions());
+  const query = useSuspenseInfiniteQuery(
+    trpc.dashboard.upcoming.infiniteQueryOptions({}, offsetPaging)
+  );
+  const upcomingJobs = loadedItems(
+    query.data.pages,
+    (item) => item.job_application.id
+  );
 
   return (
     <>
@@ -125,6 +131,9 @@ function UpcomingJobSuspense() {
           No upcoming jobs found.
         </div>
       )}
+      <div className='mt-3'>
+        <LoadMore query={query} label='Show More' />
+      </div>
     </>
   );
 }

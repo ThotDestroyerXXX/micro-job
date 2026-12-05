@@ -76,7 +76,7 @@ async function work() {
 }
 
 const typesFor = async (userId: string) =>
-  (await callerFor(userId).notification.list()).map((item) => item.type);
+  (await callerFor(userId).notification.list()).items.map((item) => item.type);
 
 const found = async (jobId: string, viewer: string | null = null) => {
   const result = await callerFor(viewer).job.getAll({ limit: 50 });
@@ -141,7 +141,7 @@ describe("chat", () => {
       "And a second one",
     ]);
     expect(await callerFor(owner).chat.unreadCount()).toBe(0);
-    const bell = await callerFor(owner).notification.list();
+    const { items: bell } = await callerFor(owner).notification.list();
     expect(
       bell.find((item) => item.type === "message_received")?.readAt
     ).not.toBeNull();
@@ -200,7 +200,7 @@ describe("contact details", () => {
     }
 
     await accept(owner, applicationId);
-    const mine = await callerFor(worker).application.mine();
+    const { items: mine } = await callerFor(worker).application.mine();
     expect(mine[0].contact).toEqual({
       email: testEmail("itest", owner),
       phone: secrets[0],
@@ -219,7 +219,9 @@ describe("contact details", () => {
       "update job_application set cancelled_at = (now() at time zone 'utc') - interval '8 days' where id = $1",
       [applicationId]
     );
-    expect((await callerFor(worker).application.mine())[0].contact).toBeNull();
+    expect(
+      (await callerFor(worker).application.mine()).items[0].contact
+    ).toBeNull();
   });
 });
 
@@ -283,7 +285,7 @@ describe("reports", () => {
     ).rejects.toMatchObject(notFound);
     await callerFor(owner).report.create(report("message", target));
 
-    const open = (await moderator().reports({ status: "open" })).find(
+    const open = (await moderator().reports({ status: "open" })).items.find(
       (item) => item.targetType === "message" && item.reported.id === worker
     )!;
     // Ten before, the message, ten after: no more of the conversation
@@ -295,9 +297,9 @@ describe("reports", () => {
       status: "dismissed",
       note,
     });
-    const closed = (await moderator().reports({ status: "dismissed" })).find(
-      (item) => item.id === open.id
-    )!;
+    const closed = (
+      await moderator().reports({ status: "dismissed" })
+    ).items.find((item) => item.id === open.id)!;
     expect(closed.messages.map((item) => item.body)).toEqual(["line 12"]);
   });
 });
@@ -410,9 +412,7 @@ describe("moderation", () => {
     expect(await found(theirJob)).toBe(true);
     expect((await row(theirJob, fan)).status).toBe("rejected");
 
-    const log = (await moderator().moderation()).actions.map(
-      (entry) => entry.action
-    );
+    const log = (await moderator().log()).items.map((entry) => entry.action);
     expect(log).toEqual(expect.arrayContaining(["ban_user", "unban_user"]));
   });
 
@@ -437,7 +437,7 @@ describe("moderation", () => {
 
     await moderator().removeReview({ applicationId, author: "employer", note });
     expect(await rating()).toMatchObject({ rating: null, reviews: 0 });
-    const asWorker = (await callerFor(worker).application.mine())[0];
+    const asWorker = (await callerFor(worker).application.mine()).items[0];
     expect(asWorker.engagement.reviews).toMatchObject({
       theirs: null,
       mine: { rating: 5 },

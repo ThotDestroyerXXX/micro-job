@@ -87,7 +87,8 @@ async function work(options?: Parameters<typeof addJob>[1]) {
   return { owner, worker, jobId, applicationId };
 }
 
-const bell = async (userId: string) => callerFor(userId).notification.list();
+const bell = async (userId: string) =>
+  (await callerFor(userId).notification.list()).items;
 const titles = async (userId: string, type: string) =>
   (await bell(userId))
     .filter((item) => item.type === type)
@@ -193,7 +194,7 @@ describe("blocking", () => {
     expect(during.state.canWrite).toBe(true);
     expect(during.contact).not.toBeNull();
     expect(
-      (await callerFor(worker).application.mine())[0].contact
+      (await callerFor(worker).application.mine()).items[0].contact
     ).not.toBeNull();
 
     await callerFor(worker).application.requestCompletion({ applicationId });
@@ -201,7 +202,9 @@ describe("blocking", () => {
     const after = await callerFor(worker).chat.conversation({ applicationId });
     expect(after.state.canWrite).toBe(false);
     expect(after.contact).toBeNull();
-    expect((await callerFor(worker).application.mine())[0].contact).toBeNull();
+    expect(
+      (await callerFor(worker).application.mine()).items[0].contact
+    ).toBeNull();
   });
 
   it("does not let a blocked applicant come back when a position opens", async () => {
@@ -478,7 +481,7 @@ describe("photos, edits and deletions", () => {
     // The moderator reads what was really said
     const [shown] = (
       await callerFor(admin, "admin").admin.reports({ status: "open" })
-    )
+    ).items
       .flatMap((item) => item.messages)
       .filter((item) => item.id === messageId);
     expect(shown.body).toBe("Kind words");

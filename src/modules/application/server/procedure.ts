@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { cursorSchema } from "@/lib/paging";
 import {
   createTRPCRouter,
   protectedProcedure,
@@ -10,6 +11,7 @@ import {
   reasonSchema,
   reviewSchema,
 } from "../config/application.config";
+import { APPLICATION_TAB_IDS } from "../config/lists";
 import {
   cancel,
   confirmCompletion,
@@ -24,7 +26,16 @@ import { getReputation, listEarnings, listOwnApplications } from "./queries";
 const withReason = applicationIdSchema.extend({ reason: reasonSchema });
 
 export const applicationRouter = createTRPCRouter({
-  mine: protectedProcedure.query(({ ctx }) => listOwnApplications(ctx.userId)),
+  mine: protectedProcedure
+    .input(
+      z
+        .object({
+          tab: z.enum(APPLICATION_TAB_IDS).default("all"),
+          cursor: cursorSchema,
+        })
+        .prefault({})
+    )
+    .query(({ input, ctx }) => listOwnApplications(ctx.userId, input)),
 
   earnings: protectedProcedure.query(({ ctx }) => listEarnings(ctx.userId)),
 

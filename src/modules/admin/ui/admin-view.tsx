@@ -1,11 +1,10 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { formatDateShort } from "@/lib/utils";
 import { useTRPC } from "@/trpc/client";
 import AppealsTab from "./appeals-tab";
-import Empty from "./empty";
 import JobsTab from "./jobs-tab";
+import LogTab from "./log-tab";
 import MembersTab from "./members-tab";
 import ReportsTab from "./reports-tab";
 import { ADMIN_TABS, AdminTab } from "./tabs";
@@ -17,7 +16,6 @@ export default function AdminView({
   const trpc = useTRPC();
   const actions = useAdminActions();
   const moderation = useQuery(trpc.admin.moderation.queryOptions());
-  const log = moderation.data?.actions ?? [];
   const waiting: Partial<Record<AdminTab, number>> = {
     reports: moderation.data?.openReports,
     appeals: moderation.data?.openAppeals,
@@ -50,25 +48,7 @@ export default function AdminView({
         </TabsContent>
 
         <TabsContent value='log' className='mt-4'>
-          {log.length === 0 ? (
-            <Empty text='Nothing has been done yet.' />
-          ) : (
-            <ol className='divide-y rounded-xl bg-white px-4 text-sm shadow'>
-              {log.map((entry) => (
-                <li key={entry.id} className='py-3 break-words'>
-                  <span className='font-medium capitalize'>
-                    {entry.action.replace("_", " ")}
-                  </span>
-                  : {entry.summary}
-                  <p className='text-gray-600'>{entry.note}</p>
-                  <p className='text-xs text-gray-400'>
-                    {entry.admin ?? "A former administrator"} ·{" "}
-                    {formatDateShort(entry.createdAt)}
-                  </p>
-                </li>
-              ))}
-            </ol>
-          )}
+          <LogTab />
         </TabsContent>
       </Tabs>
     </div>

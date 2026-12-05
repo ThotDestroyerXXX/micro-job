@@ -148,7 +148,7 @@ async function decide(
 }
 
 const notificationsFor = async (userId: string, jobId: string) =>
-  (await callerFor(userId).notification.list()).filter((item) =>
+  (await callerFor(userId).notification.list()).items.filter((item) =>
     item.link.endsWith(jobId)
   );
 const typesFor = async (userId: string, jobId: string) =>
@@ -405,21 +405,19 @@ describe("deleting", () => {
     const found = await callerFor(third).job.getAll({ q: "xylocarp" });
     expect(found.total).toBe(0);
     expect(
-      (await callerFor(second).job.getSaved()).map((item) => item.job.id)
+      (await callerFor(second).job.getSaved()).items.map((item) => item.job.id)
     ).not.toContain(jobId);
     const own = await callerFor(owner).job.getOwnJobs();
     expect(own.jobs.map((item) => item.id)).not.toContain(jobId);
-    const dashboard = await callerFor(first).dashboard.getDashboardData();
-    expect(dashboard.recentActivity.map((item) => item.job.id)).not.toContain(
-      jobId
-    );
+    const activity = await callerFor(first).dashboard.recentActivity();
+    expect(activity.items.map((item) => item.job.id)).not.toContain(jobId);
 
     const kept = await pool.query("select deleted_at from job where id = $1", [
       jobId,
     ]);
     expect(kept.rows[0].deleted_at).not.toBeNull();
     expect((await applicationsOf(jobId)).get(first).status).toBe("rejected");
-    const notices = await callerFor(first).notification.list();
+    const { items: notices } = await callerFor(first).notification.list();
     expect(notices[0]).toMatchObject({ type: "job_removed", link: "/job" });
     await vi.waitFor(() => expect(emailsTo(first)).toHaveLength(1));
   });

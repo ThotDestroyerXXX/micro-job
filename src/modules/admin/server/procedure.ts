@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { REPORT_STATUSES } from "@/db/enums";
-import { cursorSchema } from "@/lib/paging";
+import { cursorSchema, pageSchema } from "@/lib/paging";
 import { adminProcedure, createTRPCRouter } from "@/trpc/init";
 import {
   banUser,
@@ -15,6 +15,7 @@ import {
   getModeration,
   listAppeals,
   listJobs,
+  listLog,
   listMembers,
   listReports,
 } from "./queries";
@@ -35,14 +36,18 @@ const list = z.object({
 
 export const adminRouter = createTRPCRouter({
   reports: adminProcedure
-    .input(z.object({ status: z.enum(REPORT_STATUSES) }))
-    .query(({ input }) => listReports(input.status)),
+    .input(z.object({ status: z.enum(REPORT_STATUSES), cursor: cursorSchema }))
+    .query(({ input }) => listReports(input)),
+
+  log: adminProcedure.input(pageSchema).query(({ input }) => listLog(input)),
 
   moderation: adminProcedure.query(() => getModeration()),
 
   appeals: adminProcedure
-    .input(z.object({ status: z.enum(["open", "decided"]) }))
-    .query(({ input }) => listAppeals(input.status)),
+    .input(
+      z.object({ status: z.enum(["open", "decided"]), cursor: cursorSchema })
+    )
+    .query(({ input }) => listAppeals(input)),
 
   members: adminProcedure.input(list).query(({ input }) => listMembers(input)),
 

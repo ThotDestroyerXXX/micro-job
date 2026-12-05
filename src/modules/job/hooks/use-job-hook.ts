@@ -189,6 +189,26 @@ export function useJobActions() {
 }
 
 type JobPage = inferRouterOutputs<AppRouter>["job"]["getAll"];
+type SavedPage = inferRouterOutputs<AppRouter>["job"]["getSaved"];
+
+/** The same list, with one job's heart changed on whichever page has it. */
+function withSaved<
+  Page extends { items: { job: { id: string }; isSaved: boolean }[] },
+>(
+  data: InfiniteData<Page>,
+  jobId: string,
+  next: (current: boolean) => boolean
+): InfiniteData<Page> {
+  return {
+    ...data,
+    pages: data.pages.map((page) => ({
+      ...page,
+      items: page.items.map((item) =>
+        item.job.id === jobId ? { ...item, isSaved: next(item.isSaved) } : item
+      ),
+    })),
+  };
+}
 
 export function useToggleSaveJob() {
   const trpc = useTRPC();
@@ -198,27 +218,15 @@ export function useToggleSaveJob() {
   const setSaved = (jobId: string, next: (current: boolean) => boolean) => {
     queryClient.setQueriesData<InfiniteData<JobPage>>(
       trpc.job.getAll.infiniteQueryFilter(),
-      (old) =>
-        old && {
-          ...old,
-          pages: old.pages.map((page) => ({
-            ...page,
-            items: page.items.map((item) =>
-              item.job.id === jobId
-                ? { ...item, isSaved: next(item.isSaved) }
-                : item
-            ),
-          })),
-        }
+      (old) => old && withSaved(old, jobId, next)
     );
     queryClient.setQueryData(
       trpc.job.getOne.queryKey({ jobId }),
       (old) => old && { ...old, isSaved: next(old.isSaved) }
     );
-    queryClient.setQueryData(trpc.job.getSaved.queryKey(), (old) =>
-      old?.map((item) =>
-        item.job.id === jobId ? { ...item, isSaved: next(item.isSaved) } : item
-      )
+    queryClient.setQueriesData<InfiniteData<SavedPage>>(
+      trpc.job.getSaved.infiniteQueryFilter(),
+      (old) => old && withSaved(old, jobId, next)
     );
   };
 
@@ -236,7 +244,7 @@ export function useToggleSaveJob() {
         setSaved(jobId, () => saved);
         toast.success(message);
         // Unsaved jobs leave the saved list
-        await queryClient.invalidateQueries(trpc.job.getSaved.queryFilter());
+        await queryClient.invalidateQueries(trpc.job.getSaved.pathFilter());
       },
       onError: async (error, { jobId }) => {
         console.error("Failed to save job:", error);
@@ -244,7 +252,7 @@ export function useToggleSaveJob() {
         await Promise.all([
           queryClient.invalidateQueries(trpc.job.getAll.pathFilter()),
           queryClient.invalidateQueries(trpc.job.getOne.queryFilter({ jobId })),
-          queryClient.invalidateQueries(trpc.job.getSaved.queryFilter()),
+          queryClient.invalidateQueries(trpc.job.getSaved.pathFilter()),
         ]);
       },
     })

@@ -12,7 +12,7 @@ import {
   publicIdOf,
   verifyUpload,
 } from "./cloudinary";
-import { deleteUnusedPhotos } from "./photos";
+import { deleteUnusedPhotos, rememberUpload } from "./photos";
 
 const HOUR = 60 * 60 * 1000;
 const PER_USER_PER_HOUR = 40;
@@ -55,7 +55,11 @@ export const photoRouter = createTRPCRouter({
           message: "Too many uploads. Please try again later.",
         });
       }
-      return orUnavailable(() => createUploadTicket(ctx.userId, input.kind));
+      const ticket = orUnavailable(() =>
+        createUploadTicket(ctx.userId, input.kind)
+      );
+      await rememberUpload(ticket.publicId, ctx.userId);
+      return ticket;
     }),
 
   /** Sets or removes the signed-in user's profile photo. */

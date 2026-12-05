@@ -1,55 +1,53 @@
 "use client";
-import { useState } from "react";
+import { useDeferredValue, useState } from "react";
 import Link from "next/link";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
 import { Calendar, DollarSign, MapPin, Send } from "lucide-react";
+import LoadMore from "@/components/load-more";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { loadedItems, offsetPaging } from "@/lib/paging";
 import { areaLabel, formatDateShort } from "@/lib/utils";
 import ContactButtons from "@/modules/chat/ui/contact-buttons";
 import { getApplicationStatusColor } from "@/modules/job/utils/job-status";
 import { useTRPC } from "@/trpc/client";
+import { APPLICATION_TABS, ApplicationTab } from "../../config/lists";
 import EngagementPanel from "../components/engagement-panel";
-
-const TABS = [
-  { id: "all", label: "All", statuses: null },
-  { id: "pending", label: "Pending", statuses: ["applied"] },
-  { id: "accepted", label: "Accepted", statuses: ["accepted"] },
-  { id: "completed", label: "Completed", statuses: ["completed"] },
-  {
-    id: "closed",
-    label: "Closed",
-    statuses: ["rejected", "withdrawn", "cancelled"],
-  },
-] as const;
 
 export default function ApplicationsView() {
   const trpc = useTRPC();
-  const { data } = useSuspenseQuery(trpc.application.mine.queryOptions());
-  const [tab, setTab] = useState<string>("all");
-
-  const matching = (statuses: readonly string[] | null) =>
-    data.filter(
-      (item) => !statuses || statuses.includes(item.application.status ?? "")
-    );
-  const shown = matching(TABS.find((t) => t.id === tab)!.statuses);
+  const [tab, setTab] = useState<ApplicationTab>("all");
+  // The previous tab stays on screen while the next one loads
+  const shownTab = useDeferredValue(tab);
+  const query = useSuspenseInfiniteQuery(
+    trpc.application.mine.infiniteQueryOptions({ tab: shownTab }, offsetPaging)
+  );
+  const { pages } = query.data;
+  const counts = pages[0].counts;
+  const shown = loadedItems(pages, (item) => item.application.id);
 
   return (
     <div className='min-h-screen max-w-4xl mx-auto p-4 sm:p-6'>
       <h1 className='text-3xl font-bold text-gray-900 mb-2'>My Applications</h1>
       <p className='text-gray-600 mb-6'>The work you asked for and took on.</p>
 
-      <Tabs value={tab} onValueChange={setTab}>
+      <Tabs
+        value={tab}
+        onValueChange={(next) => setTab(next as ApplicationTab)}
+      >
         <TabsList className='grid h-full w-full grid-cols-3 sm:grid-cols-5 bg-white shadow'>
-          {TABS.map(({ id, label, statuses }) => (
+          {APPLICATION_TABS.map(({ id, label }) => (
             <TabsTrigger key={id} value={id}>
-              {label} ({matching(statuses).length})
+              {label} ({counts[id]})
             </TabsTrigger>
           ))}
         </TabsList>
-        <TabsContent value={tab} className='mt-6 space-y-4'>
+        <TabsContent
+          value={tab}
+          className={`mt-6 space-y-4 transition-opacity ${tab === shownTab ? "" : "opacity-60"}`}
+        >
           {shown.length === 0 ? (
             <Card className='p-12 text-center border-0 shadow-lg bg-white items-center'>
               <Send className='h-12 w-12 text-gray-300' />
@@ -139,6 +137,7 @@ export default function ApplicationsView() {
               );
             })
           )}
+          <LoadMore query={query} />
         </TabsContent>
       </Tabs>
     </div>

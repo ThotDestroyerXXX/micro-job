@@ -153,7 +153,14 @@ export async function isShownToModerators(messageId: string) {
   return false;
 }
 
-export async function listReports(status: ReportStatus) {
+export async function listReports({
+  status,
+  cursor,
+}: {
+  status: ReportStatus;
+  cursor?: number | null;
+}) {
+  const offset = cursor ?? 0;
   const reporter = alias(user, "reporter");
   const reported = alias(user, "reported");
   const rows = await db
@@ -169,8 +176,10 @@ export async function listReports(status: ReportStatus) {
     .innerJoin(reporter, eq(reporter.id, report.reporterId))
     .innerJoin(reported, eq(reported.id, report.reportedUserId))
     .where(eq(report.status, status))
-    .orderBy(desc(report.createdAt))
-    .limit(50);
+    .orderBy(desc(report.createdAt), asc(report.id))
+    .limit(PAGE_SIZE + 1)
+    .offset(offset);
+  const page = toPage(rows, offset);
 
   const reviews = await reportedReviews(
     rows
@@ -197,8 +206,8 @@ export async function listReports(status: ReportStatus) {
       : []
   );
 
-  return Promise.all(
-    rows.map(async ({ report: item, ...row }) => ({
+  const items = await Promise.all(
+    page.items.map(async ({ report: item, ...row }) => ({
       id: item.id,
       targetType: item.targetType,
       reason: item.reason,
@@ -225,34 +234,49 @@ export async function listReports(status: ReportStatus) {
           : [],
     }))
   );
+  return { items, nextCursor: page.nextCursor };
 }
 
-/** The log of what moderators did, and what is waiting for them. */
+/** What is waiting for a moderator. */
 export async function getModeration() {
-  const [openReports, openAppeals, actions] = await Promise.all([
+  const [openReports, openAppeals] = await Promise.all([
     db.$count(report, eq(report.status, "open")),
     db.$count(appeal, openAppeal),
-    db
-      .select({
-        id: admin_action.id,
-        action: admin_action.action,
-        summary: admin_action.summary,
-        note: admin_action.note,
-        createdAt: admin_action.createdAt,
-        admin: user.name,
-      })
-      .from(admin_action)
-      .leftJoin(user, eq(user.id, admin_action.adminId))
-      .orderBy(desc(admin_action.createdAt))
-      .limit(50),
   ]);
-  return { openReports, openAppeals, actions };
+  return { openReports, openAppeals };
+}
+
+/** What moderators did, the latest first. */
+export async function listLog({ cursor }: { cursor?: number | null }) {
+  const offset = cursor ?? 0;
+  const rows = await db
+    .select({
+      id: admin_action.id,
+      action: admin_action.action,
+      summary: admin_action.summary,
+      note: admin_action.note,
+      createdAt: admin_action.createdAt,
+      admin: user.name,
+    })
+    .from(admin_action)
+    .leftJoin(user, eq(user.id, admin_action.adminId))
+    .orderBy(desc(admin_action.createdAt), asc(admin_action.id))
+    .limit(PAGE_SIZE + 1)
+    .offset(offset);
+  return toPage(rows, offset);
 }
 
 const openAppeal = and(isNotNull(appeal.submittedAt), isNull(appeal.decidedAt));
 
-export function listAppeals(status: "open" | "decided") {
-  return db
+export async function listAppeals({
+  status,
+  cursor,
+}: {
+  status: "open" | "decided";
+  cursor?: number | null;
+}) {
+  const offset = cursor ?? 0;
+  const rows = await db
     .select({
       id: appeal.id,
       userId: appeal.userId,
@@ -269,8 +293,10 @@ export function listAppeals(status: "open" | "decided") {
         ? openAppeal
         : and(isNotNull(appeal.submittedAt), isNotNull(appeal.decidedAt))
     )
-    .orderBy(desc(appeal.submittedAt))
-    .limit(50);
+    .orderBy(desc(appeal.submittedAt), asc(appeal.id))
+    .limit(PAGE_SIZE + 1)
+    .offset(offset);
+  return toPage(rows, offset);
 }
 
 const containing = (text: string) => `%${escapeLike(text)}%`;

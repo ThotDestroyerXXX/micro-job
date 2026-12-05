@@ -1,6 +1,16 @@
 import { randomUUID } from "node:crypto";
 import { TRPCError } from "@trpc/server";
-import { and, count, desc, eq, inArray, isNull, ne, or } from "drizzle-orm";
+import {
+  and,
+  count,
+  desc,
+  eq,
+  inArray,
+  isNull,
+  ne,
+  or,
+  sql,
+} from "drizzle-orm";
 import db from "@/db";
 import { job, job_application, message, notification, user } from "@/db/schema";
 import { withinLimit } from "@/db/usage-limit";
@@ -10,12 +20,15 @@ import { isNotDeleted } from "@/modules/job/server/access";
 import type { PhotoRef } from "@/modules/photo/config/photo.config";
 import { verifyUpload } from "@/modules/photo/server/cloudinary";
 import { notify } from "@/modules/notification/server/notify";
-import { canStillEdit, EDIT_MINUTES } from "../config/chat.config";
+import {
+  canStillEdit,
+  EDIT_MINUTES,
+  MESSAGES_PER_PAGE,
+} from "../config/chat.config";
 import { chatState } from "../utils/chat-window";
 import { contactsFor } from "./contacts";
 
 const MESSAGES_PER_MINUTE = 30;
-const HISTORY = 200;
 
 const threadLink = (applicationId: string) => `/messages/${applicationId}`;
 
@@ -95,20 +108,64 @@ async function markRead(applicationId: string, userId: string, from: string) {
     );
 }
 
+/**
+ * A message's place in its conversation, compared inside the database, which
+ * keeps more precision than a JS date. Messages of one instant go by their id.
+ */
+const placeOf = (messageId: string, applicationId: string) =>
+  sql`(select created_at, id from message
+         where id = ${messageId} and application_id = ${applicationId})`;
+
+const place = sql`(${message.createdAt}, ${message.id})`;
+
+/**
+ * The latest messages, or everything from one message on, so that nothing falls
+ * between what was loaded earlier and what arrives afterwards.
+ */
+function shownMessages(applicationId: string, since?: string) {
+  const query = db
+    .select()
+    .from(message)
+    .where(
+      and(
+        eq(message.applicationId, applicationId),
+        since ? sql`${place} >= ${placeOf(since, applicationId)}` : undefined
+      )
+    )
+    .orderBy(desc(message.createdAt), desc(message.id));
+  return since ? query : query.limit(MESSAGES_PER_PAGE);
+}
+
+/** Where to start from to see one more page before this message, if any. */
+async function earlierStart(applicationId: string, oldest: string) {
+  const before = await db
+    .select({ id: message.id })
+    .from(message)
+    .where(
+      and(
+        eq(message.applicationId, applicationId),
+        sql`${place} < ${placeOf(oldest, applicationId)}`
+      )
+    )
+    .orderBy(desc(message.createdAt), desc(message.id))
+    .limit(MESSAGES_PER_PAGE);
+  return before.at(-1)?.id ?? null;
+}
+
 /** The conversation as one side sees it. Opening it reads what is new. */
-export async function getConversation(applicationId: string, userId: string) {
+export async function getConversation(
+  applicationId: string,
+  userId: string,
+  since?: string
+) {
   const thread = await findThread(applicationId, userId);
   await markRead(applicationId, userId, thread.other.id);
 
   const [latest, contacts] = await Promise.all([
-    db
-      .select()
-      .from(message)
-      .where(eq(message.applicationId, applicationId))
-      .orderBy(desc(message.createdAt))
-      .limit(HISTORY),
+    shownMessages(applicationId, since),
     contactsFor(userId, [{ record: thread.record, otherId: thread.other.id }]),
   ]);
+  const oldest = latest.at(-1);
 
   return {
     applicationId,
@@ -120,6 +177,8 @@ export async function getConversation(applicationId: string, userId: string) {
     contact: contacts.get(applicationId) ?? null,
     /** Only ever true for the one who did the blocking */
     blockedByMe: await hasBlocked(userId, thread.other.id),
+    /** Pass as `since` to see earlier messages. Null when all are shown */
+    earlier: oldest ? await earlierStart(applicationId, oldest.id) : null,
     messages: latest.reverse().map((item) => {
       const gone = !!item.deletedAt;
       const mine = item.senderId === userId;

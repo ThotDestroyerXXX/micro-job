@@ -248,7 +248,9 @@ describe("recommended jobs", () => {
       (await recommended(worker)).jobs.map((item) => item.key);
     expect(await keys()).toEqual(["remoteTue", "monday", "monWed"]);
 
-    const [mine] = await callerFor(worker).application.mine();
+    const {
+      items: [mine],
+    } = await callerFor(worker).application.mine();
     await callerFor(worker).application.withdraw({
       applicationId: mine.application.id,
     });
@@ -325,12 +327,8 @@ describe("upcoming work", () => {
       "update job set start_date = current_date - 3, end_date = current_date - 2 where id = $1",
       [jobs.monday]
     );
-    const { upcomingJobs } =
-      await callerFor(someone).dashboard.getDashboardData();
-    expect(upcomingJobs.map((item) => item.job.id)).toEqual([
-      jobs.monday,
-      jobs.week,
-    ]);
+    const { items } = await callerFor(someone).dashboard.upcoming();
+    expect(items.map((item) => item.job.id)).toEqual([jobs.monday, jobs.week]);
   });
 });
 

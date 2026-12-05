@@ -1,9 +1,13 @@
 import { TRPCError } from "@trpc/server";
-import { and, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import db from "@/db";
 import { job, user, user_availability } from "@/db/schema";
 import { publicJobColumns, publicUserColumns } from "@/db/selects";
-import { getReputation } from "@/modules/application/server/queries";
+import { PAGE_SIZE, toPage } from "@/lib/paging";
+import {
+  getReputation,
+  listReviews,
+} from "@/modules/application/server/queries";
 import { hasBlocked } from "@/modules/block/server/blocks";
 import { hasOpenPosition, isListed } from "@/modules/job/server/access";
 
@@ -16,15 +20,26 @@ export async function isDeletedAccount(userId: string) {
   return !!found?.deletedAt;
 }
 
+/** The jobs someone has open, the newest first. */
+async function openJobsOf(userId: string, cursor?: number | null) {
+  const offset = cursor ?? 0;
+  const rows = await db
+    .select(publicJobColumns)
+    .from(job)
+    .where(and(eq(job.userId, userId), isListed(), hasOpenPosition))
+    .orderBy(desc(job.createdAt), asc(job.id))
+    .limit(PAGE_SIZE + 1)
+    .offset(offset);
+  return toPage(rows, offset);
+}
+
+type Viewer = { id: string; role?: string | null };
+
 /**
- * What signed-in members may see about each other. Email, phone number and
- * position are never part of it.
+ * The member, if the viewer may see them: suspended accounts are only visible
+ * to moderators, deleted ones to nobody.
  */
-export async function getPublicProfile(
-  profileId: string,
-  viewer: { id: string; role?: string | null }
-) {
-  const isAdmin = viewer.role === "admin";
+async function findVisibleMember(profileId: string, viewer: Viewer) {
   const [found] = await db
     .select({
       person: {
@@ -38,10 +53,37 @@ export async function getPublicProfile(
     })
     .from(user)
     .where(eq(user.id, profileId));
-  // Suspended accounts are only visible to moderators, deleted ones to nobody
-  if (!found || found.deletedAt || (found.banned && !isAdmin)) {
+  if (!found || found.deletedAt || (found.banned && viewer.role !== "admin")) {
     throw new TRPCError({ code: "NOT_FOUND", message: "Member not found." });
   }
+  return found;
+}
+
+export async function moreReviews(
+  profileId: string,
+  viewer: Viewer,
+  cursor?: number | null
+) {
+  await findVisibleMember(profileId, viewer);
+  return listReviews(profileId, cursor);
+}
+
+export async function moreOpenJobs(
+  profileId: string,
+  viewer: Viewer,
+  cursor?: number | null
+) {
+  await findVisibleMember(profileId, viewer);
+  return openJobsOf(profileId, cursor);
+}
+
+/**
+ * What signed-in members may see about each other. Email, phone number and
+ * position are never part of it.
+ */
+export async function getPublicProfile(profileId: string, viewer: Viewer) {
+  const isAdmin = viewer.role === "admin";
+  const found = await findVisibleMember(profileId, viewer);
 
   const [availability, reputation, openJobs] = await Promise.all([
     db
@@ -54,19 +96,16 @@ export async function getPublicProfile(
         )
       ),
     getReputation(profileId),
-    db
-      .select(publicJobColumns)
-      .from(job)
-      .where(and(eq(job.userId, profileId), isListed(), hasOpenPosition))
-      .orderBy(desc(job.createdAt))
-      .limit(12),
+    openJobsOf(profileId),
   ]);
 
   return {
     person: found.person,
     availableDays: availability.map((row) => row.day),
     reputation,
-    openJobs,
+    openJobs: openJobs.items,
+    /** Where the next page of open jobs starts, if there is one */
+    moreOpenJobs: openJobs.nextCursor,
     isSelf: viewer.id === profileId,
     blockedByMe: await hasBlocked(viewer.id, profileId),
     viewerId: viewer.id,

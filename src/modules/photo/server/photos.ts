@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, eq, inArray, like } from "drizzle-orm";
+import { and, asc, eq, inArray, like, lt, sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import db from "@/db";
-import { job, job_image, message, user } from "@/db/schema";
+import { job, job_image, message, pending_upload, user } from "@/db/schema";
 import type { PhotoRef } from "../config/photo.config";
 import { destroyPhoto, verifyUpload } from "./cloudinary";
 
@@ -101,9 +101,17 @@ async function isInUse(publicId: string) {
   return !!onProfile;
 }
 
+/** Notes a file to be looked at again a day from now. */
+export async function rememberUpload(publicId: string, userId?: string) {
+  await db
+    .insert(pending_upload)
+    .values({ publicId, userId })
+    .onConflictDoNothing();
+}
+
 /**
  * Deletes files that nothing shows any more (a duplicated job shares its files).
- * A failure only leaves an unused file behind, so it never fails the action.
+ * A failure never fails the action: the daily job tries again.
  */
 export async function deleteUnusedPhotos(publicIds: string[]) {
   for (const publicId of publicIds) {
@@ -111,6 +119,41 @@ export async function deleteUnusedPhotos(publicIds: string[]) {
       if (!(await isInUse(publicId))) await destroyPhoto(publicId);
     } catch (error) {
       console.error("Could not delete a photo:", publicId, error);
+      await rememberUpload(publicId).catch(console.error);
     }
   }
+}
+
+// An upload can only be finished within an hour of its permission, and is
+// attached right after. A day is far beyond both
+const GRACE = 24 * 60 * 60 * 1000;
+const PER_RUN = 50;
+
+/** Deletes uploads that were never used. Returns how many files it deleted. */
+export async function cleanUpUploads(now = new Date()) {
+  const due = await db
+    .select({ publicId: pending_upload.publicId })
+    .from(pending_upload)
+    .where(lt(pending_upload.createdAt, new Date(now.getTime() - GRACE)))
+    // Those that failed go to the back of the line
+    .orderBy(
+      sql`coalesce(${pending_upload.lastTriedAt}, ${pending_upload.createdAt})`
+    )
+    .limit(PER_RUN);
+
+  let deleted = 0;
+  for (const { publicId } of due) {
+    const record = eq(pending_upload.publicId, publicId);
+    try {
+      if (!(await isInUse(publicId))) {
+        await destroyPhoto(publicId);
+        deleted += 1;
+      }
+      await db.delete(pending_upload).where(record);
+    } catch (error) {
+      console.error("Could not clean up an upload:", publicId, error);
+      await db.update(pending_upload).set({ lastTriedAt: now }).where(record);
+    }
+  }
+  return deleted;
 }

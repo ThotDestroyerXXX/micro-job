@@ -1,12 +1,12 @@
 "use client";
 import Link from "next/link";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { Calendar, DollarSign, Flag, MapPin } from "lucide-react";
+import { Calendar, Flag, MapPin } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import UserAvatar from "@/components/user-avatar";
-import { areaLabel, formatDate } from "@/lib/utils";
+import { formatDate } from "@/lib/utils";
 import AccountActions from "@/modules/admin/ui/account-actions";
 import NoteAction from "@/modules/admin/ui/note-action";
 import BlockButton from "@/modules/block/ui/block-button";
@@ -14,6 +14,7 @@ import { useAdminActions } from "@/modules/admin/ui/use-admin-actions";
 import RatingReviewsSection from "@/modules/profile/ui/sections/rating-reviews-section";
 import ReportDialog from "@/modules/report/ui/report-dialog";
 import { useTRPC } from "@/trpc/client";
+import OpenJobs from "./open-jobs";
 
 export default function MemberProfileView({
   userId,
@@ -21,8 +22,7 @@ export default function MemberProfileView({
   const trpc = useTRPC();
   const { data } = useSuspenseQuery(trpc.user.profile.queryOptions({ userId }));
   const actions = useAdminActions();
-  const { person, reputation, openJobs, availableDays, moderation, isSelf } =
-    data;
+  const { person, reputation, availableDays, moderation, isSelf } = data;
 
   return (
     <div className='min-h-screen max-w-4xl mx-auto p-4 sm:p-6 space-y-6'>
@@ -123,6 +123,7 @@ export default function MemberProfileView({
       <RatingReviewsSection
         reputation={reputation}
         isSelf={isSelf}
+        userId={userId}
         viewerId={data.viewerId}
         reviewAction={
           moderation
@@ -147,40 +148,7 @@ export default function MemberProfileView({
         }
       />
 
-      <Card className='py-6'>
-        <CardHeader>
-          <CardTitle>Open jobs</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {openJobs.length === 0 ? (
-            <p className='text-gray-500'>No open jobs.</p>
-          ) : (
-            <ul className='divide-y'>
-              {openJobs.map((job) => (
-                <li key={job.id} className='py-3'>
-                  <Link
-                    href={`/job/${job.id}`}
-                    className='font-medium break-words text-blue-600'
-                  >
-                    {job.title}
-                  </Link>
-                  <p className='flex flex-wrap gap-x-4 text-sm text-gray-600'>
-                    <span className='flex items-center gap-1'>
-                      <DollarSign className='h-3 w-3' />
-                      {job.pay_amount}
-                      {job.pay_type === "Hourly" && " / hour"}
-                    </span>
-                    <span className='flex items-center gap-1 break-all'>
-                      <MapPin className='h-3 w-3 shrink-0' />
-                      {areaLabel(job)}
-                    </span>
-                  </p>
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
+      <OpenJobs userId={userId} profile={data} />
     </div>
   );
 }

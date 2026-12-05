@@ -8,6 +8,9 @@ export const PAGE_SIZE = 20;
 
 export const cursorSchema = z.number().int().min(0).max(100_000).nullish();
 
+/** For a list that takes nothing but the page. May be left out altogether. */
+export const pageSchema = z.object({ cursor: cursorSchema }).prefault({});
+
 /** For `useInfiniteQuery`. */
 export const offsetPaging = {
   getNextPageParam: (lastPage: { nextCursor: number | null }) =>
@@ -23,4 +26,19 @@ export function toPage<Row>(rows: Row[], offset: number, size = PAGE_SIZE) {
     items: rows.slice(0, size),
     nextCursor: rows.length > size ? offset + size : null,
   };
+}
+
+/**
+ * Everything loaded so far. Something new at the top of a list can push an item
+ * onto two pages, so each is kept once.
+ */
+export function loadedItems<Item>(
+  pages: { items: Item[] }[],
+  keyOf: (item: Item) => string
+) {
+  return [
+    ...new Map(
+      pages.flatMap((page) => page.items).map((item) => [keyOf(item), item])
+    ).values(),
+  ];
 }

@@ -19,7 +19,11 @@ export default function ProfileView({
     <div className='min-h-screen'>
       <div className='max-w-4xl mx-auto p-6 space-y-6'>
         <BasicInfoSection user={user} />
-        <RatingReviewsSection reputation={reputation} viewerId={user.id} />
+        <RatingReviewsSection
+          reputation={reputation}
+          userId={user.id}
+          viewerId={user.id}
+        />
         <SkillSection
           profileData={
             (user.skills as unknown as { name: string; years: number }[]) ?? []

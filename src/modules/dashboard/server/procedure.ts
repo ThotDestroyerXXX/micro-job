@@ -12,13 +12,16 @@ import {
   isListed,
   isNotDeleted,
 } from "@/modules/job/server/access";
-import { and, asc, desc, eq, ne, notExists, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ne, notExists, or, sql, SQL } from "drizzle-orm";
+import { pageSchema, toPage } from "@/lib/paging";
 
 const normalize = (skill: string) => skill.trim().toLowerCase();
 
 /** How far from the profile's place a recommended job may be. */
 const NEARBY_KM = 50;
 const RECOMMENDED = 3;
+/** How many applications each dashboard list shows at a time. */
+const LISTED = 5;
 
 /**
  * Open jobs the user has not applied to: near the place on their profile (or
@@ -133,30 +136,38 @@ function applications() {
     .innerJoin(user, eq(user.id, job.userId));
 }
 
+/** A page of the user's applications that match. */
+async function pageOfApplications(
+  userId: string,
+  cursor: number | null | undefined,
+  { where, order }: { where?: SQL; order: SQL[] }
+) {
+  await settleCompletions({ userId });
+  const offset = cursor ?? 0;
+  const rows = await applications()
+    .where(and(eq(job_application.userId, userId), isNotDeleted(), where))
+    .orderBy(...order, asc(job_application.id))
+    .limit(LISTED + 1)
+    .offset(offset);
+  return toPage(rows, offset, LISTED);
+}
+
 export const dashboardRouter = createTRPCRouter({
-  getDashboardData: protectedProcedure.query(async ({ ctx }) => {
-    const { userId } = ctx;
-    await settleCompletions({ userId });
+  getDashboardData: protectedProcedure.query(async ({ ctx }) => ({
+    recommended: await getRecommendedJobs(ctx.userId),
+  })),
 
-    const [recentActivity, recommended, upcomingJobs] = await Promise.all([
-      applications()
-        .where(and(eq(job_application.userId, userId), isNotDeleted()))
-        .orderBy(desc(job_application.applied_at))
-        .limit(10),
-      getRecommendedJobs(userId),
-      applications()
-        .where(
-          and(
-            eq(job_application.userId, userId),
-            isNotDeleted(),
-            // Accepted work that is not completed, the soonest first
-            eq(job_application.status, "accepted")
-          )
-        )
-        .orderBy(asc(job.start_date), asc(job_application.applied_at))
-        .limit(10),
-    ]);
+  recentActivity: protectedProcedure.input(pageSchema).query(({ input, ctx }) =>
+    pageOfApplications(ctx.userId, input.cursor, {
+      order: [desc(job_application.applied_at)],
+    })
+  ),
 
-    return { recentActivity, recommended, upcomingJobs };
-  }),
+  upcoming: protectedProcedure.input(pageSchema).query(({ input, ctx }) =>
+    pageOfApplications(ctx.userId, input.cursor, {
+      // Accepted work that is not completed, the soonest first
+      where: eq(job_application.status, "accepted"),
+      order: [asc(job.start_date), asc(job_application.applied_at)],
+    })
+  ),
 });

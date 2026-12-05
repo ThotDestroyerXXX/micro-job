@@ -6,8 +6,8 @@ import {
 import {
   editMessageSchema,
   messageIdSchema,
+  conversationSchema,
   messageSchema,
-  threadSchema,
 } from "../config/chat.config";
 import {
   countUnread,
@@ -26,9 +26,9 @@ export const chatRouter = createTRPCRouter({
   unreadCount: protectedProcedure.query(({ ctx }) => countUnread(ctx.userId)),
 
   conversation: protectedProcedure
-    .input(threadSchema)
+    .input(conversationSchema)
     .query(({ input, ctx }) =>
-      getConversation(input.applicationId, ctx.userId)
+      getConversation(input.applicationId, ctx.userId, input.since)
     ),
 
   send: verifiedProcedure

@@ -3,6 +3,7 @@ import { and, eq, isNotNull, isNull, lt, lte, or } from "drizzle-orm";
 import db from "@/db";
 import { apiUsage, job, job_application } from "@/db/schema";
 import { notify } from "@/modules/notification/server/notify";
+import { cleanUpUploads } from "@/modules/photo/server/photos";
 import {
   completionStandsAt,
   RESPONSE_DAYS,
@@ -136,9 +137,10 @@ export async function runDailyTasks(now = new Date()) {
   const completed = await settleCompletions({}, now);
   const announced = await announceReviews(now);
   const reminded = await sendReminders(now);
+  const cleared = await cleanUpUploads(now);
   // Counters older than the longest window are of no further use
   await db
     .delete(apiUsage)
     .where(lt(apiUsage.windowStart, now.getTime() - 2 * DAY));
-  return { completed, announced, reminded };
+  return { completed, announced, reminded, cleared };
 }

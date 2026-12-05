@@ -119,7 +119,7 @@ const status = async (applicationId: string) =>
     .status;
 
 const typesFor = async (userId: string) =>
-  (await callerFor(userId).notification.list()).map((item) => item.type);
+  (await callerFor(userId).notification.list()).items.map((item) => item.type);
 
 /** The emails sent to an address, once the ones under way have gone. */
 async function emailsTo(address: string) {

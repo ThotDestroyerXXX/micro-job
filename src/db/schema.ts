@@ -543,6 +543,24 @@ export const sent_reminder = pgTable("sent_reminder", {
     .notNull(),
 });
 
+/**
+ * Files someone was allowed to upload. A day later the daily job deletes those
+ * that nothing shows, such as the photos of a form that was never sent.
+ */
+export const pending_upload = pgTable(
+  "pending_upload",
+  {
+    publicId: text("public_id").primaryKey(),
+    userId: text("user_id"),
+    createdAt: timestamp("created_at")
+      .$defaultFn(() => new Date())
+      .notNull(),
+    /** Set when deleting failed, so that others get a turn first */
+    lastTriedAt: timestamp("last_tried_at"),
+  },
+  (table) => [index("pending_upload_created_at_idx").on(table.createdAt)]
+);
+
 /** What moderators did, kept as a log. */
 export const admin_action = pgTable(
   "admin_action",

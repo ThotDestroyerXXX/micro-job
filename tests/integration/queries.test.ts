@@ -168,7 +168,8 @@ describe("saving and recommendations", () => {
     expect(data.recommended.jobs.map((item) => item.job.id)).not.toContain(
       jobIds[0]
     );
-    expect(data.upcomingJobs).toHaveLength(1);
-    expect(data.recentActivity).toHaveLength(1);
+    const dashboard = callerFor(viewer).dashboard;
+    expect((await dashboard.upcoming()).items).toHaveLength(1);
+    expect((await dashboard.recentActivity()).items).toHaveLength(1);
   });
 });

@@ -1,11 +1,13 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import LoadMore from "@/components/load-more";
 import { Stars } from "@/components/rating";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { REPORT_STATUSES, ReportStatus } from "@/db/enums";
+import { loadedItems, offsetPaging } from "@/lib/paging";
 import { cn, formatDateShort } from "@/lib/utils";
 import { useTRPC } from "@/trpc/client";
 import AccountActions from "./account-actions";
@@ -19,7 +21,11 @@ export default function ReportsTab({
 }: Readonly<{ actions: AdminActions }>) {
   const trpc = useTRPC();
   const [status, setStatus] = useState<ReportStatus>("open");
-  const reports = useQuery(trpc.admin.reports.queryOptions({ status }));
+  const query = useInfiniteQuery(
+    trpc.admin.reports.infiniteQueryOptions({ status }, offsetPaging)
+  );
+  const reports =
+    query.data && loadedItems(query.data.pages, (item) => item.id);
 
   return (
     <div className='space-y-4'>
@@ -39,12 +45,12 @@ export default function ReportsTab({
         reports
       </label>
 
-      {!reports.data ? (
-        <Empty text={reports.error?.message ?? "Loading..."} />
-      ) : reports.data.length === 0 ? (
+      {!reports ? (
+        <Empty text={query.error?.message ?? "Loading..."} />
+      ) : reports.length === 0 ? (
         <Empty text={`No ${status} reports.`} />
       ) : (
-        reports.data.map((item) => (
+        reports.map((item) => (
           <Card
             key={item.id}
             role='article'
@@ -195,6 +201,7 @@ export default function ReportsTab({
           </Card>
         ))
       )}
+      <LoadMore query={query} />
     </div>
   );
 }

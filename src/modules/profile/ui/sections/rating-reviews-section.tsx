@@ -1,11 +1,8 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import Link from "next/link";
-import { Flag, Star } from "lucide-react";
+import { Star } from "lucide-react";
 import { Stars } from "@/components/rating";
-import { formatDateShort } from "@/lib/utils";
 import type { Reputation } from "@/modules/application/server/queries";
-import { reviewId } from "@/modules/report/config/report.config";
-import ReportDialog from "@/modules/report/ui/report-dialog";
+import ReviewList, { ReviewListProps } from "../components/review-list";
 
 function Side({
   title,
@@ -56,18 +53,16 @@ function Side({
 
 export default function RatingReviewsSection({
   reputation,
+  userId,
+  viewerId,
   isSelf = true,
   reviewAction,
-  viewerId,
-}: Readonly<{
-  reputation: Reputation;
-  /** Who is looking: they may report what others wrote */
-  viewerId: string;
-  /** Whether this is the viewer's own record */
-  isSelf?: boolean;
-  /** Something a moderator can do with a review */
-  reviewAction?: (review: Reputation["reviews"][number]) => React.ReactNode;
-}>) {
+}: Readonly<
+  Omit<ReviewListProps, "isSelf"> & {
+    reputation: Reputation;
+    isSelf?: boolean;
+  }
+>) {
   return (
     <section>
       <Card>
@@ -90,57 +85,13 @@ export default function RatingReviewsSection({
               isSelf={isSelf}
             />
           </div>
-          {reputation.reviews.length === 0 ? (
-            <p className='text-center text-gray-500'>No reviews yet.</p>
-          ) : (
-            <ul className='divide-y'>
-              {reputation.reviews.map((review) => (
-                <li
-                  key={`${review.applicationId}-${review.as}`}
-                  className='py-4'
-                >
-                  <div className='flex flex-wrap items-center gap-2'>
-                    <Link
-                      href={`/users/${review.authorId}`}
-                      className='font-medium hover:underline'
-                    >
-                      {review.author}
-                    </Link>
-                    <Stars value={review.rating} />
-                    {review.authorId !== viewerId && (
-                      <ReportDialog
-                        targetType='review'
-                        targetId={reviewId(
-                          review.applicationId,
-                          // The review was written by the other side
-                          review.as === "worker" ? "employer" : "worker"
-                        )}
-                        trigger={
-                          <button
-                            type='button'
-                            aria-label='Report review'
-                            className='ml-auto cursor-pointer p-1 text-gray-300 hover:text-red-600'
-                          >
-                            <Flag className='h-4 w-4' />
-                          </button>
-                        }
-                      />
-                    )}
-                  </div>
-                  <p className='text-gray-700 break-words'>{review.text}</p>
-                  <p className='text-sm text-muted-foreground break-words'>
-                    {review.jobTitle} · {isSelf ? "you were" : "they were"} the{" "}
-                    {review.as}
-                    {review.writtenAt &&
-                      ` · ${formatDateShort(review.writtenAt)}`}
-                  </p>
-                  {reviewAction && (
-                    <div className='mt-2'>{reviewAction(review)}</div>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
+          <ReviewList
+            first={reputation}
+            userId={userId}
+            viewerId={viewerId}
+            isSelf={isSelf}
+            reviewAction={reviewAction}
+          />
         </CardContent>
       </Card>
     </section>

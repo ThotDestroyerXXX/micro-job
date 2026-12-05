@@ -26,6 +26,11 @@ export async function removeTestData(pool: Pool, prefix: "e2e" | "itest") {
     [`email-verification-otp-${prefix}-%`, `change-email-otp-%:${prefix}-%`]
   );
   await removeStaleModeratorNotes(pool);
+  // Uploads of accounts that are gone; no file was really stored for them
+  await pool.query(
+    `delete from pending_upload p where p.user_id is not null
+       and not exists (select 1 from "user" u where u.id = p.user_id)`
+  );
   // Reminder records name a job or application, which are gone now
   await pool.query(
     `delete from sent_reminder s where not exists (

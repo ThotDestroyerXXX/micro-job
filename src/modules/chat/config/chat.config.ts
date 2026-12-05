@@ -8,8 +8,16 @@ export const EDIT_MINUTES = 15;
 export const canStillEdit = (sentAt: Date, now = new Date()) =>
   now.getTime() - sentAt.getTime() < EDIT_MINUTES * 60 * 1000;
 
+/** How many messages a conversation shows before earlier ones are asked for. */
+export const MESSAGES_PER_PAGE = 50;
+
 export const threadSchema = z.object({
   applicationId: z.string().min(1).max(100),
+});
+
+export const conversationSchema = threadSchema.extend({
+  /** Show everything from this message on, rather than only the latest */
+  since: z.string().min(1).max(100).optional(),
 });
 
 const text = z

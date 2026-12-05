@@ -1,5 +1,11 @@
 "use client";
-import { useCallback, useEffect, useRef } from "react";
+import {
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import Link from "next/link";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
@@ -14,6 +20,8 @@ import MessageBubble from "../message-bubble";
 
 // How often an open conversation looks for new messages
 const EVERY = 4000;
+// Closer to the end than this counts as following the conversation
+const NEAR_END = 80;
 
 export default function ThreadView({
   applicationId,
@@ -21,18 +29,27 @@ export default function ThreadView({
 }: Readonly<{ applicationId: string; isVerified: boolean }>) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
+  /** The oldest message asked for, once earlier ones have been wanted */
+  const [since, setSince] = useState<string>();
+  // What is on screen stays while the longer conversation loads
+  const shownSince = useDeferredValue(since);
   const { data } = useSuspenseQuery(
     trpc.chat.conversation.queryOptions(
-      { applicationId },
+      shownSince ? { applicationId, since: shownSince } : { applicationId },
       { refetchInterval: EVERY, staleTime: 0 }
     )
   );
   const list = useRef<HTMLDivElement>(null);
+  const following = useRef(true);
   const newest = data.messages.at(-1)?.id;
   const toEnd = useCallback(
     () => list.current?.scrollTo({ top: list.current.scrollHeight }),
     []
   );
+  // A photo that arrives late must not pull someone away from what they read
+  const keepAtEnd = useCallback(() => {
+    if (following.current) toEnd();
+  }, [toEnd]);
 
   useEffect(() => {
     toEnd();
@@ -41,7 +58,7 @@ export default function ThreadView({
     queryClient.invalidateQueries(trpc.notification.pathFilter());
   }, [newest, queryClient, trpc, toEnd]);
 
-  const { other, state, job, role } = data;
+  const { other, state, job, role, earlier } = data;
   const managePage =
     role === "worker" ? "/applications" : `/job/manage-applications/${job.id}`;
 
@@ -79,8 +96,29 @@ export default function ThreadView({
         ref={list}
         role='log'
         aria-label='Messages'
+        onScroll={(event) => {
+          const { scrollHeight, scrollTop, clientHeight } = event.currentTarget;
+          following.current =
+            scrollHeight - scrollTop - clientHeight < NEAR_END;
+        }}
         className='min-h-0 flex-1 space-y-2 overflow-y-auto rounded-xl bg-white p-3 shadow'
       >
+        {earlier && (
+          <div className='text-center'>
+            <Button
+              type='button'
+              variant='outline'
+              size='sm'
+              disabled={since !== shownSince}
+              onClick={() => {
+                following.current = false;
+                setSince(earlier);
+              }}
+            >
+              {since === shownSince ? "Load Earlier Messages" : "Loading..."}
+            </Button>
+          </div>
+        )}
         {data.messages.length === 0 && (
           <p className='py-8 text-center text-sm text-gray-500'>
             No messages yet.
@@ -91,7 +129,7 @@ export default function ThreadView({
             key={item.id}
             message={item}
             author={other.name}
-            onPhotoLoad={toEnd}
+            onPhotoLoad={keepAtEnd}
           />
         ))}
       </div>
