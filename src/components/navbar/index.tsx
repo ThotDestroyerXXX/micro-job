@@ -39,7 +39,7 @@ export default async function Navbar() {
                 <ProfileDropdown image={user.image} isAdmin={user.isAdmin} />
               ) : (
                 <Button asChild>
-                  <Link href='/login'>Login</Link>
+                  <Link href='/login'>Log in</Link>
                 </Button>
               )}
             </div>

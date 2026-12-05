@@ -1,5 +1,5 @@
 import { unlisted } from "@/lib/page-metadata";
-import ForgotPasswordView from "@/modules/auth/ui/views/forgot-password-view";
+import ForgotPasswordForm from "@/modules/auth/ui/sections/forgot-password-form";
 import { getSession } from "@/lib/session";
 import { redirect } from "next/navigation";
 
@@ -9,7 +9,7 @@ const Page = async () => {
   // Signed-in people change their password in their settings
   if (await getSession()) redirect("/profile/settings#password");
 
-  return <ForgotPasswordView />;
+  return <ForgotPasswordForm />;
 };
 
 export default Page;

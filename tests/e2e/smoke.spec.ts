@@ -186,7 +186,7 @@ test("searches by keyword and place from the home page", async ({
   const page = await newPage(browser, pageErrors);
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { name: "Find small jobs near you" })
+    page.getByRole("heading", { name: "Small jobs near you." })
   ).toBeVisible();
   await page.waitForLoadState("networkidle");
   await page.getByLabel("What job are you looking for?").fill(stamp);
@@ -457,7 +457,7 @@ test("emails a new code when an unverified user asks to verify", async () => {
   await employerPage
     .locator("input[data-input-otp]")
     .fill(await latestEmailOtp(pool, employer.email));
-  await employerPage.getByRole("button", { name: "Verify OTP" }).click();
+  await employerPage.getByRole("button", { name: "Verify email" }).click();
   await employerPage.waitForURL((url) => url.pathname === "/");
 });
 
@@ -618,9 +618,7 @@ test("shows login errors and limits repeated attempts", async ({ browser }) => {
   await page.goto("/login");
   await page.getByLabel("Username").fill(worker.username);
   await page.getByLabel("Password").fill("not-the-password");
-  const submit = page
-    .getByRole("button", { name: "Login", exact: true })
-    .last();
+  const submit = page.getByRole("button", { name: "Log in", exact: true });
 
   await submit.click();
   await expect(

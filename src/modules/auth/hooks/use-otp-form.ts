@@ -7,7 +7,7 @@ import z from "zod";
 import { authErrorMessage } from "../lib/auth-error";
 
 const otpSchema = z.object({
-  pin: z.string().min(6, "PIN must be at least 6 characters long"),
+  pin: z.string().min(6, "Enter the 6 digit code"),
 });
 
 export function useOTPForm() {
@@ -33,10 +33,10 @@ export function useOTPForm() {
     });
 
     if (error) {
-      toast.error("Failed to verify OTP: " + authErrorMessage(error));
+      toast.error("Could not verify: " + authErrorMessage(error));
       return;
     }
-    toast.success("OTP verified successfully!");
+    toast.success("Email verified");
     router.push("/");
     router.refresh();
   }

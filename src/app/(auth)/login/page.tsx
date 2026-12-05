@@ -1,5 +1,5 @@
 import { unlisted } from "@/lib/page-metadata";
-import LoginView from "@/modules/auth/ui/views/login-view";
+import LoginForm from "@/modules/auth/ui/sections/login-form";
 import { getSession } from "@/lib/session";
 import { redirect } from "next/navigation";
 
@@ -8,7 +8,7 @@ export const metadata = unlisted("Log in");
 const Page = async () => {
   if (await getSession()) redirect("/");
 
-  return <LoginView />;
+  return <LoginForm />;
 };
 
 export default Page;

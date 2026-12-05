@@ -15,7 +15,7 @@ interface FormFieldWrapperProps<
   control: Control<TFieldValues>;
   name: TName;
   label: string;
-  placeholder: string;
+  placeholder?: string;
   type?: string;
   className?: string;
 }

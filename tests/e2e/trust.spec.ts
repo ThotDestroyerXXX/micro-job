@@ -258,10 +258,7 @@ test("suspends an account from a message report, and lifts it", async ({
   await again.goto("/login");
   await again.getByLabel("Username").fill(employer.username);
   await again.getByLabel("Password").fill(PASSWORD);
-  await again
-    .getByRole("button", { name: "Login", exact: true })
-    .last()
-    .click();
+  await again.getByRole("button", { name: "Log in", exact: true }).click();
   await expect(again.getByText(/suspended/).first()).toBeVisible();
 
   await workerPage.goto(`/messages/${applicationId}`);
@@ -317,17 +314,14 @@ test("changes a password, and resets a forgotten one", async ({ browser }) => {
   await fresh
     .getByLabel("Code from the email")
     .fill(stored.rows[0].value.split(":")[0]);
-  await fresh.getByLabel("New Password", { exact: true }).fill(reset);
-  await fresh.getByLabel("Confirm New Password").fill(reset);
-  await fresh.getByRole("button", { name: "Set New Password" }).click();
+  await fresh.getByLabel("New password", { exact: true }).fill(reset);
+  await fresh.getByLabel("Confirm new password").fill(reset);
+  await fresh.getByRole("button", { name: "Set new password" }).click();
   await fresh.waitForURL("**/login");
 
   await fresh.getByLabel("Username").fill(worker.username);
   await fresh.getByLabel("Password").fill(reset);
-  await fresh
-    .getByRole("button", { name: "Login", exact: true })
-    .last()
-    .click();
+  await fresh.getByRole("button", { name: "Log in", exact: true }).click();
   await fresh.waitForURL((url) => url.pathname === "/");
   // The session that was open with the old password has ended
   await page.goto("/dashboard");

@@ -1,12 +1,8 @@
 "use client";
-import { Suspense } from "react";
 import Link from "next/link";
-import { ErrorBoundary } from "react-error-boundary";
 import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
-import NotFound from "@/components/not-found";
-import { JobListSkeleton } from "@/components/page-skeletons";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import Loaded from "@/components/loaded";
+import { EmptyLine } from "@/components/panel";
 import type { DistanceUnit } from "@/lib/geo";
 import { jobListPaging } from "@/modules/job/config/job-list.config";
 import JobRow, { JobRows } from "@/modules/job/ui/components/job-row";
@@ -21,20 +17,18 @@ interface Props {
 /** Jobs close to the place on the visitor's profile, otherwise the newest. */
 export default function LatestJobs({ near, unit }: Readonly<Props>) {
   return (
-    <section>
-      <div className='flex items-center justify-between gap-4 mb-4'>
-        <h2 className='text-2xl font-bold text-gray-900'>
+    <section className='space-y-3'>
+      <div className='flex items-baseline justify-between gap-4'>
+        <h2 className='min-w-0 text-lg font-semibold break-words'>
           {near ? `Jobs near ${near.area}` : "Latest jobs"}
         </h2>
-        <Button asChild variant='link'>
-          <Link href='/job'>Browse all jobs</Link>
-        </Button>
+        <Link href='/job' className='shrink-0 text-sm text-primary underline'>
+          All jobs
+        </Link>
       </div>
-      <ErrorBoundary fallback={<NotFound message='Could not load jobs' />}>
-        <Suspense fallback={<JobListSkeleton />}>
-          <Jobs near={near} unit={unit} />
-        </Suspense>
-      </ErrorBoundary>
+      <Loaded rows={6}>
+        <Jobs near={near} unit={unit} />
+      </Loaded>
     </section>
   );
 }
@@ -49,9 +43,9 @@ function Jobs({ near, unit }: Readonly<Props>) {
 
   if (jobs.length === 0) {
     return (
-      <Card className='p-10 text-center border-0 shadow-sm bg-white'>
-        <p className='text-gray-600'>No open jobs yet.</p>
-      </Card>
+      <div className='rounded-md border bg-card'>
+        <EmptyLine>No open jobs yet.</EmptyLine>
+      </div>
     );
   }
 

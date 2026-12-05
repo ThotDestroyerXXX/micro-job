@@ -46,7 +46,7 @@ async function expectNoSidewaysScroll() {
 test("gives guests a home page and bottom navigation", async () => {
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { name: "Find small jobs near you" })
+    page.getByRole("heading", { name: "Small jobs near you." })
   ).toBeVisible();
   await expect(tabs().getByRole("link", { name: "Log in" })).toBeVisible();
   await expectNoSidewaysScroll();
@@ -297,6 +297,6 @@ test("reaches the account pages and signs out", async () => {
   await expect(panel).toBeHidden();
 
   await tabs().getByRole("button", { name: "Account" }).click();
-  await panel.getByRole("button", { name: "Sign Out" }).click();
+  await panel.getByRole("button", { name: "Sign out" }).click();
   await page.waitForURL("**/login");
 });

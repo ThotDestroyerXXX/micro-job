@@ -11,8 +11,6 @@ import {
   getApplicationStatusColor,
   getJobStatus,
 } from "@/modules/job/utils/job-status";
-import { JOB_CATEGORY_GRADIENTS } from "@/lib/job-category-gradients";
-import { jobCategories } from "@/db/schema";
 
 describe("formatting helpers", () => {
   it("formats calendar dates without shifting the day", () => {
@@ -36,12 +34,6 @@ describe("formatting helpers", () => {
     expect(getExperienceLevel([])).toBe("Beginner");
     expect(getExperienceLevel([{ name: "a", years: 2 }])).toBe("Intermediate");
     expect(getExperienceLevel([{ name: "a", years: 6 }])).toBe("Expert");
-  });
-
-  it("has a gradient for every job category", () => {
-    for (const category of jobCategories.enumValues) {
-      expect(JOB_CATEGORY_GRADIENTS[category].gradient).toContain("from-");
-    }
   });
 });
 

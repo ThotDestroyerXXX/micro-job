@@ -74,7 +74,7 @@ test("offers ways out of the verification page", async () => {
     page.getByRole("heading", { name: "Verify your email" })
   ).toBeVisible();
   await expect(page.getByText(leaver.email)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Sign Out" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
   await page.getByRole("button", { name: "Resend" }).click();
   await expect(page.getByText("Resend available in 30 seconds")).toBeVisible();
   // It counts down
@@ -177,7 +177,7 @@ test("deletes the account once its work has ended", async () => {
   await resetRateLimits(pool);
   await page.getByLabel("Username").fill(leaver.username);
   await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByRole("button", { name: "Login", exact: true }).last().click();
+  await page.getByRole("button", { name: "Log in", exact: true }).click();
   await expect(page.getByText(/Login failed/)).toBeVisible();
 
   await keeperPage.goto(`/users/${leaverId}`);

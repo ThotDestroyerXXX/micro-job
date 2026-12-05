@@ -22,23 +22,25 @@ export default function OTPSection() {
     <Form {...form}>
       <form
         onSubmit={form.handleSubmit((data) => onSubmit(data))}
-        className='flex flex-col items-center gap-12'
+        className='space-y-4'
       >
         <FormField
           control={form.control}
           name='pin'
           render={({ field }) => (
-            <FormItem>
+            <FormItem className='justify-items-center'>
               <FormControl>
-                <InputOTP maxLength={6} {...field} pattern={REGEXP_ONLY_DIGITS}>
-                  {/* Smaller on a phone, where six wide boxes do not fit */}
-                  <InputOTPGroup className='max-sm:[&>div]:size-12'>
-                    <InputOTPSlot index={0} />
-                    <InputOTPSlot index={1} />
-                    <InputOTPSlot index={2} />
-                    <InputOTPSlot index={3} />
-                    <InputOTPSlot index={4} />
-                    <InputOTPSlot index={5} />
+                <InputOTP
+                  maxLength={6}
+                  {...field}
+                  pattern={REGEXP_ONLY_DIGITS}
+                  aria-label='Code from the email'
+                >
+                  {/* Small enough for six to fit on the narrowest phone */}
+                  <InputOTPGroup className='[&>div]:size-10 sm:[&>div]:size-12'>
+                    {[0, 1, 2, 3, 4, 5].map((index) => (
+                      <InputOTPSlot key={index} index={index} />
+                    ))}
                   </InputOTPGroup>
                 </InputOTP>
               </FormControl>
@@ -46,13 +48,8 @@ export default function OTPSection() {
             </FormItem>
           )}
         />
-        <Button
-          type='submit'
-          className='w-full max-w-md'
-          size='lg'
-          disabled={isLoading}
-        >
-          Verify OTP
+        <Button type='submit' className='w-full' size='lg' disabled={isLoading}>
+          {isLoading ? "Checking..." : "Verify email"}
         </Button>
       </form>
     </Form>

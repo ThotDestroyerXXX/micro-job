@@ -40,7 +40,6 @@ function EmailStep({ onSent }: Readonly<{ onSent: (email: string) => void }>) {
           control={form.control}
           name='email'
           label='Email'
-          placeholder='johndoe@example.com'
           type='email'
         />
         <Button
@@ -84,20 +83,17 @@ function ResetStep({ email }: Readonly<{ email: string }>) {
           control={form.control}
           name='code'
           label='Code from the email'
-          placeholder='123456'
         />
         <FormFieldWrapper
           control={form.control}
           name='password'
-          label='New Password'
-          placeholder='••••••••'
+          label='New password'
           type='password'
         />
         <FormFieldWrapper
           control={form.control}
           name='confirmPassword'
-          label='Confirm New Password'
-          placeholder='••••••••'
+          label='Confirm new password'
           type='password'
         />
         <Button
@@ -106,7 +102,7 @@ function ResetStep({ email }: Readonly<{ email: string }>) {
           className='w-full'
           disabled={form.formState.isSubmitting}
         >
-          {form.formState.isSubmitting ? "Saving..." : "Set New Password"}
+          {form.formState.isSubmitting ? "Saving..." : "Set new password"}
         </Button>
       </form>
     </Form>
@@ -118,16 +114,15 @@ export default function ForgotPasswordForm() {
 
   return (
     <AuthCard
-      title='Reset Password'
+      title='Reset your password'
       description={
         email
           ? `Enter the code sent to ${email} and choose a new password.`
           : "We email you a code to set a new password."
       }
       footerText='Remembered it?'
-      footerLinkText='Login'
+      footerLinkText='Log in'
       footerLinkHref='/login'
-      className='w-full max-w-md'
     >
       {email ? <ResetStep email={email} /> : <EmailStep onSent={setEmail} />}
     </AuthCard>

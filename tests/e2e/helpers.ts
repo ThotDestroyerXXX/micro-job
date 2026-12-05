@@ -114,7 +114,7 @@ export async function register(page: Page, pool: Pool, user: TestUser) {
   await page.reload({ waitUntil: "networkidle" });
   expect(await latestEmailOtp(pool, user.email)).toBe(code);
   await input.fill(code);
-  await page.getByRole("button", { name: "Verify OTP" }).click();
+  await page.getByRole("button", { name: "Verify email" }).click();
   await page.waitForURL((url) => url.pathname === "/");
 }
 
@@ -122,7 +122,7 @@ export async function login(page: Page, user: TestUser) {
   await page.goto("/login");
   await page.getByLabel("Username").fill(user.username);
   await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByRole("button", { name: "Login", exact: true }).last().click();
+  await page.getByRole("button", { name: "Log in", exact: true }).click();
   await page.waitForURL((url) => url.pathname === "/");
 }
 

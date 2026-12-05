@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { JOB_CATEGORIES } from "@/db/enums";
 import { createCallerFactory } from "@/trpc/init";
 import { appRouter } from "@/trpc/routers/_app";
 import { createTestPool, removeTestData, testEmail } from "../support/db";
@@ -105,6 +106,46 @@ afterAll(async () => {
 });
 
 describe("public browsing", () => {
+  it("counts only the jobs a search would find, by category", async () => {
+    const before = await guest().job.categoryCounts();
+    expect(before.map((item) => item.category)).toEqual([...JOB_CATEGORIES]);
+
+    const ids = {
+      open: randomUUID(),
+      private: randomUUID(),
+      closed: randomUUID(),
+      expired: randomUUID(),
+      removed: randomUUID(),
+      deleted: randomUUID(),
+      full: randomUUID(),
+    };
+    await addJob(ids.open);
+    await addJob(ids.private, { visible: false });
+    await addJob(ids.closed, { active: false });
+    await addJob(ids.expired, { days: -5 });
+    await addJob(ids.removed);
+    await addJob(ids.deleted);
+    await addJob(ids.full);
+    await addApplication(ids.full, "accepted");
+    await pool.query("update job set category = 'Pet Care' where id = any($1)", [
+      Object.values(ids),
+    ]);
+    await pool.query("update job set hidden_at = now() where id = $1", [
+      ids.removed,
+    ]);
+    await pool.query("update job set deleted_at = now() where id = $1", [
+      ids.deleted,
+    ]);
+
+    const after = await guest().job.categoryCounts();
+    expect(after.map((item, index) => item.open - before[index].open)).toEqual(
+      JOB_CATEGORIES.map((category) => (category === "Pet Care" ? 1 : 0))
+    );
+    await pool.query("delete from job where id = any($1)", [
+      Object.values(ids),
+    ]);
+  });
+
   it("lists only open, visible, unfilled jobs", async () => {
     for (const caller of [guest(), callerFor(owner)]) {
       const listed = (await listAll(caller)).map((item) => item.job.id);

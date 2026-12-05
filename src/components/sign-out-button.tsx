@@ -24,7 +24,7 @@ export default function SignOutButton({
   return (
     <Button {...props} onClick={handleSignOut}>
       <LogOut />
-      Sign Out
+      Sign out
     </Button>
   );
 }

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Control } from "react-hook-form";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   FormControl,
   FormField,
@@ -18,14 +19,13 @@ export default function TermsCheckbox({
       control={control}
       name='agreed'
       render={({ field }) => (
-        <FormItem className='col-span-2 gap-2'>
+        <FormItem className='gap-2 sm:col-span-2'>
           <div className='flex items-start gap-2'>
             <FormControl>
-              <input
-                type='checkbox'
-                className='mt-0.5 h-4 w-4 shrink-0'
+              <Checkbox
+                className='mt-0.5'
                 checked={field.value}
-                onChange={(event) => field.onChange(event.target.checked)}
+                onCheckedChange={(checked) => field.onChange(checked === true)}
                 onBlur={field.onBlur}
                 ref={field.ref}
               />
@@ -35,13 +35,13 @@ export default function TermsCheckbox({
             </FormLabel>
           </div>
           {/* A new tab, so that nothing typed is lost */}
-          <p className='pl-6 text-sm'>
+          <p className='pl-6 text-sm text-muted-foreground'>
             Read the{" "}
-            <Link href='/terms' target='_blank' className='text-blue-600'>
+            <Link href='/terms' target='_blank' className='text-primary underline'>
               Terms of Service
             </Link>{" "}
             and the{" "}
-            <Link href='/privacy' target='_blank' className='text-blue-600'>
+            <Link href='/privacy' target='_blank' className='text-primary underline'>
               Privacy Policy
             </Link>
             .

@@ -4,6 +4,7 @@ import {
   protectedProcedure,
   verifiedProcedure,
 } from "@/trpc/init";
+import { countOpenByCategory } from "./categories";
 import { moreFromEmployer } from "./related";
 import db from "@/db";
 import { z } from "zod";
@@ -202,6 +203,9 @@ export const jobRouter = createTRPCRouter({
         .onConflictDoNothing();
       return { jobId, saved: true, message: "Job saved successfully" };
     }),
+
+  /** How many open jobs each category has, for the front page */
+  categoryCounts: baseProcedure.query(() => countOpenByCategory()),
 
   /** A few other open jobs of whoever posted this one */
   moreFromEmployer: baseProcedure

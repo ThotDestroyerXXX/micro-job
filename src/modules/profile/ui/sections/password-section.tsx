@@ -57,7 +57,6 @@ function PasswordForm({ onDone }: Readonly<{ onDone: () => void }>) {
             control={form.control}
             name={field.name}
             label={field.label}
-            placeholder=''
             type='password'
           />
         ))}
