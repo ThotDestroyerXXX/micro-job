@@ -46,6 +46,9 @@ export default async function Page({
   void getQueryClient().prefetchQuery(
     trpc.job.getOne.queryOptions({ jobId: id })
   );
+  void getQueryClient().prefetchQuery(
+    trpc.job.moreFromEmployer.queryOptions({ jobId: id })
+  );
   return (
     <HydrateClient>
       <Suspense fallback={<JobDetailSkeleton />}>

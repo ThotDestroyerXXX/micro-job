@@ -17,16 +17,13 @@ export function JobListSkeleton() {
 export function JobDetailSkeleton() {
   return (
     <div
-      className='max-w-6xl mx-auto p-6 grid grid-cols-1 lg:grid-cols-3 gap-8'
+      className='mx-auto grid max-w-6xl gap-6 p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_20rem]'
       aria-label='Loading'
     >
-      <div className='lg:col-span-2 space-y-6'>
-        <Block className='h-96' />
-        <Block className='h-72' />
-      </div>
-      <div className='space-y-6'>
+      <Block className='h-[32rem]' />
+      <div className='space-y-4'>
+        <Block className='h-44' />
         <Block className='h-60' />
-        <Block className='h-72' />
       </div>
     </div>
   );

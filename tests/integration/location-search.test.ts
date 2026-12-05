@@ -157,6 +157,7 @@ describe("exact addresses", () => {
     expectNoSecret(await caller.dashboard.recentActivity());
     expectNoSecret(await caller.dashboard.upcoming());
     expectNoSecret(await caller.dashboard.needsAction());
+    expectNoSecret(await caller.job.moreFromEmployer({ jobId: near }));
   });
 });
 

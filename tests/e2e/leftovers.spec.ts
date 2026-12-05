@@ -48,7 +48,7 @@ test("offers more of a description only when some is cut off", async () => {
     );
   }
   await page.setViewportSize({ width: 390, height: 844 });
-  const more = page.getByRole("button", { name: "Read more..." });
+  const more = page.getByRole("button", { name: "Read more" });
   const less = page.getByRole("button", { name: "Show less" });
 
   await page.goto(`/job/${short.id}`);

@@ -138,7 +138,7 @@ test("tells the employer about a new application", async () => {
   await workerPage
     .getByPlaceholder(/Tell the employer why/)
     .fill("I have done this kind of work many times before.");
-  await workerPage.getByRole("button", { name: "Submit Application" }).click();
+  await workerPage.getByRole("button", { name: "Send application" }).click();
   await expect(
     workerPage.getByText("Job application submitted successfully")
   ).toBeVisible();

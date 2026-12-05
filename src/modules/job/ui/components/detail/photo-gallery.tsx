@@ -13,8 +13,8 @@ export default function PhotoGallery({
   const shown = Math.min(chosen, photos.length - 1);
 
   return (
-    <div className='mb-6 space-y-3'>
-      <div className='relative aspect-video overflow-hidden rounded-lg bg-gray-100'>
+    <div className='space-y-2 pt-1'>
+      <div className='relative aspect-video overflow-hidden rounded-md border bg-muted'>
         <Image
           // Cloudinary resizes and compresses; no second pass is needed
           unoptimized
@@ -35,7 +35,7 @@ export default function PhotoGallery({
               aria-current={index === shown}
               onClick={() => setChosen(index)}
               className={`relative aspect-[4/3] w-20 overflow-hidden rounded-md border-2 ${
-                index === shown ? "border-blue-600" : "border-transparent"
+                index === shown ? "border-primary" : "border-transparent"
               }`}
             >
               <Image

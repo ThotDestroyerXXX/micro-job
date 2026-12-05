@@ -159,7 +159,6 @@ test("posts an on-site job at a picked place", async () => {
     longitude: 106.7691,
   });
   // The owner sees the exact address and its pin
-  await page.getByRole("tab", { name: "Location & Time" }).click();
   await expect(page.getByText(STREET)).toBeVisible();
   await expect(
     page.getByRole("img", { name: "Map of the job address" })
@@ -170,7 +169,6 @@ test("shows the public only the area of a job", async ({ browser }) => {
   const page = await newPage(browser, pageErrors);
   await page.goto(`/job/${localJobId}`);
   await page.waitForLoadState("networkidle");
-  await page.getByRole("tab", { name: "Location & Time" }).click();
   await expect(
     page.getByRole("img", { name: "Map of the job area" })
   ).toBeVisible();
@@ -352,14 +350,14 @@ test("lets a worker apply", async () => {
   await page.goto(`/job/${jobId}`);
   await page.getByRole("button", { name: "Apply Now" }).click();
   await page.getByPlaceholder(/Tell the employer why/).fill("too short");
-  await page.getByRole("button", { name: "Submit Application" }).click();
+  await page.getByRole("button", { name: "Send application" }).click();
   await expect(
     page.getByText("Cover letter must be at least 20 characters")
   ).toBeVisible();
   await page
     .getByPlaceholder(/Tell the employer why/)
     .fill("I have done this kind of work many times before.");
-  await page.getByRole("button", { name: "Submit Application" }).click();
+  await page.getByRole("button", { name: "Send application" }).click();
   await expect(
     page.getByText("Job application submitted successfully")
   ).toBeVisible();

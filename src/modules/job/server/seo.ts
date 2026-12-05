@@ -5,6 +5,7 @@
 import { and, desc, eq } from "drizzle-orm";
 import db from "@/db";
 import { job } from "@/db/schema";
+import { pay } from "@/lib/money";
 import { areaLabel } from "@/lib/utils";
 import { hasOpenPosition, isListed } from "./access";
 
@@ -26,14 +27,11 @@ export async function findListedJob(jobId: string) {
     .from(job)
     .where(and(eq(job.id, jobId), publiclyOpen()));
   if (!found) return null;
-  const pay = found.payAmount
-    ? `$ ${found.payAmount}${found.payType === "Hourly" ? " per hour" : ""}`
-    : null;
   return {
     title: found.title ?? "A job",
     summary: found.summary,
     area: areaLabel(found),
-    pay,
+    pay: found.payAmount ? pay(found.payAmount, found.payType) : null,
   };
 }
 

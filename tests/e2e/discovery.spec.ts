@@ -162,7 +162,7 @@ test("pauses recommendations and reminds a worker who is not taking work", async
   await page
     .getByPlaceholder(/Tell the employer why/)
     .fill("I have done this kind of work many times before.");
-  await page.getByRole("button", { name: "Submit Application" }).click();
+  await page.getByRole("button", { name: "Send application" }).click();
   await expect(
     page.getByText("Job application submitted successfully")
   ).toBeVisible();

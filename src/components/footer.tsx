@@ -21,6 +21,8 @@ export default function Footer({
     <footer
       className={cn(
         "border-t px-4 py-5 text-sm text-muted-foreground sm:px-6",
+        // Clear of a page's action bar, which is fixed on narrow screens
+        "[body:has([data-action-bar])_&]:max-lg:pb-24",
         className
       )}
     >

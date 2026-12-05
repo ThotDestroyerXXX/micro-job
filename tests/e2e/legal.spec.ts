@@ -153,7 +153,7 @@ test("asks members to agree again when the terms change", async () => {
   await page
     .getByPlaceholder(/Tell the employer why/)
     .fill("I have done this kind of work many times before.");
-  await page.getByRole("button", { name: "Submit Application" }).click();
+  await page.getByRole("button", { name: "Send application" }).click();
   await expect(page.getByText(/Agree to the updated terms/)).toBeVisible();
   await page.keyboard.press("Escape");
 
@@ -163,7 +163,7 @@ test("asks members to agree again when the terms change", async () => {
   await page
     .getByPlaceholder(/Tell the employer why/)
     .fill("I have done this kind of work many times before.");
-  await page.getByRole("button", { name: "Submit Application" }).click();
+  await page.getByRole("button", { name: "Send application" }).click();
   await expect(
     page.getByText("Job application submitted successfully")
   ).toBeVisible();

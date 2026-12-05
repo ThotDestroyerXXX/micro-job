@@ -4,6 +4,7 @@ import {
   protectedProcedure,
   verifiedProcedure,
 } from "@/trpc/init";
+import { moreFromEmployer } from "./related";
 import db from "@/db";
 import { z } from "zod";
 import {
@@ -202,6 +203,13 @@ export const jobRouter = createTRPCRouter({
         .onConflictDoNothing();
       return { jobId, saved: true, message: "Job saved successfully" };
     }),
+
+  /** A few other open jobs of whoever posted this one */
+  moreFromEmployer: baseProcedure
+    .input(z.object({ jobId: idSchema }))
+    .query(({ input, ctx }) =>
+      moreFromEmployer(input.jobId, ctx.userId, ctx.userRole)
+    ),
 
   getOne: baseProcedure
     .input(z.object({ jobId: idSchema }))

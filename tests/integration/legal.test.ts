@@ -221,7 +221,7 @@ describe("what search engines are told", () => {
       title: `Listed ${shown}`,
       summary: "A short summary",
       area: "Menteng, Jakarta",
-      pay: "$ 40.00 per hour",
+      pay: "$40.00/hr",
     });
     for (const [why, id] of Object.entries(hidden)) {
       expect(map, why).not.toContain(id);
