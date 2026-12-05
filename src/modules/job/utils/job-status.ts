@@ -2,11 +2,6 @@ import { currentDay } from "@/lib/dates";
 
 export type JobStatus = "active" | "closed" | "completed" | "expired";
 
-export interface JobStatusInfo {
-  status: JobStatus;
-  color: string;
-}
-
 export function getJobStatus(
   expiresAt: string | null,
   endDate: string | null,
@@ -14,7 +9,7 @@ export function getJobStatus(
   isActive: boolean | null = true,
   /** Accepted workers whose work is not yet completed */
   workingCount?: number
-): JobStatusInfo {
+): JobStatus {
   const today = currentDay();
   const takesApplications =
     isActive !== false && !!expiresAt && expiresAt >= today;
@@ -25,77 +20,47 @@ export function getJobStatus(
     workingCount === undefined
       ? !!endDate && endDate < today
       : workingCount === 0;
-  if (!takesApplications && finished && acceptedCount > 0) {
-    return {
-      status: "completed",
-      color: "bg-blue-100 text-blue-800 border-blue-200",
-    };
-  }
+  if (!takesApplications && finished && acceptedCount > 0) return "completed";
 
   // Stopped by the owner
-  if (isActive === false) {
-    return {
-      status: "closed",
-      color: "bg-gray-100 text-gray-800 border-gray-200",
-    };
-  }
+  if (isActive === false) return "closed";
 
   // Open through the whole of its deadline day
-  if (takesApplications) {
-    return {
-      status: "active",
-      color: "bg-green-100 text-green-800 border-green-200",
-    };
-  }
-
-  if (acceptedCount <= 0) {
-    return {
-      status: "expired",
-      color: "bg-red-100 text-red-800 border-red-200",
-    };
-  }
-
-  // Deadline passed, accepted workers still busy
-  return {
-    status: "expired",
-    color: "bg-gray-100 text-gray-800 border-gray-200",
-  };
+  return takesApplications ? "active" : "expired";
 }
 
 export function isWithinDays(date: string | Date, days: number): boolean {
   return new Date(date).getTime() - Date.now() < days * 24 * 60 * 60 * 1000;
 }
 
-const APPLICATION_COLORS = {
-  applied: "bg-blue-100 text-blue-800",
-  accepted: "bg-green-100 text-green-800",
-  "in progress": "bg-yellow-100 text-yellow-800",
-  "work ended": "bg-orange-100 text-orange-800",
-  "awaiting confirmation": "bg-orange-100 text-orange-800",
-  completed: "bg-purple-100 text-purple-800",
-  rejected: "bg-red-100 text-red-800",
-  cancelled: "bg-red-100 text-red-800",
-  withdrawn: "bg-gray-100 text-gray-800",
-  unknown: "bg-gray-100 text-gray-800",
-};
+const APPLICATION_LABELS = [
+  "applied",
+  "accepted",
+  "in progress",
+  "work ended",
+  "awaiting confirmation",
+  "completed",
+  "rejected",
+  "cancelled",
+  "withdrawn",
+  "unknown",
+] as const;
 
-type ApplicationLabel = keyof typeof APPLICATION_COLORS;
+type ApplicationLabel = (typeof APPLICATION_LABELS)[number];
+
+const isLabel = (status: string): status is ApplicationLabel =>
+  (APPLICATION_LABELS as readonly string[]).includes(status);
 
 /** How an application is labelled: accepted work follows the job's dates. */
-export function getApplicationStatusColor(
+export function getApplicationLabel(
   status: string,
   start_date: string | Date,
   end_date: string | Date,
   awaitingConfirmation = false
-) {
-  let label: ApplicationLabel =
-    status in APPLICATION_COLORS ? (status as ApplicationLabel) : "unknown";
-  if (status === "accepted") {
-    const today = currentDay();
-    if (awaitingConfirmation) label = "awaiting confirmation";
-    else if (String(start_date) > today) label = "accepted";
-    else if (String(end_date) >= today) label = "in progress";
-    else label = "work ended";
-  }
-  return { status: label, color: APPLICATION_COLORS[label] };
+): ApplicationLabel {
+  if (status !== "accepted") return isLabel(status) ? status : "unknown";
+  const today = currentDay();
+  if (awaitingConfirmation) return "awaiting confirmation";
+  if (String(start_date) > today) return "accepted";
+  return String(end_date) >= today ? "in progress" : "work ended";
 }

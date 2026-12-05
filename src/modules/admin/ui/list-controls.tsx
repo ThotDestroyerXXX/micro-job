@@ -2,8 +2,9 @@
 import { useState } from "react";
 import { useDebounce } from "use-debounce";
 import { Input } from "@/components/ui/input";
+import ShowSelect from "./show-select";
 
-export type ListFilter = "all" | "flagged";
+type ListFilter = "all" | "flagged";
 
 /** The search and filter above the lists of members and jobs. */
 export function useListControls() {
@@ -24,26 +25,23 @@ export default function ListControls({
   flagged: string;
 }>) {
   return (
-    <div className='flex flex-wrap gap-3'>
+    <div className='flex flex-wrap items-center gap-3'>
       <Input
         aria-label={label}
         placeholder={label}
         value={controls.text}
         maxLength={100}
         onChange={(event) => controls.setText(event.target.value)}
-        className='min-w-0 flex-1 basis-56 bg-white'
+        className='min-w-0 flex-1 basis-56 bg-card'
       />
-      <select
-        aria-label='Show'
+      <ShowSelect
         value={controls.filter}
-        onChange={(event) =>
-          controls.setFilter(event.target.value as ListFilter)
-        }
-        className='h-9 rounded-md border bg-white px-2 text-sm'
-      >
-        <option value='all'>All</option>
-        <option value='flagged'>{flagged}</option>
-      </select>
+        onChange={controls.setFilter}
+        options={[
+          ["all", "All"],
+          ["flagged", flagged],
+        ]}
+      />
     </div>
   );
 }

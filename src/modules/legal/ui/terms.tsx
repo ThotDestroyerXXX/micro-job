@@ -156,7 +156,7 @@ const sections: Section[] = [
         You can delete your account from your settings once you have no accepted,
         unfinished work. What other members share with you, such as completed
         work, reviews and messages, stays with them, as described in the{" "}
-        <Link href='/privacy' className='text-blue-600'>
+        <Link href='/privacy'>
           Privacy Policy
         </Link>
         .

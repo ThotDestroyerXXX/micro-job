@@ -1,6 +1,6 @@
 /** How an application reads on screen. No database here. */
 import type { Tone } from "@/components/status-badge";
-import { getApplicationStatusColor } from "@/modules/job/utils/job-status";
+import { getApplicationLabel } from "@/modules/job/utils/job-status";
 
 const TONES: Record<string, Tone> = {
   accepted: "good",
@@ -18,7 +18,7 @@ export function applicationState(
   end: string | null,
   awaitingConfirmation = false
 ) {
-  const { status: label } = getApplicationStatusColor(
+  const label = getApplicationLabel(
     status ?? "",
     start ?? "",
     end ?? "",

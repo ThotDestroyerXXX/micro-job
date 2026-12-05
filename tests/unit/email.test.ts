@@ -15,5 +15,6 @@ it("renders the verification email with the code", async () => {
   const message = send.mock.calls[0][0];
   expect(message.to).toBe("someone@example.com");
   expect(message.html).toContain("482913");
-  expect(message.html).toContain("Verify Your Email Address");
+  expect(message.html).toContain("Verify your email address");
+  expect(message.html).toContain("IBM Plex Sans");
 });

@@ -1,7 +1,14 @@
 import Link from "next/link";
+import PageHeader from "@/components/page-header";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import Contact from "./contact";
 
-const link = "text-blue-600 underline";
+const link = "text-primary underline";
 
 const TOPICS: {
   title: string;
@@ -16,7 +23,7 @@ const TOPICS: {
           <>
             Use{" "}
             <Link href='/job' className={link}>
-              Jobs
+              Find work
             </Link>{" "}
             and type a place, or share your position. You can filter by
             category, pay, experience and the days you are free.
@@ -106,28 +113,36 @@ const TOPICS: {
 
 export default function Help() {
   return (
-    <div className='mx-auto max-w-3xl space-y-6 p-4 sm:p-6'>
-      <h1 className='text-3xl font-bold text-gray-900'>Help</h1>
+    <main className='mx-auto max-w-2xl space-y-8 p-4 sm:p-6'>
+      <PageHeader
+        title='Help'
+        description='Questions people ask about work, pay and accounts.'
+      />
       {TOPICS.map((topic) => (
-        <section
-          key={topic.title}
-          className='space-y-2 rounded-xl bg-white p-4 shadow sm:p-6'
-        >
-          <h2 className='text-xl font-semibold text-gray-900'>{topic.title}</h2>
-          {topic.questions.map((item) => (
-            <details key={item.question} className='border-t py-2'>
-              <summary className='cursor-pointer font-medium text-gray-900'>
-                {item.question}
-              </summary>
-              <p className='pt-2 text-gray-700'>{item.answer}</p>
-            </details>
-          ))}
+        <section key={topic.title} className='space-y-2'>
+          <h2 className='font-semibold'>{topic.title}</h2>
+          <Accordion type='multiple' className='rounded-md border bg-card'>
+            {topic.questions.map((item) => (
+              <AccordionItem key={item.question} value={item.question}>
+                <AccordionTrigger className='px-4'>
+                  {item.question}
+                </AccordionTrigger>
+                {/* Kept in the page while closed, so that it can be found */}
+                <AccordionContent
+                  forceMount
+                  className='px-4 leading-relaxed [[data-state=closed]>&]:hidden'
+                >
+                  {item.answer}
+                </AccordionContent>
+              </AccordionItem>
+            ))}
+          </Accordion>
         </section>
       ))}
-      <section className='space-y-2 rounded-xl bg-white p-4 text-gray-700 shadow sm:p-6'>
-        <h2 className='text-xl font-semibold text-gray-900'>Contact us</h2>
+      <section className='space-y-2 border-t pt-6 text-sm'>
+        <h2 className='text-base font-semibold'>Contact us</h2>
         <Contact />
       </section>
-    </div>
+    </main>
   );
 }

@@ -118,8 +118,9 @@ test("reports a review, which reaches the moderator", async () => {
     .first()
     .click();
   await page.waitForURL("**/admin?report=**");
+  // The report the notification was about is already open
   const reported = page
-    .getByRole("article", { name: "review report" })
+    .getByRole("rowgroup", { name: "review report" })
     .filter({ hasText: rude });
   await expect(reported).toBeVisible();
   await act(page, reported.getByRole("button", { name: "Remove Review" }));
@@ -152,13 +153,13 @@ test("finds members and jobs, and suspends from the list", async () => {
   const page = adminPage;
   await page.goto("/admin?tab=jobs");
   await page.getByLabel("Search by title or owner").fill(job.title);
-  await expect(page.getByRole("listitem", { name: job.title })).toContainText(
+  await expect(page.getByRole("row", { name: job.title })).toContainText(
     "Listed"
   );
 
   await page.getByRole("tab", { name: "members" }).click();
   await page.getByLabel("Search by name, username or email").fill(boss.email);
-  const member = page.getByRole("listitem", { name: "Citra Chief" });
+  const member = page.getByRole("row", { name: "Citra Chief" });
   await expect(member).toContainText(boss.email);
   await act(page, member.getByRole("button", { name: "Suspend Account" }));
   await expect(member).toContainText("Suspended");
@@ -191,9 +192,20 @@ test("takes an appeal from someone who cannot sign in", async ({ browser }) => {
 
   const page = adminPage;
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/admin?tab=appeals");
-  const appeal = page.getByRole("article", { name: "Appeal by Citra Chief" });
+  const { rows } = await pool.query(
+    "select id from appeal where user_id = $1",
+    [await idOf(boss.email)]
+  );
+  // As the moderator's notification leads there: already open
+  await page.goto(`/admin?tab=appeals&appeal=${rows[0].id}`);
+  const appeal = page.getByRole("rowgroup", { name: "Appeal by Citra Chief" });
   await expect(appeal).toContainText("this was a mistake");
+  await page.waitForLoadState("networkidle");
+  const line = appeal.getByRole("button", { name: "Citra Chief" });
+  await line.click();
+  await expect(appeal).not.toContainText("this was a mistake");
+  await line.click();
+  await expect(line).toHaveAttribute("aria-expanded", "true");
   await expectNoSidewaysScroll(page);
   await act(page, appeal.getByRole("button", { name: "Lift Suspension" }));
   await expect(appeal).toBeHidden();

@@ -2,14 +2,27 @@
 import Link from "next/link";
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import LoadMore from "@/components/load-more";
-import { Badge } from "@/components/ui/badge";
+import { STACKED } from "@/components/stacked-table";
+import StatusBadge, { Tone } from "@/components/status-badge";
+import { TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { offsetPaging } from "@/lib/paging";
-import { formatDateShort } from "@/lib/utils";
+import { cn, formatDateShort } from "@/lib/utils";
 import { useTRPC } from "@/trpc/client";
+import AdminTable, { Column } from "./admin-table";
 import Empty from "./empty";
 import JobVisibility from "./job-visibility";
 import ListControls, { useListControls } from "./list-controls";
 import type { AdminActions } from "./use-admin-actions";
+
+const TONES: Record<string, Tone> = { Hidden: "bad", Listed: "good" };
+
+const COLUMNS: Column[] = [
+  { label: "Job" },
+  { label: "Posted by" },
+  { label: "State", className: "md:w-28" },
+  { label: "Posted", className: "md:w-32" },
+  { label: "Actions", className: "md:w-36", unnamed: true },
+];
 
 export default function JobsTab({
   actions,
@@ -36,54 +49,67 @@ export default function JobsTab({
       ) : jobs.length === 0 ? (
         <Empty text='No jobs found.' />
       ) : (
-        <ul className='space-y-3'>
-          {jobs.map((found) => (
-            <li
-              key={found.id}
-              aria-label={found.title ?? "Job"}
-              className='flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white p-4 shadow'
-            >
-              <div className='min-w-0 text-sm'>
-                <p className='flex flex-wrap items-center gap-2'>
+        <AdminTable label='Jobs' columns={COLUMNS}>
+          <TableBody className={STACKED.body}>
+            {jobs.map((found) => (
+              <TableRow
+                key={found.id}
+                aria-label={found.title ?? "Job"}
+                className={STACKED.row}
+              >
+                <TableCell
+                  className={cn(STACKED.lead, "px-3 whitespace-normal")}
+                >
                   <Link
                     href={`/job/${found.id}`}
-                    className='font-medium break-all text-blue-600'
+                    className='font-medium break-words hover:underline'
                   >
                     {found.title}
                   </Link>
-                  <Badge
-                    variant={
-                      found.state === "Hidden" ? "destructive" : "secondary"
-                    }
-                  >
-                    {found.state}
-                  </Badge>
-                </p>
-                <p className='text-gray-600'>
-                  by{" "}
+                  {found.hiddenAt && (
+                    <p className='break-words text-muted-foreground'>
+                      {found.hiddenReason}
+                    </p>
+                  )}
+                </TableCell>
+                <TableCell
+                  data-label='Posted by'
+                  className={cn(STACKED.cell, "px-3 whitespace-normal")}
+                >
                   <Link
                     href={`/users/${found.ownerId}`}
-                    className='hover:underline'
+                    className='min-w-0 break-words hover:underline'
                   >
                     {found.owner}
                   </Link>
-                  {found.createdAt &&
-                    ` · posted ${formatDateShort(found.createdAt)}`}
-                </p>
-                {found.hiddenAt && (
-                  <p className='break-words text-gray-600'>
-                    {found.hiddenReason}
-                  </p>
-                )}
-              </div>
-              <JobVisibility
-                actions={actions}
-                jobId={found.id}
-                hidden={!!found.hiddenAt}
-              />
-            </li>
-          ))}
-        </ul>
+                </TableCell>
+                <TableCell
+                  data-label='State'
+                  className={cn(STACKED.cell, "px-3")}
+                >
+                  <StatusBadge tone={TONES[found.state] ?? "plain"}>
+                    {found.state}
+                  </StatusBadge>
+                </TableCell>
+                <TableCell
+                  data-label='Posted'
+                  className={cn(STACKED.cell, "px-3")}
+                >
+                  {found.createdAt
+                    ? formatDateShort(found.createdAt)
+                    : "Unknown"}
+                </TableCell>
+                <TableCell className='px-3 text-right max-md:p-0 max-md:text-left'>
+                  <JobVisibility
+                    actions={actions}
+                    jobId={found.id}
+                    hidden={!!found.hiddenAt}
+                  />
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </AdminTable>
       )}
       <LoadMore query={query} />
     </div>

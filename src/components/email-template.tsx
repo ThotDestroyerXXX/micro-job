@@ -1,19 +1,19 @@
-import { Heading, Section, Text } from "react-email";
+import { Heading, Text } from "react-email";
 import { Layout } from "@/components/email-layout";
+import { BRAND_COLOR, SITE_NAME } from "@/lib/site";
 
 const WORDING = {
   verify: {
-    title: "Verify Your Email Address",
-    intro:
-      "Thanks for signing up! Enter this code to confirm your email address:",
+    title: "Verify your email address",
+    intro: "Enter this code to confirm your email address.",
   },
   reset: {
-    title: "Reset Your Password",
-    intro: "Enter this code to choose a new password:",
+    title: "Reset your password",
+    intro: "Enter this code to choose a new password.",
   },
   change: {
-    title: "Confirm Your New Email Address",
-    intro: "Enter this code to move your MicroJob account to this address:",
+    title: "Confirm your new email address",
+    intro: `Enter this code to move your ${SITE_NAME} account to this address.`,
   },
 };
 
@@ -25,27 +25,19 @@ export const EmailTemplate = ({
   purpose?: keyof typeof WORDING;
 }) => (
   <Layout>
-    <Section className='text-center'>
-      <Heading
-        as='h1'
-        className='text-[24px] font-semibold leading-[32px] text-gray-900'
-      >
-        {WORDING[purpose].title}
-      </Heading>
-      <Text className='mt-[16px] text-[16px] leading-[24px] text-gray-500'>
-        {WORDING[purpose].intro}
-      </Text>
-      <Section className='mt-[32px]'>
-        <Text className='text-[30px] font-bold leading-[40px] text-indigo-600'>
-          {otpCode}
-        </Text>
-      </Section>
-      <Text className='mt-[16px] text-[14px] leading-[20px] text-gray-500'>
-        The code works for a short time. Do not share it with anyone.
-      </Text>
-      <Text className='mt-[32px] text-[14px] leading-[20px] text-gray-500'>
-        If you did not ask for this, you can ignore this email.
-      </Text>
-    </Section>
+    <Heading as='h1' className='m-0 text-[20px] leading-[28px] font-semibold'>
+      {WORDING[purpose].title}
+    </Heading>
+    <Text className='text-[15px] leading-[22px]'>{WORDING[purpose].intro}</Text>
+    <Text
+      className='text-[32px] leading-[40px] font-semibold tracking-[6px]'
+      style={{ color: BRAND_COLOR }}
+    >
+      {otpCode}
+    </Text>
+    <Text className='m-0 text-[13px] leading-[20px] text-[#6b6b6b]'>
+      The code works for a short time. Do not share it with anyone. If you did
+      not ask for this, you can ignore this email.
+    </Text>
   </Layout>
 );

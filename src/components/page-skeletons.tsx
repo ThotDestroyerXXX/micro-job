@@ -1,7 +1,7 @@
 import { Skeleton } from "@/components/ui/skeleton";
 
 const Block = ({ className }: Readonly<{ className: string }>) => (
-  <Skeleton className={`rounded-lg bg-gray-200 ${className}`} />
+  <Skeleton className={`bg-muted ${className}`} />
 );
 
 export function JobListSkeleton() {

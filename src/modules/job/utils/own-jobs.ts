@@ -38,7 +38,7 @@ export const statusOf = (job: OwnJob) =>
     job.acceptedCount,
     job.is_active,
     job.workingCount
-  ).status;
+  );
 
 const time = (job: OwnJob) => job.createdAt?.getTime() ?? 0;
 

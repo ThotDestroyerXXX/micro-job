@@ -28,7 +28,7 @@ export default function TermsBanner() {
   return (
     <section
       aria-label='Terms'
-      className='mx-4 mt-2 flex flex-col items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-gray-800 sm:flex-row sm:items-center sm:justify-between'
+      className='mx-4 mt-2 flex flex-col items-start gap-3 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between'
     >
       <p>
         Please agree to our{" "}
@@ -48,7 +48,7 @@ export default function TermsBanner() {
         disabled={accept.isPending}
         onClick={() => accept.mutate({ version: TERMS_VERSION })}
       >
-        I Agree
+        I agree
       </Button>
     </section>
   );

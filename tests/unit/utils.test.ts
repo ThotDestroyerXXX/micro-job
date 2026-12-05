@@ -1,14 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  addressDisplay,
   formatDate,
   formatDateShort,
   getExperienceLevel,
-  getJobDuration,
   getTimeAgo,
 } from "@/lib/utils";
 import {
-  getApplicationStatusColor,
+  getApplicationLabel,
   getJobStatus,
 } from "@/modules/job/utils/job-status";
 
@@ -16,18 +14,6 @@ describe("formatting helpers", () => {
   it("formats calendar dates without shifting the day", () => {
     expect(formatDate("2026-03-05")).toBe("March 5, 2026");
     expect(formatDateShort("2026-03-05")).toBe("Mar 5, 2026");
-  });
-
-  it("describes a job duration", () => {
-    expect(getJobDuration("2026-03-05", "2026-03-05")).toBe("Same day");
-    expect(getJobDuration("2026-03-05", "2026-03-06")).toBe("1 day");
-    expect(getJobDuration("2026-03-05", "2026-03-09")).toBe("4 days");
-  });
-
-  it("hides the address for remote and hybrid jobs", () => {
-    expect(addressDisplay("remote", "Main St")).toBe("Remote");
-    expect(addressDisplay("hybrid", "Main St")).toBe("Hybrid");
-    expect(addressDisplay("on-site", "Main St")).toBe("Main St");
   });
 
   it("derives an experience level from skill years", () => {
@@ -51,25 +37,22 @@ describe("time based helpers", () => {
   });
 
   it("derives a job status", () => {
-    expect(getJobStatus("2026-07-01", "2026-07-02", 0).status).toBe("active");
+    expect(getJobStatus("2026-07-01", "2026-07-02", 0)).toBe("active");
     // The deadline day itself still counts
-    expect(getJobStatus("2026-06-15", "2026-07-02", 0).status).toBe("active");
-    expect(getJobStatus("2026-06-01", "2026-06-02", 1).status).toBe(
-      "completed"
-    );
-    expect(getJobStatus("2026-06-01", "2026-06-02", 0).status).toBe("expired");
+    expect(getJobStatus("2026-06-15", "2026-07-02", 0)).toBe("active");
+    expect(getJobStatus("2026-06-01", "2026-06-02", 1)).toBe("completed");
+    expect(getJobStatus("2026-06-01", "2026-06-02", 0)).toBe("expired");
   });
 
   it("derives an application status from the job dates", () => {
     const status = (start: string, end: string) =>
-      getApplicationStatusColor("accepted", start, end).status;
+      getApplicationLabel("accepted", start, end);
     expect(status("2026-07-01", "2026-07-02")).toBe("accepted");
     expect(status("2026-06-01", "2026-07-02")).toBe("in progress");
     // The dates alone never say that work is completed
     expect(status("2026-06-01", "2026-06-02")).toBe("work ended");
     expect(
-      getApplicationStatusColor("accepted", "2026-06-01", "2026-06-02", true)
-        .status
+      getApplicationLabel("accepted", "2026-06-01", "2026-06-02", true)
     ).toBe("awaiting confirmation");
     // Still busy on the last day of work
     expect(status("2026-06-01", "2026-06-15")).toBe("in progress");

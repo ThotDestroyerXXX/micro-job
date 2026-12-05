@@ -26,7 +26,7 @@ export default function ProfileDropdown({
         <UserAvatar image={image ?? null} alt='Profile' />
       </DropdownMenuTrigger>
       <DropdownMenuContent className='w-56' align='end'>
-        <DropdownMenuLabel>My Account</DropdownMenuLabel>
+        <DropdownMenuLabel>My account</DropdownMenuLabel>
         {accountLinks(isAdmin).map(({ href, label, icon: Icon }) => (
           <DropdownMenuItem key={href} asChild>
             <Link href={href}>

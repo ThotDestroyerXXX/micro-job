@@ -50,6 +50,24 @@ test("leads from the front page to a category's jobs", async ({ browser }) => {
   await page.context().close();
 });
 
+test("draws the tab icon and the picture of a shared link", async ({
+  browser,
+}) => {
+  const page = await newPage(browser, pageErrors);
+  await page.goto("/");
+  const icon = await page
+    .locator('link[rel="icon"]')
+    .first()
+    .getAttribute("href");
+  // A job's own picture is checked with what search engines are told
+  for (const address of [icon!, "/opengraph-image"]) {
+    const response = await page.request.get(address);
+    expect(response.status(), address).toBe(200);
+    expect(response.headers()["content-type"], address).toBe("image/png");
+  }
+  await page.context().close();
+});
+
 test("keeps the sign-in pages inside a narrow screen", async ({ browser }) => {
   const page = await newPage(browser, pageErrors);
   await page.setViewportSize({ width: 320, height: 700 });

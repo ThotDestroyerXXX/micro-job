@@ -50,7 +50,7 @@ async function expectNoSidewaysScroll(page: Page) {
   expect(overflow, `${page.url()} scrolls sideways`).toBeLessThanOrEqual(0);
 }
 
-const more = (page: Page, name = "Load More") =>
+const more = (page: Page, name = "Load more") =>
   page.getByRole("button", { name, exact: true });
 
 test("fills a worker's lists", async () => {
@@ -138,7 +138,7 @@ test("loads more saved jobs and notifications", async () => {
   await page.getByRole("button", { name: /^Notifications/ }).click();
   const menu = page.getByRole("menu");
   await expect(menu.getByText(/^Update \d\d$/)).toHaveCount(20);
-  await menu.getByRole("menuitem", { name: "Load More" }).click();
+  await menu.getByRole("menuitem", { name: "Load more" }).click();
   await expect(menu.getByText(/^Update \d\d$/)).toHaveCount(24);
   await expectNoSidewaysScroll(page);
   await page.keyboard.press("Escape");

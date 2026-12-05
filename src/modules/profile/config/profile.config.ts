@@ -54,4 +54,3 @@ export const userSkillsSchema = z.object({
     )
     .max(50, "Too many skills"),
 });
-export type UserSkillsFormData = z.infer<typeof userSkillsSchema>;

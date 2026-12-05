@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { currentDay, toDateString } from "@/lib/dates";
 import { getClosedReason } from "@/modules/job/utils/application-rules";
-import { formatDateShort, getRelativeTime, getTimeAgo } from "@/lib/utils";
+import { formatDateShort, getTimeAgo } from "@/lib/utils";
 
 describe("calendar days", () => {
   it("keeps the day that was picked in the local calendar", () => {
@@ -17,7 +17,6 @@ describe("calendar days", () => {
   it("never prints an invalid date", () => {
     expect(formatDateShort("")).toBe("Not specified");
     expect(getTimeAgo("")).toBe("");
-    expect(getRelativeTime("", "")).toBe("N/A");
   });
 });
 

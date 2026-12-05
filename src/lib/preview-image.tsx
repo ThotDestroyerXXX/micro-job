@@ -1,6 +1,7 @@
 /** The picture shown when a link to the site is shared. */
 import { ImageResponse } from "next/og";
-import { SITE_NAME, SITE_TAGLINE } from "./site";
+import { logoFont, textFonts } from "./image-fonts";
+import { BRAND_COLOR, SITE_NAME, SITE_TAGLINE } from "./site";
 
 export const PREVIEW_SIZE = { width: 1200, height: 630 };
 
@@ -15,7 +16,7 @@ export const sitePreview = () =>
     lines: ["Find work nearby, or hire someone local."],
   });
 
-export function previewImage({
+export async function previewImage({
   title,
   lines = [],
 }: {
@@ -31,32 +32,41 @@ export function previewImage({
         flexDirection: "column",
         justifyContent: "space-between",
         padding: 72,
-        color: "white",
-        background: "linear-gradient(135deg, #2563eb, #7e22ce)",
+        background: "white",
+        color: "#171717",
+        fontFamily: "IBM Plex Sans",
+        borderBottom: `24px solid ${BRAND_COLOR}`,
       }}
     >
-      <div style={{ display: "flex", fontSize: 40, opacity: 0.85 }}>
+      <div style={{ display: "flex", fontFamily: "Baumans", fontSize: 56 }}>
         {SITE_NAME}
       </div>
       <div
         style={{
           display: "flex",
           fontSize: title.length > 48 ? 60 : 76,
-          fontWeight: 700,
+          fontWeight: 600,
           lineHeight: 1.15,
           wordBreak: "break-word",
         }}
       >
         {cut(title, 100)}
       </div>
-      <div style={{ display: "flex", flexDirection: "column", fontSize: 38 }}>
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          fontSize: 36,
+          color: "#525252",
+        }}
+      >
         {lines.map((line) => (
-          <div key={line} style={{ display: "flex", opacity: 0.9 }}>
+          <div key={line} style={{ display: "flex" }}>
             {cut(line, 60)}
           </div>
         ))}
       </div>
     </div>,
-    PREVIEW_SIZE
+    { ...PREVIEW_SIZE, fonts: [await logoFont(), ...(await textFonts())] }
   );
 }

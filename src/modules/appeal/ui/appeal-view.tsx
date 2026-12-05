@@ -3,7 +3,6 @@ import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useTRPC } from "@/trpc/client";
@@ -43,43 +42,36 @@ export default function AppealView({
   };
 
   return (
-    <div className='mx-auto max-w-xl p-4 sm:p-6'>
-      <Card className='border-0 bg-white py-6 shadow-lg'>
-        <CardHeader>
-          <CardTitle className='text-2xl'>Appeal a suspension</CardTitle>
-        </CardHeader>
-        <CardContent className='space-y-4'>
-          <p className='break-words rounded-lg bg-gray-50 p-3 text-sm'>
-            Reason given: {reason}
+    <main className='mx-auto min-h-[60vh] max-w-2xl space-y-4 p-4 sm:p-6'>
+      <h1 className='text-2xl font-semibold tracking-tight'>
+        Appeal a suspension
+      </h1>
+      <p className='border-l-2 pl-3 break-words'>Reason given: {reason}</p>
+      {shown === "open" ? (
+        <form onSubmit={send} noValidate className='space-y-3'>
+          <Label htmlFor='appeal'>Why should it be lifted?</Label>
+          <Textarea
+            id='appeal'
+            value={message}
+            maxLength={APPEAL_MAX}
+            rows={6}
+            onChange={(event) => setMessage(event.target.value)}
+          />
+          <p className='text-sm text-muted-foreground'>
+            {APPEAL_MIN} to {APPEAL_MAX} characters. You can send one appeal.
           </p>
-          {shown === "open" ? (
-            <form onSubmit={send} noValidate className='space-y-3'>
-              <Label htmlFor='appeal'>Why should it be lifted?</Label>
-              <Textarea
-                id='appeal'
-                value={message}
-                maxLength={APPEAL_MAX}
-                rows={6}
-                onChange={(event) => setMessage(event.target.value)}
-              />
-              <p className='text-xs text-gray-500'>
-                {APPEAL_MIN} to {APPEAL_MAX} characters. You can send one
-                appeal.
-              </p>
-              {problem && (
-                <p role='alert' className='text-sm text-destructive'>
-                  {problem}
-                </p>
-              )}
-              <Button type='submit' disabled={submit.isPending}>
-                Send Appeal
-              </Button>
-            </form>
-          ) : (
-            <p role='status'>{ANSWERS[shown]}</p>
+          {problem && (
+            <p role='alert' className='text-sm text-destructive'>
+              {problem}
+            </p>
           )}
-        </CardContent>
-      </Card>
-    </div>
+          <Button type='submit' disabled={submit.isPending}>
+            Send appeal
+          </Button>
+        </form>
+      ) : (
+        <p role='status'>{ANSWERS[shown]}</p>
+      )}
+    </main>
   );
 }

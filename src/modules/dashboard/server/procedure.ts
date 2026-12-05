@@ -247,7 +247,7 @@ async function getPostedJobs(userId: string) {
         row.filled,
         isActive,
         row.working
-      ).status,
+      ),
     })),
   };
 }

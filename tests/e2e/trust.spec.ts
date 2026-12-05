@@ -61,6 +61,15 @@ async function report(page: Page, text: string) {
   await expect(dialog(page)).toBeHidden();
 }
 
+/** Opens the open report of one kind about someone. */
+async function openReport(page: Page, kind: string, about: string) {
+  const found = page
+    .getByRole("rowgroup", { name: `${kind} report` })
+    .filter({ hasText: about });
+  await found.getByRole("button", { name: /report$/ }).click();
+  return found;
+}
+
 /** A moderator's button, with the reason it asks for. */
 async function act(page: Page, button: ReturnType<Page["getByRole"]>) {
   const label = (await button.textContent())!.trim();
@@ -219,9 +228,9 @@ test("lets a moderator hide and restore a reported job", async ({
 }) => {
   const page = adminPage;
   await page.goto("/admin");
-  const reported = page
-    .getByRole("article", { name: "job report" })
-    .filter({ hasText: job.title });
+  await page.waitForLoadState("networkidle");
+  const reported = await openReport(page, "job", "Hana Host");
+  await expect(reported).toContainText(job.title);
   await act(page, reported.getByRole("button", { name: "Hide Job" }));
 
   const guest = await newPage(browser, pageErrors);
@@ -232,8 +241,9 @@ test("lets a moderator hide and restore a reported job", async ({
   );
 
   await page.getByRole("tab", { name: "jobs" }).click();
-  await page.getByLabel("Show", { exact: true }).selectOption("flagged");
-  const hidden = page.getByRole("listitem").filter({ hasText: job.title });
+  await page.getByLabel("Show", { exact: true }).click();
+  await page.getByRole("option", { name: "Hidden" }).click();
+  const hidden = page.getByRole("row").filter({ hasText: job.title });
   await act(page, hidden.getByRole("button", { name: "Restore Job" }));
   expect((await guest.goto(`/job/${job.id}`))!.status()).toBe(200);
   await guest.context().close();
@@ -244,9 +254,9 @@ test("suspends an account from a message report, and lifts it", async ({
 }) => {
   const page = adminPage;
   await page.goto("/admin");
-  const reported = page
-    .getByRole("article", { name: "message report" })
-    .filter({ hasText: "uncomfortable" });
+  await page.waitForLoadState("networkidle");
+  const reported = await openReport(page, "message", "Hana Host");
+  await expect(reported).toContainText("uncomfortable");
   await expect(reported).toContainText("When can you start?");
   await act(page, reported.getByRole("button", { name: "Suspend Account" }));
 
@@ -270,7 +280,7 @@ test("suspends an account from a message report, and lifts it", async ({
   await page
     .getByLabel("Search by name, username or email")
     .fill(employer.email);
-  const member = page.getByRole("listitem").filter({ hasText: employer.email });
+  const member = page.getByRole("row").filter({ hasText: employer.email });
   await act(page, member.getByRole("button", { name: "Lift Suspension" }));
   await resetRateLimits(pool);
   await again.reload();

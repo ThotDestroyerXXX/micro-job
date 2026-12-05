@@ -138,7 +138,7 @@ export default function NotificationBell() {
               list.fetchNextPage();
             }}
           >
-            {list.isFetchingNextPage ? "Loading..." : "Load More"}
+            {list.isFetchingNextPage ? "Loading..." : "Load more"}
           </DropdownMenuItem>
         )}
       </DropdownMenuContent>

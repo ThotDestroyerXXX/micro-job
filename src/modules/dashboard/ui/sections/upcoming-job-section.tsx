@@ -9,7 +9,7 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import { areaLabel, cn } from "@/lib/utils";
-import { getApplicationStatusColor } from "@/modules/job/utils/job-status";
+import { getApplicationLabel } from "@/modules/job/utils/job-status";
 import { useTRPC } from "@/trpc/client";
 import { pay } from "@/lib/money";
 import Loaded from "@/components/loaded";
@@ -70,7 +70,7 @@ function UpcomingList() {
   return (
     <Rows>
       {items.map(({ job, job_application, employer, next }) => {
-        const { status } = getApplicationStatusColor(
+        const status = getApplicationLabel(
           "accepted",
           job.start_date ?? "",
           job.end_date ?? "",

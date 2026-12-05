@@ -40,7 +40,7 @@ export function getMissingProfileFields(user: Session["user"]): string[] {
   if (!user) return [];
 
   const fieldChecks = [
-    { field: user.image, name: "Profile Photo" },
+    { field: user.image, name: "Profile photo" },
     { field: user.bio, name: "Bio" },
     { field: user.location, name: "Location" },
     { field: user.username, name: "Username" },
@@ -48,8 +48,8 @@ export function getMissingProfileFields(user: Session["user"]): string[] {
       field: user.skills && user.skills.length > 0 ? user.skills : null,
       name: "Skills",
     },
-    { field: user.latitude, name: "Precise Location" },
-    { field: user.longitude, name: "Precise Location" },
+    { field: user.latitude, name: "Precise location" },
+    { field: user.longitude, name: "Precise location" },
   ];
 
   return (
@@ -61,7 +61,7 @@ export function getMissingProfileFields(user: Session["user"]): string[] {
         return false;
       })
       .map(({ name }) => name)
-      // Remove duplicate "Precise Location" entries
+      // Remove duplicate "Precise location" entries
       .filter((name, index, arr) => arr.indexOf(name) === index)
   );
 }

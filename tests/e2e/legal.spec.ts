@@ -63,15 +63,20 @@ test("shows help, terms and privacy to anyone on a phone", async () => {
   ).toHaveAttribute("href", "mailto:help@example.test");
   await expectNoSidewaysScroll();
 
-  // The footer sits above the phone's navigation once scrolled to the end
-  await page.evaluate(() =>
-    window.scrollTo(0, document.documentElement.scrollHeight)
-  );
-  const bottom = (await footer().boundingBox())!;
-  const tabs = (await page
-    .getByRole("navigation", { name: "Main" })
-    .boundingBox())!;
-  expect(bottom.y + bottom.height).toBeLessThanOrEqual(tabs.y);
+  // The footer sits above the phone's navigation once scrolled to the end. The
+  // opened answer may still be sliding down, which moves that end
+  await expect
+    .poll(async () => {
+      await page.evaluate(() =>
+        window.scrollTo(0, document.documentElement.scrollHeight)
+      );
+      const bottom = (await footer().boundingBox())!;
+      const tabs = (await page
+        .getByRole("navigation", { name: "Main" })
+        .boundingBox())!;
+      return bottom.y + bottom.height - tabs.y;
+    })
+    .toBeLessThanOrEqual(0);
 
   for (const [path, heading] of [
     ["/terms", "Terms of Service"],

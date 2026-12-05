@@ -257,7 +257,7 @@ export async function banUser(adminId: string, userId: string, reason: string) {
     subject: "Your MicroJob account is suspended",
     body: `A moderator suspended your account. Reason: ${reason} If you think this is a mistake, you can appeal once.`,
     link: `/appeal/${token}`,
-    action: "Appeal This Decision",
+    action: "Appeal this decision",
   });
 }
 

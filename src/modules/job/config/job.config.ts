@@ -252,12 +252,3 @@ export const jobApplicationSchema = z.object({
 });
 
 export type JobApplicationData = z.infer<typeof jobApplicationSchema>;
-
-export const JOB_APPLICATION_FORM_FIELDS = [
-  {
-    name: "coverLetter" as const,
-    label: "Cover Letter",
-    placeholder: "Tell the employer why you're interested in this job...",
-    type: "textarea",
-  },
-] as const;

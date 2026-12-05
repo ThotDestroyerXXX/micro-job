@@ -1,4 +1,4 @@
-/** The tabs of "My Applications", and the page sizes of lists about work. */
+/** The tabs of "My applications", and the page sizes of lists about work. */
 
 export const APPLICATION_TABS = [
   { id: "all", label: "All", statuses: null },
@@ -18,5 +18,5 @@ export const APPLICATION_TAB_IDS = APPLICATION_TABS.map((tab) => tab.id) as [
 ];
 export type ApplicationTab = (typeof APPLICATION_TAB_IDS)[number];
 
-/** Reviews shown on a profile before "Load More". */
+/** Reviews shown on a profile before "Load more". */
 export const REVIEWS_PER_PAGE = 10;

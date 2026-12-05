@@ -32,7 +32,7 @@ export default function NoteAction({
         <Button
           size='sm'
           variant='outline'
-          className={destructive ? "text-red-600" : undefined}
+          className={destructive ? "text-destructive" : undefined}
         >
           {label}
         </Button>

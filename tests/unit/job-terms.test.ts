@@ -51,7 +51,7 @@ describe("the state of a posted job", () => {
     end: string,
     accepted: number,
     open: boolean
-  ) => getJobStatus(expires, end, accepted, open).status;
+  ) => getJobStatus(expires, end, accepted, open);
 
   it("shows a job its owner closed as closed", () => {
     expect(status("2999-01-01", "2999-01-02", 0, false)).toBe("closed");

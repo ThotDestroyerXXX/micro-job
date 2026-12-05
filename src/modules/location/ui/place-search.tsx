@@ -132,13 +132,13 @@ export default function PlaceSearch({
           disabled={isLocating || reverse.isPending}
           onClick={fillFromDevice}
         >
-          <LocateFixed className='h-4 w-4 text-gray-600' />
+          <LocateFixed className='h-4 w-4 text-muted-foreground' />
         </Button>
       </div>
 
       {isSearching && (
         <div
-          className='absolute z-40 mt-1 w-full overflow-hidden rounded-md border bg-white shadow-lg'
+          className='absolute z-40 mt-1 w-full overflow-hidden rounded-md border bg-popover shadow-md'
           // Keeps focus in the box while a suggestion is being clicked
           onMouseDown={(event) => event.preventDefault()}
         >
@@ -155,15 +155,15 @@ export default function PlaceSearch({
                 onMouseEnter={() => setActive(index)}
                 onClick={() => choose(place)}
               >
-                <MapPin className='mt-0.5 h-4 w-4 shrink-0 text-gray-400' />
+                <MapPin className='mt-0.5 h-4 w-4 shrink-0 text-muted-foreground' />
                 <span>{place.label}</span>
               </li>
             ))}
           </ul>
           {message && (
-            <p className='px-3 py-2 text-sm text-gray-500'>{message}</p>
+            <p className='px-3 py-2 text-sm text-muted-foreground'>{message}</p>
           )}
-          <p className='border-t px-3 py-1 text-[11px] text-gray-400'>
+          <p className='border-t px-3 py-1 text-[11px] text-muted-foreground'>
             Powered by{" "}
             <a
               href='https://www.geoapify.com/'

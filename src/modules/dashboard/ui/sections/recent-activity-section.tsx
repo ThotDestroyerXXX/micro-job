@@ -9,7 +9,7 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import { cn, formatDateShort } from "@/lib/utils";
-import { getApplicationStatusColor } from "@/modules/job/utils/job-status";
+import { getApplicationLabel } from "@/modules/job/utils/job-status";
 import { useTRPC } from "@/trpc/client";
 import Loaded from "@/components/loaded";
 import { EmptyLine, LinkRow, Panel, Rows } from "@/components/panel";
@@ -33,7 +33,7 @@ function ApplicationList() {
   return (
     <Rows>
       {items.map(({ job, job_application, employer }) => {
-        const { status } = getApplicationStatusColor(
+        const status = getApplicationLabel(
           job_application.status ?? "",
           job.start_date ?? "",
           job.end_date ?? ""

@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 /** The button under a list that has more to show. Takes an infinite query. */
 export default function LoadMore({
   query,
-  label = "Load More",
+  label = "Load more",
 }: Readonly<{
   query: {
     hasNextPage: boolean;
@@ -19,7 +19,6 @@ export default function LoadMore({
       <Button
         type='button'
         variant='outline'
-        className='bg-white'
         onClick={() => query.fetchNextPage()}
         disabled={query.isFetchingNextPage}
       >

@@ -170,11 +170,11 @@ const sections: Section[] = [
         <ul>
           <li>
             See and correct your details on your{" "}
-            <Link href='/profile' className='text-blue-600'>
+            <Link href='/profile'>
               profile
             </Link>{" "}
             and in your{" "}
-            <Link href='/profile/settings' className='text-blue-600'>
+            <Link href='/profile/settings'>
               settings
             </Link>
             .

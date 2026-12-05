@@ -107,7 +107,7 @@ export default function JobApplicationView({ id }: Readonly<{ id: string }>) {
     counts.accepted,
     job.is_active,
     counts.working
-  ).status;
+  );
 
   return (
     <main className='mx-auto min-h-screen max-w-6xl space-y-4 p-4 sm:p-6'>

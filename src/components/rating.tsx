@@ -16,7 +16,7 @@ export function Stars({
         <Star
           key={star}
           aria-hidden
-          className={`h-4 w-4 ${star <= Math.round(value) ? "fill-yellow-400 text-yellow-400" : "text-gray-300"}`}
+          className={`h-4 w-4 ${star <= Math.round(value) ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground/40"}`}
         />
       ))}
     </span>
@@ -29,14 +29,14 @@ export default function Rating({
   count,
 }: Readonly<{ value: number | null; count?: number }>) {
   if (value === null) {
-    return <span className='text-gray-500'>No reviews yet</span>;
+    return <span className='text-muted-foreground'>No reviews yet</span>;
   }
   return (
     <span className='inline-flex items-center gap-1'>
       <Star aria-hidden className='h-4 w-4 fill-yellow-400 text-yellow-400' />
       <span className='font-medium'>{value.toFixed(1)}</span>
       {count !== undefined && (
-        <span className='text-gray-500'>
+        <span className='text-muted-foreground'>
           ({count} review{count === 1 ? "" : "s"})
         </span>
       )}

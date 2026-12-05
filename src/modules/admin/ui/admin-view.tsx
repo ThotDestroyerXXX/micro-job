@@ -1,5 +1,6 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
+import PageHeader from "@/components/page-header";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useTRPC } from "@/trpc/client";
 import AppealsTab from "./appeals-tab";
@@ -12,7 +13,14 @@ import { useAdminActions } from "./use-admin-actions";
 
 export default function AdminView({
   initialTab,
-}: Readonly<{ initialTab: AdminTab }>) {
+  report,
+  appeal,
+}: Readonly<{
+  initialTab: AdminTab;
+  /** A report or appeal a notification led to */
+  report?: string;
+  appeal?: string;
+}>) {
   const trpc = useTRPC();
   const actions = useAdminActions();
   const moderation = useQuery(trpc.admin.moderation.queryOptions());
@@ -22,35 +30,41 @@ export default function AdminView({
   };
 
   return (
-    <div className='min-h-screen max-w-4xl mx-auto p-4 sm:p-6 space-y-6'>
-      <h1 className='text-3xl font-bold text-gray-900'>Moderation</h1>
+    <main className='mx-auto min-h-screen max-w-6xl space-y-4 p-4 sm:p-6'>
+      <PageHeader
+        title='Moderation'
+        description='Every action asks for a reason, which is kept in the log.'
+      />
       <Tabs defaultValue={initialTab}>
-        <TabsList className='grid h-full w-full grid-cols-3 sm:grid-cols-5 bg-white shadow'>
+        <TabsList className='h-auto w-full flex-wrap justify-start gap-1 border bg-card p-1'>
           {ADMIN_TABS.map((tab) => (
-            <TabsTrigger key={tab} value={tab} className='capitalize'>
+            <TabsTrigger
+              key={tab}
+              value={tab}
+              className='flex-none capitalize data-[state=active]:bg-accent data-[state=active]:shadow-none'
+            >
               {tab}
               {!!waiting[tab] && ` (${waiting[tab]})`}
             </TabsTrigger>
           ))}
         </TabsList>
 
-        <TabsContent value='reports' className='mt-4'>
-          <ReportsTab actions={actions} />
+        <TabsContent value='reports' className='mt-2'>
+          <ReportsTab actions={actions} linked={report} />
         </TabsContent>
-        <TabsContent value='appeals' className='mt-4'>
-          <AppealsTab actions={actions} />
+        <TabsContent value='appeals' className='mt-2'>
+          <AppealsTab actions={actions} linked={appeal} />
         </TabsContent>
-        <TabsContent value='members' className='mt-4'>
+        <TabsContent value='members' className='mt-2'>
           <MembersTab actions={actions} />
         </TabsContent>
-        <TabsContent value='jobs' className='mt-4'>
+        <TabsContent value='jobs' className='mt-2'>
           <JobsTab actions={actions} />
         </TabsContent>
-
-        <TabsContent value='log' className='mt-4'>
+        <TabsContent value='log' className='mt-2'>
           <LogTab />
         </TabsContent>
       </Tabs>
-    </div>
+    </main>
   );
 }

@@ -9,7 +9,7 @@ export default function Contact() {
   return (
     <p>
       Write to{" "}
-      <a href={`mailto:${email}`} className='break-all text-blue-600 underline'>
+      <a href={`mailto:${email}`} className='break-all text-primary underline'>
         {email}
       </a>
       .
