@@ -1,11 +1,7 @@
 import { currentDay } from "@/lib/dates";
 
 /** Application statuses that occupy one of a job's positions. */
-export const FILLED_STATUSES = [
-  "accepted",
-  "in progress",
-  "completed",
-] as const;
+export const FILLED_STATUSES = ["accepted", "completed"] as const;
 
 export type ClosedReason = "removed" | "inactive" | "expired" | "filled";
 

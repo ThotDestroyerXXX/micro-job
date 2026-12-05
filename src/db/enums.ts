@@ -52,7 +52,6 @@ export const JOB_CATEGORIES = [
 export const APPLICATION_STATUSES = [
   "applied",
   "accepted",
-  "in progress",
   "completed",
   "cancelled",
   "rejected",

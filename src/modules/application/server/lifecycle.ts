@@ -104,12 +104,12 @@ async function asParty<T>(
   });
 }
 
-async function nameOf(userId: string) {
+async function actorOf(userId: string) {
   const [found] = await db
-    .select({ name: user.name })
+    .select({ id: user.id, name: user.name })
     .from(user)
     .where(eq(user.id, userId));
-  return found.name;
+  return found;
 }
 
 function requireAccepted({ application }: Context) {
@@ -128,7 +128,7 @@ export async function withdraw(applicationId: string, userId: string) {
     await context.save({ status: "withdrawn", withdrawn_at: new Date() });
     return context.job;
   });
-  await notify([applicationWithdrawn(target, await nameOf(userId))]);
+  await notify([applicationWithdrawn(target, await actorOf(userId))]);
 }
 
 /**
@@ -162,7 +162,7 @@ export async function cancel(
 
   const { target, other, restored } = result;
   await notify([
-    applicationCancelled(target, other, await nameOf(userId), reason),
+    applicationCancelled(target, other, await actorOf(userId), reason),
     ...restored.map((id) => applicationRestored(target, id)),
   ]);
 }
@@ -209,7 +209,7 @@ export async function requestCompletion(
 
   const { target, other, amount, standsAt } = result;
   await notify([
-    completionRequested(target, other, await nameOf(userId), amount, standsAt),
+    completionRequested(target, other, await actorOf(userId), amount, standsAt),
   ]);
 }
 
@@ -250,7 +250,7 @@ export async function disputeCompletion(
   });
   const { target, other } = result;
   await notify([
-    completionDisputed(target, other, await nameOf(userId), reason),
+    completionDisputed(target, other, await actorOf(userId), reason),
   ]);
 }
 

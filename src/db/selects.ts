@@ -201,12 +201,7 @@ export type Applicant = PublicUser &
 
 export type PublicJob = Omit<
   typeof job.$inferSelect,
-  | "address"
-  | "latitude"
-  | "longitude"
-  | "image"
-  | "deleted_at"
-  | "hidden_reason"
+  "address" | "latitude" | "longitude" | "deleted_at" | "hidden_reason"
 > & {
   approxLatitude: number | null;
   approxLongitude: number | null;

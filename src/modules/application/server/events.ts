@@ -1,7 +1,10 @@
 /** The wording of notifications about work: finishing, cancelling, reviews. */
 import type { Party } from "@/db/enums";
 import { formatDateShort } from "@/lib/utils";
-import type { NotificationEvent } from "@/modules/notification/server/notify";
+import type {
+  Actor,
+  NotificationEvent,
+} from "@/modules/notification/server/notify";
 
 interface JobRef {
   id: string;
@@ -17,11 +20,20 @@ export interface Recipient {
 
 const name = (job: JobRef) => job.title ?? "a job";
 
+/** A member, or words such as "A moderator" that name nobody. */
+type Who = Actor | string;
+
+/** A text that begins with who did it. */
+const saying = (who: Who, rest: string) =>
+  typeof who === "string"
+    ? { body: `${who} ${rest}` }
+    : { body: `${who.name} ${rest}`, actor: who };
+
 /** Each side manages the work from its own page. */
 const about = (
   job: JobRef,
   { userId, role }: Recipient,
-  rest: Pick<NotificationEvent, "type" | "title" | "body">
+  rest: Pick<NotificationEvent, "type" | "title" | "body" | "actor">
 ): NotificationEvent => ({
   userId,
   link:
@@ -29,40 +41,43 @@ const about = (
   ...rest,
 });
 
-export const applicationWithdrawn = (job: JobRef, worker: string) =>
+export const applicationWithdrawn = (job: JobRef, worker: Who) =>
   about(
     job,
     { userId: job.userId, role: "employer" },
     {
       type: "application_withdrawn",
       title: `Application withdrawn: ${name(job)}`,
-      body: `${worker} withdrew their application.`,
+      ...saying(worker, "withdrew their application."),
     }
   );
 
 export const applicationCancelled = (
   job: JobRef,
   to: Recipient,
-  by: string,
+  by: Who,
   reason: string
 ) =>
   about(job, to, {
     type: "application_cancelled",
     title: `Work cancelled: ${name(job)}`,
-    body: `${by} cancelled. Reason: ${reason}`,
+    ...saying(by, `cancelled. Reason: ${reason}`),
   });
 
 export const completionRequested = (
   job: JobRef,
   to: Recipient,
-  by: string,
+  by: Who,
   amount: number,
   standsAt: Date
 ) =>
   about(job, to, {
     type: "completion_requested",
     title: `Confirm the work is done: ${name(job)}`,
-    body: `${by} marked the work as done, for $${amount.toFixed(2)}. Without an answer this stands on ${formatDateShort(standsAt)}.`,
+    ...saying(
+      by,
+      `marked the work as done, for $${amount.toFixed(2)}. Without an answer this stands on ${formatDateShort(standsAt)}.`
+    ),
   });
 
 export const completionConfirmed = (job: JobRef, to: Recipient) =>
@@ -75,13 +90,13 @@ export const completionConfirmed = (job: JobRef, to: Recipient) =>
 export const completionDisputed = (
   job: JobRef,
   to: Recipient,
-  by: string,
+  by: Who,
   reason: string
 ) =>
   about(job, to, {
     type: "completion_disputed",
     title: `Not done yet: ${name(job)}`,
-    body: `${by} says the work is not done. Reason: ${reason}`,
+    ...saying(by, `says the work is not done. Reason: ${reason}`),
   });
 
 export const workCompleted = (job: JobRef, to: Recipient) =>

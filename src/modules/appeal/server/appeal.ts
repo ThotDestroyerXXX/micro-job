@@ -51,6 +51,7 @@ async function findByToken(token: string) {
   const [found] = await db
     .select({
       id: appeal.id,
+      userId: appeal.userId,
       reason: appeal.reason,
       submittedAt: appeal.submittedAt,
       outcome: appeal.outcome,
@@ -116,6 +117,7 @@ export async function submitAppeal(
       userId: adminId,
       type: "appeal_filed" as const,
       title: "A suspension was appealed",
+      actor: { id: found.userId, name: found.name },
       body: `${found.name} asks for their suspension to be lifted.`,
       link: `/admin?tab=appeals&appeal=${sent.id}`,
     }))

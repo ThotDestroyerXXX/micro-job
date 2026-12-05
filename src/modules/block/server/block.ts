@@ -93,7 +93,10 @@ export async function blockMember(blockerId: string, blockedId: string) {
         .where(eq(job_application.id, item.id));
       events.push(
         takenBack
-          ? work.applicationWithdrawn(item.job, blocker.name)
+          ? work.applicationWithdrawn(item.job, {
+              id: blockerId,
+              name: blocker.name,
+            })
           : applicationRejected(item.job, item.workerId, "declined")
       );
     }

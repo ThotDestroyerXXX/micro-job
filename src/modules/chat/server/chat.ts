@@ -262,6 +262,7 @@ export async function sendMessage(
       userId: thread.other.id,
       type: "message_received",
       title: `New message: ${thread.jobTitle ?? "a job"}`,
+      actor: { id: userId, name: sender.name },
       body: `${sender.name} wrote to you.`,
       link: threadLink(applicationId),
     },

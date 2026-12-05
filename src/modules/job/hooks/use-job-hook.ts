@@ -295,8 +295,6 @@ export const useSubmitApplicationForm = () => {
         ...values,
         jobId,
       });
-
-      console.log("Job applied successfully:", values);
     } catch (error) {
       console.error("Failed to apply to job:", error);
     }

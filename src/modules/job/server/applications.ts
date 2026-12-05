@@ -156,10 +156,10 @@ export async function submitApplication({
   });
 
   const [applicant] = await db
-    .select({ name: user.name })
+    .select({ id: user.id, name: user.name })
     .from(user)
     .where(eq(user.id, userId));
-  await notify([applicationReceived(target, applicant.name)]);
+  await notify([applicationReceived(target, applicant)]);
 }
 
 /**

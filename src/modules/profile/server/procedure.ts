@@ -96,10 +96,7 @@ export const profileRouter = createTRPCRouter({
           bio,
           location,
           // Never verified: it is only shown to people accepted for work
-          ...(phone !== undefined && {
-            phoneNumber: phone || null,
-            phoneNumberVerified: false,
-          }),
+          ...(phone !== undefined && { phoneNumber: phone || null }),
           // Left alone unless the form sent them
           ...(latitude !== undefined && {
             latitude: latitude?.toString() ?? null,

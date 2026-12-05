@@ -10,7 +10,15 @@ import { NotificationEmail } from "./notification-email";
 import { preferencesOf } from "./preferences";
 import { unsubscribeQuery } from "./unsubscribe";
 
+/** Someone an event is about, when its text begins with their name. */
+export interface Actor {
+  id: string;
+  name: string;
+}
+
 export interface NotificationEvent {
+  /** Set when `body` begins with this person's name */
+  actor?: Actor;
   userId: string;
   type: NotificationType;
   title: string;
@@ -136,13 +144,15 @@ export async function notify(events: NotificationEvent[]) {
   if (events.length === 0) return;
   try {
     await db.insert(notification).values(
-      events.map(({ userId, type, title, body, link }) => ({
+      events.map(({ userId, type, title, body, link, actor }) => ({
         id: randomUUID(),
         userId,
         type,
         title,
         body,
         link,
+        actorId: actor?.id,
+        actorName: actor?.name,
       }))
     );
   } catch (error) {

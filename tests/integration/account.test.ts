@@ -320,6 +320,74 @@ describe("deleting an account", () => {
   });
 });
 
+describe("the old name after deletion", () => {
+  it("leaves notifications and the moderators' log", async () => {
+    const [leaver, boss, admin] = [
+      await member("Nadia Oldname"),
+      await member("Boris Boss"),
+      await member(),
+    ];
+    const jobId = await addJob(boss.id, "Named in a notice");
+    const applicationId = await apply(jobId, leaver);
+    await leaver.as().chat.send({ applicationId, body: "Hello" });
+    // A later rename must not leave the earlier name behind
+    await pool.query('update "user" set name = $2 where id = $1', [
+      leaver.id,
+      "Nadia Newname",
+    ]);
+    await leaver.as().application.withdraw({ applicationId });
+    const moderator = createCaller({
+      userId: admin.id,
+      userRole: "admin",
+      isBanned: false,
+      emailVerified: true,
+    }).admin;
+    await moderator.banUser({ userId: leaver.id, note: "Checking the log" });
+    await moderator.unbanUser({ userId: leaver.id, note: "Checked" });
+
+    const bodies = async () =>
+      (await callerFor(boss.id).notification.list()).items.map(
+        (item) => item.body
+      );
+    expect(await bodies()).toEqual(
+      expect.arrayContaining([
+        "Nadia Oldname applied to your job.",
+        "Nadia Oldname wrote to you.",
+        "Nadia Newname withdrew their application.",
+      ])
+    );
+
+    // The suspension signed them out
+    request.cookie = (await signIn(leaver.email)).headers
+      .getSetCookie()
+      .map((line) => line.split(";")[0])
+      .join("; ");
+    await callerFor(leaver.id).account.delete({ password });
+
+    expect(await bodies()).toEqual(
+      expect.arrayContaining([
+        "Deleted member applied to your job.",
+        "Deleted member wrote to you.",
+        "Deleted member withdrew their application.",
+      ])
+    );
+    expect(JSON.stringify(await bodies())).not.toContain("Nadia");
+    const log = await pool.query<{ summary: string }>(
+      "select summary from admin_action where target_id = $1",
+      [leaver.id]
+    );
+    expect(log.rows.map((row) => row.summary)).toEqual([
+      "Deleted member",
+      "Deleted member",
+    ]);
+    const kept = await pool.query(
+      "select 1 from notification where actor_id = $1 or actor_name like 'Nadia%'",
+      [leaver.id]
+    );
+    expect(kept.rowCount).toBe(0);
+  });
+});
+
 describe("changing the email address", () => {
   const codeFor = async (userId: string, address: string) =>
     (

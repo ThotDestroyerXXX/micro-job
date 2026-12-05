@@ -384,9 +384,9 @@ test("blocks users from writing protected profile fields", async ({
   baseURL,
 }) => {
   for (const data of [
-    { rating: 5 },
     { bio: "set directly" },
-    { phoneNumberVerified: true },
+    { phoneNumber: "+628999999999" },
+    { isAcceptingJobs: false },
     { image: "https://example.com/tracker.png" },
   ]) {
     const response = await workerPage.request.post("/api/auth/update-user", {

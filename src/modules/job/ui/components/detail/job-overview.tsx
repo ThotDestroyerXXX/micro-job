@@ -3,7 +3,7 @@ import { Separator } from "@/components/ui/separator";
 import { TabsContent } from "@/components/ui/tabs";
 import { Globe, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formatDateShort } from "@/lib/utils";
 
 export default function JobOverview({
@@ -15,7 +15,22 @@ export default function JobOverview({
   expirationDate: string | null;
   isVisible: boolean;
 }>) {
-  const [showFullDescription, setShowFullDescription] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  /** Whether the shortened text leaves anything out */
+  const [isCut, setIsCut] = useState(false);
+  const description = useRef<HTMLDivElement>(null);
+
+  // Only the browser knows how many lines the text takes at this width
+  useEffect(() => {
+    const element = description.current;
+    if (!element || expanded) return;
+    const observer = new ResizeObserver(() =>
+      setIsCut(element.scrollHeight > element.clientHeight + 1)
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [expanded, detailedDescription]);
+
   return (
     <TabsContent value='overview' className='space-y-6'>
       {/* Job Description */}
@@ -25,7 +40,8 @@ export default function JobOverview({
         </h3>
         <div className='prose prose-gray max-w-none'>
           <div
-            className={`text-gray-700 leading-relaxed ${!showFullDescription ? "line-clamp-3" : ""}`}
+            ref={description}
+            className={`text-gray-700 leading-relaxed ${expanded ? "" : "line-clamp-3"}`}
           >
             {detailedDescription?.split("\n").map((paragraph, index) => (
               <p
@@ -36,13 +52,14 @@ export default function JobOverview({
               </p>
             ))}
           </div>
-          {!showFullDescription && (
+          {(isCut || expanded) && (
             <Button
               variant='ghost'
-              onClick={() => setShowFullDescription(true)}
+              onClick={() => setExpanded(!expanded)}
+              aria-expanded={expanded}
               className='text-blue-600 hover:text-blue-700 p-0 h-auto font-medium'
             >
-              Read more...
+              {expanded ? "Show less" : "Read more..."}
             </Button>
           )}
         </div>

@@ -8,6 +8,7 @@ import db from "@/db";
 import { escapeLike } from "@/db/like";
 import {
   account,
+  admin_action,
   appeal,
   block,
   job,
@@ -190,6 +191,35 @@ async function retireJobs(tx: Transaction, userId: string) {
   return photos.map((photo) => photo.publicId);
 }
 
+/**
+ * Takes the old name out of what others have kept: notifications whose text
+ * begins with it, and the moderators' log of suspensions.
+ */
+async function forgetName(tx: Transaction, userId: string) {
+  await tx
+    .update(notification)
+    .set({
+      body: sql`${DELETED_NAME}::text || substr(${notification.body}, length(${notification.actorName}) + 1)`,
+      actorId: null,
+      actorName: null,
+    })
+    .where(
+      and(
+        eq(notification.actorId, userId),
+        sql`starts_with(${notification.body}, ${notification.actorName})`
+      )
+    );
+  await tx
+    .update(admin_action)
+    .set({ summary: DELETED_NAME })
+    .where(
+      and(
+        eq(admin_action.targetId, userId),
+        inArray(admin_action.action, ["ban_user", "unban_user", "uphold_ban"])
+      )
+    );
+}
+
 async function anonymise(tx: Transaction, userId: string, email: string) {
   await tx
     .update(user)
@@ -201,7 +231,6 @@ async function anonymise(tx: Transaction, userId: string, email: string) {
       username: null,
       displayUsername: null,
       phoneNumber: null,
-      phoneNumberVerified: null,
       image: null,
       bio: null,
       location: null,
@@ -271,6 +300,7 @@ export async function deleteAccount(userId: string, password: string) {
     const avatar = found.image && publicIdOf(found.image);
     if (avatar) photos.push(avatar);
     await anonymise(tx, userId, found.email);
+    await forgetName(tx, userId);
     return { events, photos };
   });
 

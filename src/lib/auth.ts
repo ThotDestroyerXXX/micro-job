@@ -6,7 +6,6 @@ import { admin, emailOTP, username } from "better-auth/plugins";
 import { sendEmail } from "@/lib/send-email";
 import { EmailTemplate } from "@/components/email-template";
 import { nextCookies } from "better-auth/next-js";
-import { ac, admin as administrator, user } from "@/lib/permission";
 
 // `input: false` means sign-up and update-user requests cannot set the field.
 // These are only changed by the server (through tRPC, or not at all).
@@ -90,15 +89,13 @@ export const auth = betterAuth({
   user: {
     additionalFields: {
       bio: { type: "string", ...readOnly },
-      rating: { type: "number", ...readOnly },
       location: { type: "string", ...readOnly },
       latitude: { type: "number", ...readOnly },
       longitude: { type: "number", ...readOnly },
       isAcceptingJobs: { type: "boolean", ...readOnly },
       skills: { type: "string[]", ...readOnly },
-      // Phone verification is switched off; existing values are only displayed
+      // Never verified; changed through our own procedure
       phoneNumber: { type: "string", ...readOnly },
-      phoneNumberVerified: { type: "boolean", ...readOnly },
     },
   },
   plugins: [
@@ -125,11 +122,6 @@ export const auth = betterAuth({
     admin({
       bannedUserMessage:
         "This account has been suspended. Check your email for the reason and how to appeal.",
-      ac,
-      roles: {
-        admin: administrator,
-        user: user,
-      },
       defaultRole: "user",
     }),
     // Must stay last so cookies set by the plugins above are forwarded

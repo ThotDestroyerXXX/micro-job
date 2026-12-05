@@ -1,8 +1,8 @@
 # Unfinished features
 
 Checked against commit `b4bcdeb` on 4 December 2026 by reading the code.
-Sections 1 and 2 have been fixed since. The other sections list what is still
-incomplete, missing or left over.
+Sections 1, 2 and 4 have been fixed since. The other sections list what is still
+incomplete or missing.
 
 **Priority:** High = misleads users or blocks a public launch. Medium = a flow
 people will find incomplete. Low = polish.
@@ -77,16 +77,16 @@ people will find incomplete. Low = polish.
 | 32 | **Search engine basics:** every page has the same title, and there is no sitemap, `robots.txt` or social preview image. | Medium |
 | 33 | **README** is still the default Next.js text, and there is no `.env.example` listing the required settings. | Medium |
 
-## 4. Left over in the code
+## 4. Left over in the code (fixed)
 
-| # | Item |
-|---|---|
-| 34 | Unused database columns: `job.image`, `job_application.started_at`, `payment_confirmed`, `completion_files` (proof-of-work uploads were never built), `user.rating` (ratings are calculated from reviews) and `user.phone_number_verified` (nothing ever sets it to true). |
-| 35 | The application status `"in progress"` is never saved; it is worked out from the job dates. |
-| 36 | `src/modules/job/hooks/use-job-hook.ts` writes the cover letter to the browser console after applying. |
-| 37 | The job permissions in `src/lib/permission.ts` are never checked; access is enforced in the server procedures instead. |
-| 38 | "Read more..." on a job shows even for short descriptions, and there is no way to collapse it again. |
-| 39 | After an account is deleted, notifications other people already received, and the moderation log, can still contain the old name. |
+| # | Was | What was done |
+|---|---|---|
+| 34 | Unused database columns | Dropped: `job.image`, `job_application.started_at`, `payment_confirmed`, `completion_files`, `user.rating` and `user.phone_number_verified`. |
+| 35 | The application status `"in progress"` is never saved | Removed from the database. The "in progress" label is still worked out from the job dates. |
+| 36 | The cover letter was written to the browser console | Removed. |
+| 37 | Job permissions that were never checked | `src/lib/permission.ts` deleted; the login library's own admin and user roles are used. |
+| 38 | "Read more..." on short descriptions | Shown only when text is cut off, with "Show less". |
+| 39 | A deleted member's name lived on | Deletion rewrites it in others' notifications and in the suspension log. Text people typed themselves is not searched. |
 
 ## 5. Left out on purpose
 
@@ -111,6 +111,5 @@ Not unfinished work. Listed so they are not mistaken for it.
 
 ## Suggested order
 
-1. **A quick privacy fix:** 36.
-2. **Make it safe to open to the public:** 30.
-3. **The rest**, as users ask for it.
+1. **Make it safe to open to the public:** 30.
+2. **The rest of section 3:** 31, 32, 33.

@@ -64,9 +64,8 @@ async function ownJobs(userId: string) {
     : [];
   return jobs.map((found) => ({
     ...found,
-    // Left out of the file: the same on every job, or no longer used
+    // The same on every job: their own
     userId: undefined,
-    image: undefined,
     photos: photos
       .filter((photo) => photo.jobId === found.id)
       .map((photo) => photo.url),

@@ -1,5 +1,8 @@
 /** The wording of every notification about a job. */
-import type { NotificationEvent } from "@/modules/notification/server/notify";
+import type {
+  Actor,
+  NotificationEvent,
+} from "@/modules/notification/server/notify";
 
 interface JobRef {
   id: string;
@@ -12,12 +15,13 @@ const jobPage = (job: JobRef) => `/job/${job.id}`;
 
 export const applicationReceived = (
   job: JobRef,
-  applicant: string
+  applicant: Actor
 ): NotificationEvent => ({
   userId: job.userId,
   type: "application_received",
   title: `New application: ${name(job)}`,
-  body: `${applicant} applied to your job.`,
+  actor: applicant,
+  body: `${applicant.name} applied to your job.`,
   link: `/job/manage-applications/${job.id}`,
 });
 

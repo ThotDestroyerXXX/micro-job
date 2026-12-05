@@ -74,13 +74,11 @@ export const user = pgTable("user", {
   displayUsername: text("display_username"),
   /** Optional and unverified, so two people may enter the same one */
   phoneNumber: text("phone_number"),
-  phoneNumberVerified: boolean("phone_number_verified"),
   role: text("role"),
   banned: boolean("banned"),
   banReason: text("ban_reason"),
   banExpires: timestamp("ban_expires"),
   bio: text("bio"),
-  rating: decimal("rating", { precision: 3, scale: 2 }),
   location: text("location"),
   latitude: decimal("latitude", { precision: 10, scale: 6 }),
   longitude: decimal("longitude", { precision: 10, scale: 6 }),
@@ -237,8 +235,6 @@ export const job = pgTable(
     is_visible: boolean("is_visible").default(true),
     expires_at: date("expires_at"),
     is_active: boolean("is_active").default(true),
-    /** Not used any more: photos are in `job_image` */
-    image: text("image"),
     /** Deleted jobs are hidden from everyone, but kept */
     deleted_at: timestamp("deleted_at"),
     /** Set while a moderator keeps the job from the public */
@@ -282,8 +278,6 @@ export const job_application = pgTable(
     ),
     application_reason: text("application_reason"),
     accepted_at: timestamp("accepted_at"),
-    /** Not used: whether work has started follows from the job's dates */
-    started_at: timestamp("started_at"),
     rejected_at: timestamp("rejected_at"),
     withdrawn_at: timestamp("withdrawn_at"),
     cancelled_at: timestamp("cancelled_at"),
@@ -315,10 +309,6 @@ export const job_application = pgTable(
     worker_review_removed_at: timestamp("worker_review_removed_at"),
     /** Set once the people concerned were told the reviews can be read */
     reviews_announced_at: timestamp("reviews_announced_at"),
-    /** Not used */
-    payment_confirmed: boolean("payment_confirmed").default(false),
-    /** Not used */
-    completion_files: jsonb("completion_files").$type<string[]>(),
     created_at: timestamp("created_at").$defaultFn(
       () => /* @__PURE__ */ new Date()
     ),
@@ -367,6 +357,9 @@ export const notification = pgTable(
     body: text("body").notNull(),
     /** A page of this site */
     link: text("link").notNull(),
+    /** The person whose name begins the text, so that it can be taken out */
+    actorId: text("actor_id"),
+    actorName: text("actor_name"),
     readAt: timestamp("read_at"),
     createdAt: timestamp("created_at")
       .$defaultFn(() => new Date())
@@ -374,6 +367,7 @@ export const notification = pgTable(
   },
   (table) => [
     index("notification_user_created_idx").on(table.userId, table.createdAt),
+    index("notification_actor_id_idx").on(table.actorId),
     index("notification_user_unread_idx")
       .on(table.userId)
       .where(sql`${table.readAt} is null`),
