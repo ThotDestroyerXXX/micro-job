@@ -40,7 +40,7 @@ export default function ApplyDialog({
           {label}
         </Button>
       </DialogTrigger>
-      <DialogContent className='max-h-[90vh] overflow-y-auto sm:max-w-lg'>
+      <DialogContent className='max-h-[90vh] overflow-y-auto'>
         <DialogHeader>
           <DialogTitle>Apply for this job</DialogTitle>
           <DialogDescription className='break-words'>
@@ -57,9 +57,9 @@ export default function ApplyDialog({
                 role='note'
                 className='rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900'
               >
-                You have &ldquo;Accepting New Jobs&rdquo; switched off.
+                You have &ldquo;Accepting new jobs&rdquo; switched off.
                 Employers will see that. You can still apply, or{" "}
-                <Link href='/profile' className='underline'>
+                <Link href='/profile#availability' className='underline'>
                   switch it back on
                 </Link>
                 .

@@ -79,7 +79,7 @@ export default function AppealsTab({
               ) : (
                 <div className='flex flex-wrap gap-2'>
                   <NoteAction
-                    label='Lift Suspension'
+                    label='Lift suspension'
                     title={`Let ${item.name} back in?`}
                     description='They are emailed. Closed applications and cancelled work stay as they are.'
                     disabled={actions.isBusy}

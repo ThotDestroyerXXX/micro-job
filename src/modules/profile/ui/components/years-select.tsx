@@ -6,30 +6,32 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+const CHOICES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+
+export const years = (count: number) =>
+  `${count} year${count === 1 ? "" : "s"}`;
+
 export default function YearsSelect({
-  skill,
-  handleUpdateSkillYears,
+  label,
+  value,
+  onChange,
 }: Readonly<{
-  skill: { name: string; years: number };
-  handleUpdateSkillYears: (skillName: string, years: number) => void;
+  label: string;
+  value: number;
+  onChange: (value: number) => void;
 }>) {
   return (
     <Select
-      value={skill.years.toString()}
-      onValueChange={(value) =>
-        handleUpdateSkillYears(skill.name, parseInt(value, 10))
-      }
+      value={value.toString()}
+      onValueChange={(next) => onChange(Number(next))}
     >
-      <SelectTrigger
-        className='w-20 border-0 bg-transparent focus:ring-0'
-        size='sm'
-      >
+      <SelectTrigger aria-label={label} size='sm' className='w-28 shrink-0'>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((year) => (
-          <SelectItem key={year} value={year.toString()}>
-            {year}y
+        {CHOICES.map((choice) => (
+          <SelectItem key={choice} value={choice.toString()}>
+            {years(choice)}
           </SelectItem>
         ))}
       </SelectContent>

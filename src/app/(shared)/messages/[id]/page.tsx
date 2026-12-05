@@ -25,7 +25,11 @@ export default async function Page({
 
   return (
     <HydrateClient>
-      <ThreadView applicationId={id} isVerified={user.emailVerified} />
+      <ThreadView
+        key={id}
+        applicationId={id}
+        isVerified={user.emailVerified}
+      />
     </HydrateClient>
   );
 }

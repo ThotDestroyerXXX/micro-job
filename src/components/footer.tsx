@@ -10,8 +10,8 @@ const LINKS = [
   { href: "/privacy", label: "Privacy Policy" },
 ];
 
-/** An open conversation fills the window, so it goes without. */
-const isChat = (path: string) => /^\/messages\/[^/]+$/.test(path);
+/** The messages pages fill the window, so they go without. */
+const isChat = (path: string) => /^\/messages(\/|$)/.test(path);
 
 export default function Footer({
   className,

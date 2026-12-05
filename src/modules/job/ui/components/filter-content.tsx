@@ -157,7 +157,7 @@ export default function FilterContent({
       )}
       {availability === "unset" && (
         <p className='text-sm text-muted-foreground'>
-          <Link href='/profile' className='text-primary underline'>
+          <Link href='/profile#availability' className='text-primary underline'>
             Set your free days
           </Link>{" "}
           to see only jobs that fit them.

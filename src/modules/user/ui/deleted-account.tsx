@@ -1,18 +1,16 @@
-import { UserX } from "lucide-react";
-import { Card } from "@/components/ui/card";
+import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
 
 export default function DeletedAccount() {
   return (
-    <div className='mx-auto max-w-lg p-6'>
-      <Card className='items-center gap-3 border-0 bg-white p-8 text-center shadow-lg'>
-        <UserX className='h-10 w-10 text-gray-400' />
-        <h1 className='text-xl font-bold text-gray-900'>
-          This account was deleted
-        </h1>
-        <p className='text-sm text-gray-600'>
-          Work and messages you shared with them are still in your own history.
-        </p>
-      </Card>
-    </div>
+    <main className='mx-auto min-h-[60vh] max-w-lg p-4 sm:p-6'>
+      <Empty className='flex-none border bg-card'>
+        <EmptyHeader>
+          <h1 className='text-lg font-semibold'>This account was deleted</h1>
+          <EmptyDescription>
+            Work and messages you shared with them are still in your own history.
+          </EmptyDescription>
+        </EmptyHeader>
+      </Empty>
+    </main>
   );
 }

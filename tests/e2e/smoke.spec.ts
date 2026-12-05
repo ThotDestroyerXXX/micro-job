@@ -427,6 +427,7 @@ test("sends guests from private pages to the login page", async ({
   for (const url of [
     "/dashboard",
     "/profile",
+    "/profile/settings",
     "/job/create",
     "/job/manage-applications",
     "/saved",
@@ -448,7 +449,7 @@ test("emails a new code when an unverified user asks to verify", async () => {
     'update "user" set email_verified = false where email = $1',
     [employer.email]
   );
-  await employerPage.goto("/profile");
+  await employerPage.goto("/profile/settings");
   await employerPage
     .getByRole("button", { name: "Verify", exact: true })
     .click();
@@ -490,7 +491,7 @@ test("edits the profile without breaking sign-in", async ({ browser }) => {
   const page = employerPage;
   const renamed = `E2ERenamed${stamp}`;
   await page.goto("/profile");
-  await page.getByRole("button", { name: "Edit Profile" }).click();
+  await page.getByRole("button", { name: "Edit about" }).click();
 
   // The form starts with what is already saved
   await expect(page.getByLabel("First Name")).toHaveValue("End");
@@ -498,7 +499,7 @@ test("edits the profile without breaking sign-in", async ({ browser }) => {
   await expect(page.getByLabel("Username")).toHaveValue(employer.username);
 
   await page.getByLabel("Username").fill(worker.username);
-  await page.getByRole("button", { name: "Save Changes" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText(/already taken/i)).toBeVisible();
 
   await page.getByLabel("Username").fill(renamed);
@@ -510,8 +511,12 @@ test("edits the profile without breaking sign-in", async ({ browser }) => {
     "Dago",
     /Dago/
   );
-  await page.getByRole("button", { name: "Save Changes" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText("Profile updated successfully")).toBeVisible();
+  // The section goes back to showing what was saved
+  await expect(page.getByRole("region", { name: "About" })).toContainText(
+    "Updated by a test"
+  );
 
   const result = await pool.query(
     'select username, name, bio, location, latitude::float8, longitude::float8 from "user" where email = $1',
@@ -543,31 +548,38 @@ test("saves availability, accepting status and skills", async () => {
     (await pool.query(query, [employer.email])).rows[0];
   await page.goto("/profile");
 
-  // The first weekday button is Monday
-  await page.getByRole("button", { name: "Busy" }).first().click();
+  await page.waitForLoadState("networkidle");
+  const availability = page.getByRole("region", { name: "Availability" });
+  await page.getByRole("button", { name: "Edit availability" }).click();
+  const accepting = page.getByRole("switch", { name: "Accepting new jobs" });
+  await expect(accepting).toBeChecked();
+  await page.getByRole("checkbox", { name: "Monday" }).click();
+  await accepting.click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(
     page.getByText("Availability updated successfully")
   ).toBeVisible();
-  await expect(page.getByRole("button", { name: "Available" })).toHaveCount(1);
+  await expect(availability).toContainText("Monday");
+  await expect(accepting).toHaveCount(0);
+  // Only the day that was ticked is recorded
   expect(
     await saved(
       'select day_of_week, is_busy from user_availability a join "user" u on u.id = a.user_id where u.email = $1'
     )
   ).toEqual({ day_of_week: "Monday", is_busy: false });
 
-  const accepting = page.getByRole("switch", { name: "Accepting New Jobs" });
-  await expect(accepting).toBeChecked();
-  await accepting.click();
-  await expect(accepting).not.toBeChecked();
   expect(
     await saved('select is_accepting_jobs from "user" where email = $1')
   ).toEqual({ is_accepting_jobs: false });
 
-  await page.getByRole("button", { name: "Edit", exact: true }).click();
-  await page.getByPlaceholder("Enter skill name...").fill("Gardening");
+  await page.getByRole("button", { name: "Edit skills" }).click();
+  await page.getByLabel("New skill").fill("Gardening");
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText("Skills updated successfully")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Skills" })).toContainText(
+    "Gardening · 1 year"
+  );
   expect(await saved('select skills from "user" where email = $1')).toEqual({
     skills: [{ name: "Gardening", years: 1 }],
   });
@@ -575,7 +587,8 @@ test("saves availability, accepting status and skills", async () => {
 
 test("renders the signed-in pages", async () => {
   for (const [url, text] of [
-    ["/profile", "Contact Information"],
+    ["/profile", "What other members see about you."],
+    ["/profile/settings", "Change password"],
     ["/dashboard", "Upcoming work"],
     ["/job/manage-applications", "My Jobs"],
     ["/saved", "Saved Jobs"],

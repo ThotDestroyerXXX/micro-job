@@ -1,11 +1,9 @@
 "use client";
-import Link from "next/link";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { DollarSign, MapPin } from "lucide-react";
 import LoadMore from "@/components/load-more";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyLine, Panel } from "@/components/panel";
 import { loadedItems, offsetPaging } from "@/lib/paging";
-import { areaLabel } from "@/lib/utils";
+import JobRow, { JobRows } from "@/modules/job/ui/components/job-row";
 import { useTRPC } from "@/trpc/client";
 import type { PublicProfile } from "../server/profile";
 
@@ -29,43 +27,29 @@ export default function OpenJobs({
       }
     )
   );
-  const jobs = loadedItems(query.data?.pages ?? [], (job) => job.id);
+  const jobs = loadedItems(query.data?.pages ?? [], (item) => item.job.id);
 
   return (
-    <Card className='py-6'>
-      <CardHeader>
-        <CardTitle>Open jobs</CardTitle>
-      </CardHeader>
-      <CardContent className='space-y-3'>
-        {jobs.length === 0 ? (
-          <p className='text-gray-500'>No open jobs.</p>
-        ) : (
-          <ul className='divide-y'>
-            {jobs.map((job) => (
-              <li key={job.id} className='py-3'>
-                <Link
-                  href={`/job/${job.id}`}
-                  className='font-medium break-words text-blue-600'
-                >
-                  {job.title}
-                </Link>
-                <p className='flex flex-wrap gap-x-4 text-sm text-gray-600'>
-                  <span className='flex items-center gap-1'>
-                    <DollarSign className='h-3 w-3' />
-                    {job.pay_amount}
-                    {job.pay_type === "Hourly" && " / hour"}
-                  </span>
-                  <span className='flex items-center gap-1 break-all'>
-                    <MapPin className='h-3 w-3 shrink-0' />
-                    {areaLabel(job)}
-                  </span>
-                </p>
-              </li>
+    <Panel title='Open jobs'>
+      {jobs.length === 0 ? (
+        <EmptyLine>No open jobs.</EmptyLine>
+      ) : (
+        <>
+          <JobRows label='Open jobs' className='rounded-none border-0'>
+            {jobs.map(({ job, isSaved }) => (
+              <JobRow
+                key={job.id}
+                job={job}
+                employer={profile.person}
+                isSaved={isSaved}
+              />
             ))}
-          </ul>
-        )}
-        <LoadMore query={query} label='More Jobs' />
-      </CardContent>
-    </Card>
+          </JobRows>
+          <div className='border-t p-3 empty:hidden'>
+            <LoadMore query={query} label='More jobs' />
+          </div>
+        </>
+      )}
+    </Panel>
   );
 }

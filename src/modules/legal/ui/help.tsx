@@ -87,9 +87,9 @@ const TOPICS: {
         question: "How do I change my email, get my data or delete my account?",
         answer: (
           <>
-            All three are on your{" "}
-            <Link href='/profile' className={link}>
-              profile
+            All three are in your{" "}
+            <Link href='/profile/settings' className={link}>
+              settings
             </Link>
             .
           </>
@@ -98,7 +98,7 @@ const TOPICS: {
       {
         question: "How do I get fewer emails?",
         answer:
-          "Switch kinds of email off on your profile, or use the unsubscribe link in an email. The bell on the site still shows everything.",
+          "Switch kinds of email off in your settings, or use the unsubscribe link in an email. The bell on the site still shows everything.",
       },
     ],
   },

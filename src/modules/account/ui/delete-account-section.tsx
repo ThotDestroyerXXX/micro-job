@@ -2,17 +2,10 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import ActionDialog from "@/components/action-dialog";
+import { Panel } from "@/components/panel";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { authClient } from "@/lib/auth-client";
@@ -38,10 +31,14 @@ function DeleteButton() {
 
   return (
     <ActionDialog
-      trigger={<Button variant='destructive'>Delete Account</Button>}
+      trigger={
+        <Button variant='destructive' size='sm'>
+          Delete account
+        </Button>
+      }
       title='Delete your account?'
       description='This cannot be undone.'
-      submitLabel='Delete My Account'
+      submitLabel='Delete my account'
       destructive
       disabled={remove.isPending}
       submit={() => {
@@ -70,14 +67,14 @@ function OpenWork() {
 
   if (!blockers.data) {
     return (
-      <p className='text-sm text-gray-500'>
+      <p className='text-muted-foreground'>
         {blockers.error?.message ?? "Loading..."}
       </p>
     );
   }
   if (blockers.data.length === 0) return <DeleteButton />;
   return (
-    <div className='space-y-2 text-sm'>
+    <div className='space-y-2'>
       <p>Finish or cancel this work first:</p>
       <ul className='list-disc space-y-1 pl-5'>
         {blockers.data.map((item) => (
@@ -88,7 +85,7 @@ function OpenWork() {
                   ? `/job/manage-applications/${item.jobId}`
                   : "/applications"
               }
-              className='text-blue-600'
+              className='text-primary underline'
             >
               {item.title ?? "A job"}
             </Link>
@@ -103,28 +100,20 @@ export default function DeleteAccountSection({
   isAdmin,
 }: Readonly<{ isAdmin: boolean }>) {
   return (
-    <Card className='border-red-200'>
-      <CardHeader>
-        <CardTitle className='flex items-center gap-2 text-red-700'>
-          <Trash2 className='h-5 w-5' />
-          Delete Account
-        </CardTitle>
-        <CardDescription>
+    <Panel title='Delete account' anchor='delete' className='border-destructive/40'>
+      <div className='space-y-3 p-4 text-sm'>
+        <p className='text-muted-foreground'>
           Your name, email, phone number, photo, profile and sign-in are
           removed, your jobs leave the site and pending applications close.
           Work, pay, reviews and messages you shared stay with the other person,
           under &ldquo;Deleted member&rdquo;.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
+        </p>
         {isAdmin ? (
-          <p className='text-sm text-gray-600'>
-            Administrator accounts cannot be deleted here.
-          </p>
+          <p>Administrator accounts cannot be deleted here.</p>
         ) : (
           <OpenWork />
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </Panel>
   );
 }

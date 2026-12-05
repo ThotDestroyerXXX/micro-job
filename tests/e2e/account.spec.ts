@@ -87,7 +87,7 @@ test("offers ways out of the verification page", async () => {
 test("moves the account to a new address", async () => {
   const page = leaverPage;
   const next = testEmail("e2e", `moved-${stamp}`);
-  await page.goto("/profile");
+  await page.goto("/profile/settings");
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "Change Email" }).click();
   await dialog(page).getByLabel("New email address").fill(next);
@@ -150,7 +150,7 @@ test("deletes the account once its work has ended", async () => {
   );
 
   const page = leaverPage;
-  await page.goto("/profile");
+  await page.goto("/profile/settings");
   await expect(
     page.getByText("Finish or cancel this work first")
   ).toBeVisible();

@@ -55,8 +55,8 @@ export default function Composer({
       className='space-y-2'
     >
       {file && (
-        <p className='flex items-center gap-2 rounded-lg bg-white p-2 text-sm shadow'>
-          <ImagePlus className='h-4 w-4 shrink-0 text-gray-500' />
+        <p className='flex items-center gap-2 rounded-md border p-2 text-sm'>
+          <ImagePlus className='h-4 w-4 shrink-0 text-muted-foreground' />
           <span className='min-w-0 flex-1 truncate'>{file.name}</span>
           <Button
             type='button'
@@ -71,7 +71,7 @@ export default function Composer({
         </p>
       )}
       <div className='flex items-end gap-2'>
-        <label className='flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-md border bg-white text-gray-600 hover:bg-gray-50 focus-within:ring-2'>
+        <label className='flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-md border text-muted-foreground focus-within:ring-2 focus-within:ring-ring hover:bg-accent'>
           <ImagePlus className='h-4 w-4' />
           <input
             type='file'
@@ -98,11 +98,12 @@ export default function Composer({
               submit();
             }
           }}
-          className='max-h-32 min-h-10 min-w-0 resize-none bg-white'
+          className='max-h-32 min-h-10 min-w-0 resize-none'
         />
         <Button
           type='submit'
           size='icon'
+          className='size-10'
           aria-label='Send'
           disabled={(!draft.trim() && !file) || isSending}
         >

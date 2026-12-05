@@ -110,7 +110,7 @@ function AvailabilityNote({
   if (!hasAvailability) {
     return (
       <p className='text-muted-foreground'>
-        <Link href='/profile' className='text-primary underline'>
+        <Link href='/profile#availability' className='text-primary underline'>
           Set your free days
         </Link>{" "}
         to see whether this job fits them.

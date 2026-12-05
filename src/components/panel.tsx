@@ -16,31 +16,45 @@ import {
   ItemGroup,
   ItemTitle,
 } from "@/components/ui/item";
+import { cn } from "@/lib/utils";
 
-/** One boxed section of the dashboard: a small title over its content. */
+/** One boxed section of a page: a small title over its content. */
 export function Panel({
   title,
   href,
   linkLabel = "View all",
+  action,
+  anchor,
+  className,
   children,
 }: Readonly<{
   title: string;
   /** Where the whole of this section lives */
   href?: string;
   linkLabel?: string;
+  /** A button for the section as a whole */
+  action?: React.ReactNode;
+  /** So that a link can lead to this section */
+  anchor?: string;
+  className?: string;
   children: React.ReactNode;
 }>) {
   const id = useId();
   return (
     <Card
+      id={anchor}
       role='region'
       aria-labelledby={id}
-      className='gap-0 bg-card p-0 shadow-none'
+      // Clear of the fixed navigation when a link scrolls here
+      className={cn("scroll-mt-24 gap-0 bg-card p-0 shadow-none", className)}
     >
       <CardHeader className='flex items-center justify-between gap-3 border-b px-4 py-3 [.border-b]:pb-3'>
         <CardTitle className='text-base font-semibold'>
           <h2 id={id}>{title}</h2>
         </CardTitle>
+        {action && (
+          <CardAction className='self-center'>{action}</CardAction>
+        )}
         {href && (
           <CardAction className='self-center'>
             <Button asChild variant='link' className='h-auto p-0'>

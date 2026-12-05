@@ -16,7 +16,7 @@ export default function AccountActions({
 }>) {
   return banned ? (
     <NoteAction
-      label='Lift Suspension'
+      label='Lift suspension'
       title={`Let ${name} back in?`}
       description='They can sign in again and their jobs reappear. Closed applications and cancelled work stay as they are.'
       disabled={actions.isBusy}
@@ -24,7 +24,7 @@ export default function AccountActions({
     />
   ) : (
     <NoteAction
-      label='Suspend Account'
+      label='Suspend account'
       title={`Suspend ${name}?`}
       description='They are signed out, their jobs leave the site, pending applications close and accepted work is cancelled. Your reason is emailed to them with a link to appeal.'
       noteLabel='Reason (emailed to them)'

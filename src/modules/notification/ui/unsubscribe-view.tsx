@@ -45,9 +45,9 @@ export default function UnsubscribeView({
             </Button>
           )}
           <p className='text-sm text-gray-600'>
-            All email settings are on{" "}
-            <Link href='/profile' className='text-blue-600'>
-              your profile
+            All email settings are in{" "}
+            <Link href='/profile/settings#emails' className='text-blue-600'>
+              your settings
             </Link>
             .
           </p>

@@ -190,6 +190,7 @@ export function useJobActions() {
 
 type JobPage = inferRouterOutputs<AppRouter>["job"]["getAll"];
 type SavedPage = inferRouterOutputs<AppRouter>["job"]["getSaved"];
+type MemberJobsPage = inferRouterOutputs<AppRouter>["user"]["openJobs"];
 
 /** The same list, with one job's heart changed on whichever page has it. */
 function withSaved<
@@ -227,6 +228,23 @@ export function useToggleSaveJob() {
     queryClient.setQueriesData<InfiniteData<SavedPage>>(
       trpc.job.getSaved.infiniteQueryFilter(),
       (old) => old && withSaved(old, jobId, next)
+    );
+    // A member's profile lists their jobs too
+    queryClient.setQueriesData<InfiniteData<MemberJobsPage>>(
+      trpc.user.openJobs.infiniteQueryFilter(),
+      (old) => old && withSaved(old, jobId, next)
+    );
+    queryClient.setQueriesData<inferRouterOutputs<AppRouter>["user"]["profile"]>(
+      trpc.user.profile.queryFilter(),
+      (old) =>
+        old && {
+          ...old,
+          openJobs: old.openJobs.map((item) =>
+            item.job.id === jobId
+              ? { ...item, isSaved: next(item.isSaved) }
+              : item
+          ),
+        }
     );
   };
 

@@ -100,9 +100,8 @@ test("reports a review, which reaches the moderator", async () => {
   await handPage.goto("/profile");
   await handPage.waitForLoadState("networkidle");
   await handPage.getByRole("button", { name: "Report review" }).click();
-  await dialog(handPage)
-    .getByLabel("Reason")
-    .selectOption("Offensive or abusive");
+  await dialog(handPage).getByLabel("Reason").click();
+  await handPage.getByRole("option", { name: "Offensive or abusive" }).click();
   await dialog(handPage)
     .getByLabel("What happened?")
     .fill("This review is only insults.");

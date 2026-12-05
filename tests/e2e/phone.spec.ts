@@ -245,7 +245,7 @@ test("chats and reads profiles on a phone", async () => {
   await expect(page.getByRole("log").getByText("On my way")).toBeVisible();
 
   await page.goto(`/users/${boss}`);
-  await expect(page.getByText("Ratings & Reviews")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Reviews" })).toBeVisible();
   await expectNoSidewaysScroll();
 });
 
@@ -257,6 +257,7 @@ test("keeps wide content inside the screen", async () => {
     "/job/create",
     "/saved",
     "/profile",
+    "/profile/settings",
     "/dashboard",
     "/job/manage-applications",
   ]) {

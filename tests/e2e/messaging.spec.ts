@@ -155,7 +155,7 @@ test("blocks a member and lets them back", async () => {
   await expect(guestPage.getByRole("note")).toContainText("closed");
   await expect(guestPage.getByText("You blocked")).toHaveCount(0);
 
-  await page.goto("/profile");
+  await page.goto("/profile/settings");
   await page.waitForLoadState("networkidle");
   await expect(page.getByRole("link", { name: "Vina Visitor" })).toBeVisible();
   await page.getByRole("button", { name: "Unblock" }).click();
@@ -177,7 +177,7 @@ test("changes email settings on the profile and from a link", async ({
         [guestId]
       )
     ).rows[0]?.on;
-  await page.goto("/profile");
+  await page.goto("/profile/settings");
   await page.waitForLoadState("networkidle");
   const reviews = page.getByRole("switch", { name: /Reviews/ });
   await expect(reviews).toBeChecked();

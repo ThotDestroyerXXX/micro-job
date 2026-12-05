@@ -26,14 +26,14 @@ export default function BlockButton({
   return (
     <ActionDialog
       trigger={
-        <Button variant='ghost' size='sm' className='text-gray-500'>
+        <Button variant='ghost' size='sm' className='text-muted-foreground'>
           <Ban />
           Block
         </Button>
       }
       title={`Block ${name}?`}
       description='Neither of you can message the other or apply to the other’s jobs. Undecided applications between you close. Accepted work carries on until it is completed or cancelled. They are not told.'
-      submitLabel='Block Member'
+      submitLabel='Block member'
       destructive
       disabled={block.isBusy}
       submit={() => block.add.mutateAsync({ userId })}

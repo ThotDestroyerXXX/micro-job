@@ -179,9 +179,10 @@ describe("long lists", () => {
       cursor: profile.moreOpenJobs,
     });
     expect(rest.items).toHaveLength(2);
-    expect(
-      new Set([...profile.openJobs, ...rest.items].map((job) => job.id)).size
-    ).toBe(22);
+    const open = [...profile.openJobs, ...rest.items];
+    expect(new Set(open.map((item) => item.job.id)).size).toBe(22);
+    // The viewer saved every one of them
+    expect(open.every((item) => item.isSaved)).toBe(true);
 
     // The dashboard shows the first few and links to the rest
     const dashboard = callerFor(viewer).dashboard;

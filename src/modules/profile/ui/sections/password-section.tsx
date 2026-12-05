@@ -1,10 +1,10 @@
 "use client";
-import { useForm } from "react-hook-form";
+import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { KeyRound } from "lucide-react";
+import { useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { Panel } from "@/components/panel";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form } from "@/components/ui/form";
 import { authClient } from "@/lib/auth-client";
 import {
@@ -13,16 +13,18 @@ import {
 } from "@/modules/auth/config/auth-form.config";
 import { authErrorMessage } from "@/modules/auth/lib/auth-error";
 import { FormFieldWrapper } from "@/modules/auth/ui/components/form-field-wrapper";
+import { SaveCancel } from "../components/form-actions";
 
 const FIELDS = [
-  { name: "currentPassword", label: "Current Password" },
-  { name: "password", label: "New Password" },
-  { name: "confirmPassword", label: "Confirm New Password" },
+  { name: "currentPassword", label: "Current password" },
+  { name: "password", label: "New password" },
+  { name: "confirmPassword", label: "Confirm new password" },
 ] as const;
 
 const EMPTY = { currentPassword: "", password: "", confirmPassword: "" };
 
-export default function PasswordSection() {
+/** Mounted only while changing, so nothing typed stays behind. */
+function PasswordForm({ onDone }: Readonly<{ onDone: () => void }>) {
   const form = useForm<ChangePasswordData>({
     resolver: zodResolver(changePasswordSchema),
     defaultValues: EMPTY,
@@ -40,39 +42,58 @@ export default function PasswordSection() {
       return;
     }
     toast.success("Password changed");
-    form.reset(EMPTY);
+    onDone();
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className='flex items-center gap-2'>
-          <KeyRound className='h-5 w-5' />
-          Change Password
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <Form {...form}>
-          <form
-            onSubmit={form.handleSubmit(submit)}
-            className='max-w-sm space-y-4'
+    <Form {...form}>
+      <form
+        onSubmit={form.handleSubmit(submit)}
+        className='max-w-sm space-y-4 p-4'
+      >
+        {FIELDS.map((field) => (
+          <FormFieldWrapper
+            key={field.name}
+            control={form.control}
+            name={field.name}
+            label={field.label}
+            placeholder=''
+            type='password'
+          />
+        ))}
+        <SaveCancel isSaving={form.formState.isSubmitting} onCancel={onDone} />
+      </form>
+    </Form>
+  );
+}
+
+export default function PasswordSection() {
+  const [isEditing, setIsEditing] = useState(false);
+
+  return (
+    <Panel
+      title='Password'
+      anchor='password'
+      action={
+        !isEditing && (
+          <Button
+            type='button'
+            variant='outline'
+            size='sm'
+            onClick={() => setIsEditing(true)}
           >
-            {FIELDS.map((field) => (
-              <FormFieldWrapper
-                key={field.name}
-                control={form.control}
-                name={field.name}
-                label={field.label}
-                placeholder='••••••••'
-                type='password'
-              />
-            ))}
-            <Button type='submit' disabled={form.formState.isSubmitting}>
-              {form.formState.isSubmitting ? "Saving..." : "Change Password"}
-            </Button>
-          </form>
-        </Form>
-      </CardContent>
-    </Card>
+            Change password
+          </Button>
+        )
+      }
+    >
+      {isEditing ? (
+        <PasswordForm onDone={() => setIsEditing(false)} />
+      ) : (
+        <p className='p-4 text-sm text-muted-foreground'>
+          Changing it signs you out everywhere else.
+        </p>
+      )}
+    </Panel>
   );
 }

@@ -39,8 +39,8 @@ export default function ProfilePhoto({
   };
 
   return (
-    <div className='flex flex-col items-center gap-2 mb-4'>
-      <UserAvatar className='h-32 w-32' image={image} alt={name} />
+    <div className='flex shrink-0 flex-col items-center gap-2'>
+      <UserAvatar className='size-24' image={image} alt={name} />
       <div className='flex gap-2'>
         <Button asChild size='sm' variant='outline'>
           <label className='cursor-pointer focus-within:ring-2'>

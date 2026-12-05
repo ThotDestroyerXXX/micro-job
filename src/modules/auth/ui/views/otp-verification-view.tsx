@@ -33,7 +33,7 @@ export default function OTPVerificationView({
       if (result.error) {
         toast.error(result.error);
       } else {
-        toast.success("Verification code sent to your email!");
+        toast.success("Verification code sent to your email");
       }
     } catch (error) {
       console.error("Failed to send verification code:", error);
@@ -70,8 +70,8 @@ export default function OTPVerificationView({
       )}
       <p className='text-sm'>
         Wrong address?{" "}
-        <Link href='/profile' className='text-blue-600'>
-          Change it on your profile
+        <Link href='/profile/settings#contact' className='text-blue-600'>
+          Change it in your settings
         </Link>
       </p>
       <div className='flex flex-wrap items-center justify-center gap-3'>

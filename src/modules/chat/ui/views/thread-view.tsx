@@ -53,8 +53,10 @@ export default function ThreadView({
 
   useEffect(() => {
     toEnd();
-    // Opening the conversation read it, so the counts are out of date
+    // Opening the conversation read it, so the counts and the list are out of
+    // date
     queryClient.invalidateQueries(trpc.chat.unreadCount.queryFilter());
+    queryClient.invalidateQueries(trpc.chat.conversations.queryFilter());
     queryClient.invalidateQueries(trpc.notification.pathFilter());
   }, [newest, queryClient, trpc, toEnd]);
 
@@ -63,27 +65,36 @@ export default function ThreadView({
     role === "worker" ? "/applications" : `/job/manage-applications/${job.id}`;
 
   return (
-    <div className='max-w-3xl mx-auto flex h-[calc(100dvh-10rem)] sm:h-[calc(100dvh-5rem)] flex-col gap-3 p-3 sm:p-6'>
-      <header className='space-y-3 rounded-xl bg-white p-3 shadow'>
+    <div className='flex min-h-0 flex-1 flex-col'>
+      <header className='space-y-3 border-b p-3'>
         <div className='flex items-center gap-3'>
-          <Button asChild variant='ghost' size='icon' className='shrink-0'>
+          <Button
+            asChild
+            variant='ghost'
+            size='icon'
+            className='shrink-0 lg:hidden'
+          >
             <Link href='/messages' aria-label='All messages'>
               <ArrowLeft />
             </Link>
           </Button>
           <UserAvatar image={other.image} alt='' />
           <div className='min-w-0 flex-1'>
-            <h1 className='truncate text-lg font-semibold leading-tight'>
-              <Link href={`/users/${other.id}`} className='hover:underline'>
+            {/* Each link shortens itself, which leaves its focus outline whole */}
+            <h1 className='flex text-lg leading-tight font-semibold'>
+              <Link
+                href={`/users/${other.id}`}
+                className='truncate hover:underline'
+              >
                 {other.name}
               </Link>
             </h1>
-            <p className='truncate text-xs text-gray-500'>
-              <Link href={`/job/${job.id}`} className='hover:underline'>
+            <p className='flex gap-1 text-xs text-muted-foreground'>
+              <Link href={`/job/${job.id}`} className='truncate hover:underline'>
                 {job.title}
               </Link>
-              {" · "}
-              <Link href={managePage} className='text-blue-600'>
+              <span aria-hidden>·</span>
+              <Link href={managePage} className='shrink-0 text-primary underline'>
                 {role === "worker" ? "My application" : "Applicants"}
               </Link>
             </p>
@@ -101,7 +112,7 @@ export default function ThreadView({
           following.current =
             scrollHeight - scrollTop - clientHeight < NEAR_END;
         }}
-        className='min-h-0 flex-1 space-y-2 overflow-y-auto rounded-xl bg-white p-3 shadow'
+        className='min-h-0 flex-1 space-y-3 overflow-y-auto p-3'
       >
         {earlier && (
           <div className='text-center'>
@@ -115,12 +126,12 @@ export default function ThreadView({
                 setSince(earlier);
               }}
             >
-              {since === shownSince ? "Load Earlier Messages" : "Loading..."}
+              {since === shownSince ? "Load earlier messages" : "Loading..."}
             </Button>
           </div>
         )}
         {data.messages.length === 0 && (
-          <p className='py-8 text-center text-sm text-gray-500'>
+          <p className='py-8 text-center text-sm text-muted-foreground'>
             No messages yet.
           </p>
         )}
@@ -134,35 +145,37 @@ export default function ThreadView({
         ))}
       </div>
 
-      {data.blockedByMe && (
-        <p className='text-center text-xs text-gray-500'>
-          You blocked this member.
-        </p>
-      )}
-      {state.canWrite && state.closesAt && (
-        <p className='text-center text-xs text-gray-500'>
-          This chat becomes read-only on {formatDateShort(state.closesAt)}.
-        </p>
-      )}
-      {!state.canWrite ? (
-        <p
-          role='note'
-          className='rounded-xl bg-gray-100 p-4 text-center text-sm text-gray-600'
-        >
-          {state.deleted
-            ? "The other account was deleted, so this chat is read-only."
-            : state.suspended
-              ? "The other account has been suspended, so this chat is read-only."
-              : "This chat is closed and can only be read."}
-        </p>
-      ) : !isVerified ? (
-        <VerifyEmailButton
-          label='Verify your email to write'
-          className='w-full'
-        />
-      ) : (
-        <Composer applicationId={applicationId} />
-      )}
+      <div className='space-y-2 border-t p-3'>
+        {data.blockedByMe && (
+          <p className='text-center text-xs text-muted-foreground'>
+            You blocked this member.
+          </p>
+        )}
+        {state.canWrite && state.closesAt && (
+          <p className='text-center text-xs text-muted-foreground'>
+            This chat becomes read-only on {formatDateShort(state.closesAt)}.
+          </p>
+        )}
+        {!state.canWrite ? (
+          <p
+            role='note'
+            className='rounded-md bg-muted p-3 text-center text-sm text-muted-foreground'
+          >
+            {state.deleted
+              ? "The other account was deleted, so this chat is read-only."
+              : state.suspended
+                ? "The other account has been suspended, so this chat is read-only."
+                : "This chat is closed and can only be read."}
+          </p>
+        ) : !isVerified ? (
+          <VerifyEmailButton
+            label='Verify your email to write'
+            className='w-full'
+          />
+        ) : (
+          <Composer applicationId={applicationId} />
+        )}
+      </div>
     </div>
   );
 }

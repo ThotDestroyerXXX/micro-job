@@ -30,8 +30,8 @@ export default function RecommendedJob({
   if (recommended.paused) {
     content = (
       <EmptyLine>
-        You switched off &ldquo;Accepting New Jobs&rdquo;, so nothing is
-        suggested. <Link href='/profile'>Change it on your profile</Link>
+        You switched off &ldquo;Accepting new jobs&rdquo;, so nothing is
+        suggested. <Link href='/profile#availability'>Change it on your profile</Link>
       </EmptyLine>
     );
   } else if (none) {

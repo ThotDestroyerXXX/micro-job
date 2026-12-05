@@ -83,8 +83,8 @@ export default function ChangeEmail() {
       }}
     >
       <DialogTrigger asChild>
-        <Button variant='outline' size='sm' className='text-xs bg-transparent'>
-          Change Email
+        <Button variant='outline' size='sm'>
+          Change email
         </Button>
       </DialogTrigger>
       <DialogContent>
@@ -152,7 +152,7 @@ export default function ChangeEmail() {
               type='submit'
               disabled={request.isPending || confirm.isPending}
             >
-              {step === "address" ? "Send Code" : "Change Email"}
+              {step === "address" ? "Send code" : "Change email"}
             </Button>
           </div>
         </form>

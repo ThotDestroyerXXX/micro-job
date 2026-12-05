@@ -8,7 +8,7 @@ import {
   ChatRecord,
   sharesContacts,
 } from "@/modules/chat/utils/chat-window";
-import { profileInputSchema } from "@/modules/profile/config/profile.config";
+import { phoneInputSchema } from "@/modules/profile/config/profile.config";
 
 const at = (day: number) => new Date(Date.UTC(2030, 0, day));
 
@@ -90,7 +90,7 @@ describe("when contact details are shared", () => {
 
 describe("phone numbers", () => {
   const phone = (value: string) =>
-    profileInputSchema.safeParse({ name: "A", username: "abc", phone: value });
+    phoneInputSchema.safeParse({ phone: value });
 
   it("are stored with the country code and without punctuation", () => {
     expect(phone("+62 812-3456 (7890)").data?.phone).toBe("+6281234567890");

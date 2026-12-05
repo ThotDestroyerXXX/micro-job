@@ -1,22 +1,16 @@
+import { Empty, EmptyDescription } from "@/components/ui/empty";
 import { unlisted } from "@/lib/page-metadata";
-import { PageSkeleton } from "@/components/page-skeletons";
 import { requireSession } from "@/lib/session";
-import ConversationsView from "@/modules/chat/ui/views/conversations-view";
-import { getQueryClient, HydrateClient, trpc } from "@/trpc/server";
-import { Suspense } from "react";
 
 export const metadata = unlisted("Messages");
 
+/** The empty side of a wide screen; the list itself comes with the layout. */
 export default async function Page() {
   await requireSession();
 
-  void getQueryClient().prefetchQuery(trpc.chat.conversations.queryOptions());
-
   return (
-    <HydrateClient>
-      <Suspense fallback={<PageSkeleton />}>
-        <ConversationsView />
-      </Suspense>
-    </HydrateClient>
+    <Empty className='h-full'>
+      <EmptyDescription>Choose a conversation to read it.</EmptyDescription>
+    </Empty>
   );
 }

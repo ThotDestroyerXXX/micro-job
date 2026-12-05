@@ -54,7 +54,8 @@ async function say(page: Page, text: string) {
 }
 
 async function report(page: Page, text: string) {
-  await dialog(page).getByLabel("Reason").selectOption("Spam or scam");
+  await dialog(page).getByLabel("Reason").click();
+  await page.getByRole("option", { name: "Spam or scam" }).click();
   await dialog(page).getByLabel("What happened?").fill(text);
   await dialog(page).getByRole("button", { name: "Send Report" }).click();
   await expect(dialog(page)).toBeHidden();
@@ -128,14 +129,18 @@ test("lets the two sides talk once an application is sent", async () => {
 
 test("shares contact details only after acceptance", async () => {
   const host = employerPage;
-  await host.goto("/profile");
-  await host.getByRole("button", { name: "Edit Profile" }).click();
-  await host.getByLabel("Phone Number (optional)").fill("0811 111");
-  await host.getByRole("button", { name: "Save Changes" }).click();
-  await expect(host.getByText(/country code/)).toBeVisible();
-  await host.getByLabel("Phone Number (optional)").fill("+62 811-1111-111");
-  await host.getByRole("button", { name: "Save Changes" }).click();
-  await expect(host.getByText("Profile updated successfully")).toBeVisible();
+  await host.goto("/profile/settings");
+  await host.waitForLoadState("networkidle");
+  await host.getByRole("button", { name: "Edit phone number" }).click();
+  await host.getByLabel("Phone number (optional)").fill("0811 111");
+  await host.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(host.getByText(/^Start with .* country code/)).toBeVisible();
+  await host.getByLabel("Phone number (optional)").fill("+62 811-1111-111");
+  await host.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(host.getByText("Phone number saved")).toBeVisible();
+  await expect(host.getByRole("region", { name: "Contact" })).toContainText(
+    "+628111111111"
+  );
 
   const page = workerPage;
   await page.goto("/applications");
@@ -175,7 +180,7 @@ test("shows a member's public profile without contact details", async () => {
   await page.getByRole("link", { name: "View Profile" }).click();
   await page.waitForURL("**/users/**");
   await expect(page.getByRole("heading", { name: "Hana Host" })).toBeVisible();
-  await expect(page.getByText("Ratings & Reviews")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Reviews" })).toBeVisible();
   const html = await page.content();
   expect(html).not.toContain(employer.email);
   expect(html).not.toContain("628111111111");
@@ -282,14 +287,16 @@ test("suspends an account from a message report, and lifts it", async ({
 test("changes a password, and resets a forgotten one", async ({ browser }) => {
   const changed = "Changed-password-456";
   const page = workerPage;
-  await page.goto("/profile");
-  await page.getByLabel("Current Password").fill("not-my-password");
-  await page.getByLabel("New Password", { exact: true }).fill(changed);
-  await page.getByLabel("Confirm New Password").fill(changed);
-  await page.getByRole("button", { name: "Change Password" }).click();
+  await page.goto("/profile/settings");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Change password" }).click();
+  await page.getByLabel("Current password").fill("not-my-password");
+  await page.getByLabel("New password", { exact: true }).fill(changed);
+  await page.getByLabel("Confirm new password").fill(changed);
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText(/invalid password/i)).toBeVisible();
-  await page.getByLabel("Current Password").fill(PASSWORD);
-  await page.getByRole("button", { name: "Change Password" }).click();
+  await page.getByLabel("Current password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText("Password changed")).toBeVisible();
 
   await resetRateLimits(pool);

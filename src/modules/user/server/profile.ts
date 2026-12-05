@@ -1,7 +1,7 @@
 import { TRPCError } from "@trpc/server";
 import { and, asc, desc, eq } from "drizzle-orm";
 import db from "@/db";
-import { job, user, user_availability } from "@/db/schema";
+import { job, job_favorite, user, user_availability } from "@/db/schema";
 import { publicJobColumns, publicUserColumns } from "@/db/selects";
 import { PAGE_SIZE, toPage } from "@/lib/paging";
 import {
@@ -20,17 +20,29 @@ export async function isDeletedAccount(userId: string) {
   return !!found?.deletedAt;
 }
 
-/** The jobs someone has open, the newest first. */
-async function openJobsOf(userId: string, cursor?: number | null) {
+/** The jobs someone has open, the newest first, marked if the viewer saved them. */
+async function openJobsOf(
+  userId: string,
+  viewerId: string,
+  cursor?: number | null
+) {
   const offset = cursor ?? 0;
   const rows = await db
-    .select(publicJobColumns)
+    .select({ job: publicJobColumns, savedId: job_favorite.id })
     .from(job)
+    .leftJoin(
+      job_favorite,
+      and(eq(job_favorite.jobId, job.id), eq(job_favorite.userId, viewerId))
+    )
     .where(and(eq(job.userId, userId), isListed(), hasOpenPosition))
     .orderBy(desc(job.createdAt), asc(job.id))
     .limit(PAGE_SIZE + 1)
     .offset(offset);
-  return toPage(rows, offset);
+  const page = toPage(rows, offset);
+  return {
+    nextCursor: page.nextCursor,
+    items: page.items.map(({ job, savedId }) => ({ job, isSaved: !!savedId })),
+  };
 }
 
 type Viewer = { id: string; role?: string | null };
@@ -74,7 +86,7 @@ export async function moreOpenJobs(
   cursor?: number | null
 ) {
   await findVisibleMember(profileId, viewer);
-  return openJobsOf(profileId, cursor);
+  return openJobsOf(profileId, viewer.id, cursor);
 }
 
 /**
@@ -96,7 +108,7 @@ export async function getPublicProfile(profileId: string, viewer: Viewer) {
         )
       ),
     getReputation(profileId),
-    openJobsOf(profileId),
+    openJobsOf(profileId, viewer.id),
   ]);
 
   return {

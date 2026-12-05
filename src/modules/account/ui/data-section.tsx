@@ -1,32 +1,19 @@
-import { Download } from "lucide-react";
+import { Panel } from "@/components/panel";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 
 export default function DataSection() {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className='flex items-center gap-2'>
-          <Download className='h-5 w-5' />
-          Your Data
-        </CardTitle>
-        <CardDescription>
+    <Panel title='Your data' anchor='data'>
+      <div className='space-y-3 p-4 text-sm'>
+        <p className='text-muted-foreground'>
           A file with your profile, jobs, applications, earnings, reviews and
           conversations.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <Button asChild variant='outline'>
+        </p>
+        <Button asChild variant='outline' size='sm'>
           {/* A plain link: the server answers with the file itself */}
-          <a href='/api/account/export'>Download My Data</a>
+          <a href='/api/account/export'>Download my data</a>
         </Button>
-      </CardContent>
-    </Card>
+      </div>
+    </Panel>
   );
 }

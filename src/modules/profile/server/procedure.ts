@@ -5,7 +5,11 @@ import { DAYS } from "@/db/enums";
 import { user, user_availability } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
-import { profileInputSchema, userSkillsSchema } from "../config/profile.config";
+import {
+  phoneInputSchema,
+  profileInputSchema,
+  userSkillsSchema,
+} from "../config/profile.config";
 import { auth } from "@/lib/auth";
 import { TRPCError } from "@trpc/server";
 import { APIError } from "better-auth/api";
@@ -60,8 +64,7 @@ export const profileRouter = createTRPCRouter({
   updateUserProfile: protectedProcedure
     .input(profileInputSchema)
     .mutation(async ({ input, ctx }) => {
-      const { name, bio, location, username, latitude, longitude, phone } =
-        input;
+      const { name, bio, location, username, latitude, longitude } = input;
       const [current] = await db
         .select({
           username: user.username,
@@ -95,8 +98,6 @@ export const profileRouter = createTRPCRouter({
         .set({
           bio,
           location,
-          // Never verified: it is only shown to people accepted for work
-          ...(phone !== undefined && { phoneNumber: phone || null }),
           // Left alone unless the form sent them
           ...(latitude !== undefined && {
             latitude: latitude?.toString() ?? null,
@@ -105,6 +106,16 @@ export const profileRouter = createTRPCRouter({
             longitude: longitude?.toString() ?? null,
           }),
         })
+        .where(eq(user.id, ctx.userId));
+    }),
+
+  updatePhone: protectedProcedure
+    .input(phoneInputSchema)
+    .mutation(async ({ input, ctx }) => {
+      await db
+        .update(user)
+        // Never verified: it is only shown to people accepted for work
+        .set({ phoneNumber: input.phone || null })
         .where(eq(user.id, ctx.userId));
     }),
 

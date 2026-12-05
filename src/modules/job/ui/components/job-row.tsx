@@ -24,10 +24,19 @@ function workDays(start: string | null, end: string | null) {
 /** The list the rows sit in. */
 export function JobRows({
   label,
+  className,
   children,
-}: Readonly<{ label: string; children: React.ReactNode }>) {
+}: Readonly<{
+  label: string;
+  /** For a list inside a box of its own */
+  className?: string;
+  children: React.ReactNode;
+}>) {
   return (
-    <ul aria-label={label} className='divide-y rounded-md border bg-card'>
+    <ul
+      aria-label={label}
+      className={cn("divide-y rounded-md border bg-card", className)}
+    >
       {children}
     </ul>
   );

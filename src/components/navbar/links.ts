@@ -4,6 +4,7 @@ import {
   Heart,
   LayoutDashboard,
   Send,
+  Settings,
   Shield,
   User,
 } from "lucide-react";
@@ -16,6 +17,7 @@ const ACCOUNT_LINKS = [
   { href: "/applications", label: "My applications", icon: Send },
   { href: "/saved", label: "Saved jobs", icon: Heart },
   { href: "/earnings", label: "Earnings", icon: DollarSign },
+  { href: "/profile/settings", label: "Settings", icon: Settings },
 ];
 
 const ADMIN_LINK = { href: "/admin", label: "Moderation", icon: Shield };

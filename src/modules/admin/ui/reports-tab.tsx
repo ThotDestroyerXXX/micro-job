@@ -153,7 +153,7 @@ export default function ReportsTab({
                 )}
                 {item.review && !item.review.removed && (
                   <NoteAction
-                    label='Remove Review'
+                    label='Remove review'
                     title='Remove this review?'
                     description='It disappears and ratings are recalculated. Its author cannot write another.'
                     destructive

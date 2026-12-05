@@ -24,7 +24,7 @@ export interface ShownMessage {
 }
 
 const iconButton =
-  "cursor-pointer p-1 text-gray-400 hover:text-gray-700 focus-visible:text-gray-700";
+  "cursor-pointer rounded-sm p-1 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
 
 /** Changing or taking back something one wrote. */
 function OwnActions({ message }: Readonly<{ message: ShownMessage }>) {
@@ -89,7 +89,7 @@ function OwnActions({ message }: Readonly<{ message: ShownMessage }>) {
           }
           title='Delete message?'
           description='It disappears for both of you. A moderator can still see it if the conversation is reported.'
-          submitLabel='Delete Message'
+          submitLabel='Delete message'
           destructive
           disabled={remove.isPending}
           submit={() => remove.mutateAsync({ messageId: message.id })}
@@ -117,8 +117,8 @@ export default function MessageBubble({
       {mine && <OwnActions message={message} />}
       <div
         className={cn(
-          "max-w-[80%] min-w-0 rounded-2xl px-3 py-2 text-sm",
-          mine ? "bg-blue-600 text-white" : "bg-gray-100"
+          "max-w-[80%] min-w-0 rounded-md px-3 py-2 text-sm",
+          mine ? "bg-primary text-primary-foreground" : "bg-muted"
         )}
       >
         {message.photo && (
@@ -129,7 +129,7 @@ export default function MessageBubble({
               src={source}
               alt={mine ? "Photo you sent" : `Photo from ${author}`}
               onLoad={onPhotoLoad}
-              className='mb-1 max-h-64 min-h-16 min-w-16 rounded-lg object-contain'
+              className='mb-1 max-h-64 min-h-16 min-w-16 rounded-sm object-contain'
             />
           </a>
         )}
@@ -143,7 +143,7 @@ export default function MessageBubble({
         <p
           className={cn(
             "mt-1 text-[11px]",
-            mine ? "text-blue-100" : "text-gray-500"
+            mine ? "text-primary-foreground/80" : "text-muted-foreground"
           )}
         >
           {getTimeAgo(message.sentAt)}
@@ -159,7 +159,7 @@ export default function MessageBubble({
             <button
               type='button'
               aria-label='Report message'
-              className='cursor-pointer p-1 text-gray-300 hover:text-red-600'
+              className='cursor-pointer rounded-sm p-1 text-muted-foreground/60 outline-none hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring'
             >
               <Flag className='h-3.5 w-3.5' />
             </button>

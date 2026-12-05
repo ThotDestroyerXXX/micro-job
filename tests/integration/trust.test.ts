@@ -236,9 +236,35 @@ describe("member profiles", () => {
     const profile = await callerFor(await person()).user.profile({
       userId: member,
     });
-    expect(profile.openJobs.map((item) => item.id)).toEqual([jobId]);
+    expect(profile.openJobs.map((item) => item.job.id)).toEqual([jobId]);
     expect(profile.moderation).toBeNull();
     expect(Object.keys(profile.person)).not.toContain("email");
+    // Someone else's save is not the viewer's, and no exact position is sent
+    expect(profile.openJobs[0].isSaved).toBe(false);
+    for (const secret of ["address", "latitude", "longitude"]) {
+      expect(Object.keys(profile.openJobs[0].job)).not.toContain(secret);
+    }
+  });
+
+  it("let a member change their own phone number, and only theirs", async () => {
+    const [member, other] = [await person(), await person()];
+    const saved = async (id: string) =>
+      (await pool.query('select phone_number from "user" where id = $1', [id]))
+        .rows[0].phone_number;
+
+    await callerFor(member).profile.updatePhone({ phone: "+62 812-3456-7890" });
+    expect(await saved(member)).toBe("+6281234567890");
+    expect(await saved(other)).toBeNull();
+
+    await expect(
+      callerFor(member).profile.updatePhone({ phone: "0812 3456 7890" })
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    await expect(
+      callerFor(null).profile.updatePhone({ phone: "" })
+    ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+
+    await callerFor(member).profile.updatePhone({ phone: "" });
+    expect(await saved(member)).toBeNull();
   });
 });
 

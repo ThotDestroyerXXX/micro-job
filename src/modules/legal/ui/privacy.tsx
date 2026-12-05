@@ -172,10 +172,14 @@ const sections: Section[] = [
             See and correct your details on your{" "}
             <Link href='/profile' className='text-blue-600'>
               profile
+            </Link>{" "}
+            and in your{" "}
+            <Link href='/profile/settings' className='text-blue-600'>
+              settings
             </Link>
             .
           </li>
-          <li>Download your data there.</li>
+          <li>Download your data in your settings.</li>
           <li>Delete your account there.</li>
           <li>
             Choose which emails you get there, or use the unsubscribe link in an

@@ -171,9 +171,9 @@ test("loads earlier chat messages", async () => {
   const log = page.getByRole("log");
   await expect(log.getByText(/^chat line/)).toHaveCount(50);
   await expect(log.getByText("chat line 000")).toHaveCount(0);
-  await more(page, "Load Earlier Messages").click();
+  await more(page, "Load earlier messages").click();
   await expect(log.getByText(/^chat line/)).toHaveCount(70);
-  await expect(more(page, "Load Earlier Messages")).toBeHidden();
+  await expect(more(page, "Load earlier messages")).toBeHidden();
 
   // What arrives afterwards joins them, and nothing drops out
   await pool.query(
@@ -194,14 +194,14 @@ test("loads more reviews and open jobs on a profile", async () => {
   await expect(reviews).toHaveCount(10);
   // Counted in full, whatever is on screen
   await expect(page.getByText("12 reviews")).toBeVisible();
-  await more(page, "More Reviews").click();
+  await more(page, "More reviews").click();
   await expect(reviews).toHaveCount(12);
 
   await handPage.goto(`/users/${bossId}`);
   await handPage.waitForLoadState("networkidle");
   const jobs = handPage.getByRole("link", { name: /^Listed \d\d$/ });
   await expect(jobs).toHaveCount(20);
-  await more(handPage, "More Jobs").click();
+  await more(handPage, "More jobs").click();
   await expect(jobs).toHaveCount(25);
   await expectNoSidewaysScroll(handPage);
 });

@@ -4,6 +4,13 @@ import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import ActionDialog from "@/components/action-dialog";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { REPORT_REASONS, ReportReason, ReportTarget } from "@/db/enums";
 import { useTRPC } from "@/trpc/client";
@@ -45,7 +52,7 @@ export default function ReportDialog({
           ? "A moderator reads this message and a few around it."
           : "A moderator will look at it. The other person is not told who reported."
       }
-      submitLabel='Send Report'
+      submitLabel='Send report'
       disabled={create.isPending}
       submit={() => {
         const parsed = reportSchema.safeParse({
@@ -60,19 +67,18 @@ export default function ReportDialog({
     >
       <div className='space-y-2'>
         <Label htmlFor={`${id}-reason`}>Reason</Label>
-        <select
-          id={`${id}-reason`}
-          value={reason}
-          onChange={(event) => setReason(event.target.value)}
-          className='h-10 w-full rounded-md border bg-white px-3 text-sm'
-        >
-          <option value=''>Choose a reason</option>
-          {REPORT_REASONS.map((option) => (
-            <option key={option} value={option}>
-              {option}
-            </option>
-          ))}
-        </select>
+        <Select value={reason} onValueChange={setReason}>
+          <SelectTrigger id={`${id}-reason`} className='w-full'>
+            <SelectValue placeholder='Choose a reason' />
+          </SelectTrigger>
+          <SelectContent>
+            {REPORT_REASONS.map((option) => (
+              <SelectItem key={option} value={option}>
+                {option}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
       <div className='space-y-2'>
         <Label htmlFor={`${id}-details`}>What happened?</Label>
